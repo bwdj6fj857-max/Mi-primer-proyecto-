@@ -2,106 +2,419 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#0f1115">
-  <title>Mis gastos</title>
+  <!-- viewport-fit=cover deja que la app use toda la pantalla del iPhone -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#000000">
+  <!-- Para que, abierta desde la pantalla de inicio, parezca una app -->
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Finanzas">
+  <link rel="apple-touch-icon" href="icono.png">
+  <link rel="icon" type="image/png" href="icono.png">
+  <title>Mis finanzas</title>
 
-  <!-- ===== ESTILOS (CSS): cómo se VE la página ===== -->
+  <!-- ===== ESTILOS (CSS): cómo se VE la app ===== -->
   <style>
-    /* Colores guardados en "variables" para reutilizarlos */
     :root {
-      --fondo: #0f1115;
-      --tarjeta: #1a1d24;
-      --borde: #2a2e38;
-      --texto: #e8eaf0;
-      --texto-suave: #8b90a0;
-      --acento: #7c5cff;
-      --rojo: #ff5c7a;
+      --fondo: #000000;
+      --tarjeta: #141418;
+      --tarjeta-2: #1e1e24;
+      --borde: rgba(255, 255, 255, 0.07);
+      --texto: #f5f5f7;
+      --texto-suave: #8e8e98;
+      --morado: #7c5cff;
+      --morado-oscuro: #5a3df0;
+      --verde: #2fd67b;
+      --rojo: #ff4d6a;
+      --naranja: #ffa23a;
+      --radio: 20px;
+      --alto-barra: 64px;
+      /* Zonas del iPhone que no se deben tapar (la hora arriba, la barrita abajo) */
+      --zona-arriba: env(safe-area-inset-top, 0px);
+      --zona-abajo: env(safe-area-inset-bottom, 0px);
     }
 
     * {
       box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html {
+      background-color: var(--fondo);
     }
 
     body {
       margin: 0;
       background-color: var(--fondo);
       color: var(--texto);
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      /* La letra del propio iPhone (San Francisco): moderna y sin descargar nada */
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      font-variant-numeric: tabular-nums; /* los números ocupan lo mismo y quedan alineados */
     }
 
-    .app {
-      max-width: 480px;
+    body.sin-scroll {
+      overflow: hidden;
+    }
+
+    button {
+      font-family: inherit;
+      color: inherit;
+    }
+
+    /* ---------- Estructura general ---------- */
+    main {
+      max-width: 520px;
       margin: 0 auto;
-      padding: 20px 16px 40px;
+      padding:
+        calc(var(--zona-arriba) + 12px)
+        max(16px, env(safe-area-inset-right))
+        calc(var(--alto-barra) + var(--zona-abajo) + 96px)
+        max(16px, env(safe-area-inset-left));
     }
 
-    h1 {
-      font-size: 22px;
-      margin: 0 0 16px;
+    .pantalla {
+      display: none;
+    }
+
+    .pantalla.activa {
+      display: block;
+      animation: entrar 0.35s ease;
+    }
+
+    @keyframes entrar {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: none; }
+    }
+
+    .cabecera {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin: 8px 0 18px;
+    }
+
+    .cabecera h1 {
+      font-size: 32px;
+      font-weight: 700;
+      letter-spacing: -0.5px;
+      margin: 0;
+    }
+
+    .boton-redondo {
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      border: none;
+      background-color: var(--tarjeta-2);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .boton-redondo svg {
+      width: 20px;
+      height: 20px;
     }
 
     .tarjeta {
       background-color: var(--tarjeta);
       border: 1px solid var(--borde);
-      border-radius: 16px;
+      border-radius: var(--radio);
       padding: 16px;
-      margin-bottom: 16px;
+      margin-bottom: 14px;
     }
 
-    /* Tarjeta del total, con un degradado morado */
-    .total {
-      background: linear-gradient(135deg, #7c5cff, #4b2fd6);
-      border: none;
-      text-align: center;
-    }
-
-    .selector-mes {
+    .titulo-seccion {
       display: flex;
       justify-content: space-between;
+      align-items: baseline;
+      margin: 22px 4px 10px;
+    }
+
+    .titulo-seccion h2 {
+      font-size: 19px;
+      font-weight: 700;
+      margin: 0;
+    }
+
+    .enlace {
+      background: none;
+      border: none;
+      color: var(--morado);
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      padding: 4px;
+    }
+
+    /* ---------- Inicio ---------- */
+    .selector-mes {
+      display: flex;
       align-items: center;
+      justify-content: space-between;
+      background-color: var(--tarjeta);
+      border: 1px solid var(--borde);
+      border-radius: 999px;
+      padding: 4px;
+      margin-bottom: 14px;
     }
 
     .selector-mes button {
-      background: rgba(255, 255, 255, 0.15);
-      color: white;
+      width: 38px;
+      height: 38px;
       border: none;
-      width: 40px;
-      height: 40px;
       border-radius: 50%;
-      font-size: 18px;
+      background: none;
+      font-size: 22px;
       cursor: pointer;
     }
 
-    #nombre-mes {
+    .selector-mes span {
       font-weight: 600;
     }
 
-    #total-mes {
-      font-size: 40px;
-      font-weight: 700;
-      margin-top: 12px;
+    .tarjeta-ahorro {
+      background: linear-gradient(140deg, #8b6bff 0%, var(--morado) 45%, var(--morado-oscuro) 100%);
+      border: none;
+      padding: 22px 20px;
+      box-shadow: 0 12px 40px rgba(124, 92, 255, 0.25);
     }
 
-    .etiqueta {
-      display: block;
+    .tarjeta-ahorro .etiqueta {
+      color: rgba(255, 255, 255, 0.8);
+      font-size: 15px;
+    }
+
+    .numero-grande {
+      font-size: clamp(36px, 11vw, 48px);
+      font-weight: 700;
+      letter-spacing: -1px;
+      margin-top: 6px;
+      overflow-wrap: anywhere;
+    }
+
+    .dos-columnas {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .resumen {
+      margin-bottom: 0;
+    }
+
+    .resumen .flecha {
+      width: 32px;
+      height: 32px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      margin-bottom: 12px;
+    }
+
+    .resumen.ingresos .flecha {
+      background-color: rgba(47, 214, 123, 0.15);
+      color: var(--verde);
+    }
+
+    .resumen.gastos .flecha {
+      background-color: rgba(255, 77, 106, 0.15);
+      color: var(--rojo);
+    }
+
+    .resumen .etiqueta {
+      color: var(--texto-suave);
+      font-size: 14px;
+    }
+
+    .resumen .numero {
+      font-size: clamp(18px, 5.5vw, 22px);
+      font-weight: 700;
+      margin-top: 4px;
+      overflow-wrap: anywhere;
+    }
+
+    /* ---------- Listas de movimientos ---------- */
+    .lista {
+      list-style: none;
+      margin: 0;
+      padding: 4px 14px;
+    }
+
+    .movimiento {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 0;
+      border-bottom: 1px solid var(--borde);
+      cursor: pointer;
+      overflow: hidden;
+      max-height: 90px;
+      transition: opacity 0.28s ease, transform 0.28s ease, max-height 0.28s ease, padding 0.28s ease;
+    }
+
+    .movimiento:last-child {
+      border-bottom: none;
+    }
+
+    .movimiento.nuevo {
+      animation: aparecer 0.45s ease;
+    }
+
+    @keyframes aparecer {
+      from { opacity: 0; transform: translateX(-16px); background-color: rgba(124, 92, 255, 0.2); }
+      to { opacity: 1; transform: none; background-color: transparent; }
+    }
+
+    .movimiento.saliendo {
+      opacity: 0;
+      transform: translateX(40px);
+      max-height: 0;
+      padding-top: 0;
+      padding-bottom: 0;
+    }
+
+    .icono-categoria {
+      width: 44px;
+      height: 44px;
+      border-radius: 14px;
+      background-color: var(--tarjeta-2);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 22px;
+      flex-shrink: 0;
+    }
+
+    .info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .info .titulo,
+    .info .subtitulo {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .info .titulo {
+      font-weight: 600;
+    }
+
+    .info .subtitulo {
       font-size: 13px;
       color: var(--texto-suave);
-      margin-bottom: 6px;
+      margin-top: 2px;
     }
 
+    .importe {
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .importe.gasto {
+      color: var(--rojo);
+    }
+
+    .importe.ingreso {
+      color: var(--verde);
+    }
+
+    .cabecera-dia {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--texto-suave);
+      margin: 18px 4px 8px;
+    }
+
+    .cabecera-dia:first-child {
+      margin-top: 4px;
+    }
+
+    .vacio {
+      text-align: center;
+      color: var(--texto-suave);
+      padding: 28px 12px;
+    }
+
+    .vacio .emoji {
+      font-size: 36px;
+      display: block;
+      margin-bottom: 8px;
+    }
+
+    /* ---------- Movimientos: buscador y filtros ---------- */
+    .buscador {
+      position: relative;
+      margin-bottom: 12px;
+    }
+
+    .buscador svg {
+      position: absolute;
+      left: 14px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 18px;
+      height: 18px;
+      color: var(--texto-suave);
+      pointer-events: none;
+    }
+
+    .buscador input {
+      padding-left: 42px;
+    }
+
+    .filtros {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .filtros select {
+      -webkit-appearance: none;
+      appearance: none;
+      padding: 0 30px 0 12px;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238e8e98' stroke-width='2.5' stroke-linecap='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 10px center;
+      background-size: 16px;
+      text-overflow: ellipsis;
+    }
+
+    .contador {
+      font-size: 14px;
+      color: var(--texto-suave);
+      margin: 6px 4px 12px;
+    }
+
+    /* ---------- Controles de formulario ---------- */
     input,
     select {
       width: 100%;
-      padding: 14px;
-      margin-bottom: 14px;
-      font-size: 16px; /* 16px evita que el iPhone haga zoom al escribir */
+      height: 50px;
+      padding: 0 14px;
+      font-size: 16px; /* 16px o más evita que el iPhone haga zoom */
+      font-family: inherit;
       color: var(--texto);
-      background-color: var(--fondo);
+      background-color: var(--tarjeta-2);
       border: 1px solid var(--borde);
-      border-radius: 12px;
-      color-scheme: dark; /* calendario y desplegables en modo oscuro */
-      height: 50px; /* misma altura para todas las casillas */
+      border-radius: 14px;
+      color-scheme: dark;
+      min-width: 0;
+    }
+
+    input:focus,
+    select:focus {
+      outline: none;
+      border-color: var(--morado);
     }
 
     /* En el iPhone la casilla de fecha tiene un ancho mínimo propio y se sale
@@ -109,380 +422,1318 @@
     input[type="date"] {
       -webkit-appearance: none;
       appearance: none;
-      min-width: 0;
       display: block;
       text-align: left;
+      line-height: 48px;
     }
 
     input[type="date"]::-webkit-date-and-time-value {
       text-align: left;
     }
 
-    input:focus,
-    select:focus {
-      outline: none;
-      border-color: var(--acento);
+    .segmento {
+      display: grid;
+      grid-auto-flow: column;
+      grid-auto-columns: 1fr;
+      background-color: var(--tarjeta);
+      border: 1px solid var(--borde);
+      border-radius: 14px;
+      padding: 4px;
+      margin-bottom: 12px;
     }
 
-    .fila {
-      display: flex;
-      gap: 12px;
+    .segmento button {
+      border: none;
+      background: none;
+      height: 36px;
+      border-radius: 10px;
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--texto-suave);
+      cursor: pointer;
+      transition: background-color 0.2s ease, color 0.2s ease;
     }
 
-    .fila > div {
-      flex: 1;
-      min-width: 0;
+    .segmento button.activo {
+      background-color: var(--tarjeta-2);
+      color: var(--texto);
     }
 
-    /* En móviles muy estrechos, Categoría y Fecha van una debajo de otra */
-    @media (max-width: 359px) {
-      .fila {
-        flex-direction: column;
-        gap: 0;
-      }
+    .segmento button.activo[data-tipo="gasto"] {
+      color: var(--rojo);
     }
 
-    #boton-anadir {
+    .segmento button.activo[data-tipo="ingreso"] {
+      color: var(--verde);
+    }
+
+    .boton-principal {
       width: 100%;
-      padding: 16px;
+      height: 54px;
+      border: none;
+      border-radius: 16px;
+      background-color: var(--morado);
+      color: white;
       font-size: 17px;
       font-weight: 600;
-      color: white;
-      background-color: var(--acento);
-      border: none;
-      border-radius: 12px;
       cursor: pointer;
+      transition: transform 0.15s ease, opacity 0.15s ease;
     }
 
-    #boton-anadir:active {
+    .boton-principal:active,
+    .boton-secundario:active {
       transform: scale(0.98);
     }
 
-    #mensaje-error {
+    .boton-secundario {
+      width: 100%;
+      height: 50px;
+      border: 1px solid var(--borde);
+      border-radius: 16px;
+      background-color: var(--tarjeta-2);
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      margin-top: 10px;
+    }
+
+    .boton-secundario.peligro {
       color: var(--rojo);
-      font-size: 14px;
-      margin: 10px 0 0;
-      min-height: 1em;
     }
 
-    ul {
-      list-style: none;
-      padding: 0;
-      margin: 0;
-    }
-
-    li {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      padding: 12px 0;
-      border-bottom: 1px solid var(--borde);
-    }
-
-    li:last-child {
-      border-bottom: none;
-    }
-
-    .icono {
-      font-size: 22px;
-      width: 44px;
-      height: 44px;
+    /* ---------- Botón flotante "+" ---------- */
+    #boton-nuevo {
+      position: fixed;
+      right: max(20px, env(safe-area-inset-right));
+      bottom: calc(var(--alto-barra) + var(--zona-abajo) + 18px);
+      width: 60px;
+      height: 60px;
+      border-radius: 50%;
+      border: none;
+      background: linear-gradient(140deg, #8b6bff, var(--morado-oscuro));
+      color: white;
+      box-shadow: 0 10px 30px rgba(124, 92, 255, 0.45);
       display: flex;
       align-items: center;
       justify-content: center;
-      background-color: var(--fondo);
-      border-radius: 12px;
+      cursor: pointer;
+      z-index: 20;
+      transition: transform 0.25s ease, opacity 0.25s ease;
     }
 
-    .info {
-      flex: 1;
+    #boton-nuevo svg {
+      width: 28px;
+      height: 28px;
     }
 
-    .categoria {
+    #boton-nuevo:active {
+      transform: scale(0.92);
+    }
+
+    #boton-nuevo.oculto {
+      opacity: 0;
+      transform: scale(0.6);
+      pointer-events: none;
+    }
+
+    /* ---------- Barra de navegación de abajo ---------- */
+    nav {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 30;
+      padding-bottom: var(--zona-abajo);
+      background-color: rgba(18, 18, 22, 0.82);
+      -webkit-backdrop-filter: blur(20px) saturate(160%);
+      backdrop-filter: blur(20px) saturate(160%);
+      border-top: 1px solid var(--borde);
+    }
+
+    nav .pestanas {
+      max-width: 520px;
+      margin: 0 auto;
+      height: var(--alto-barra);
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+    }
+
+    nav button {
+      border: none;
+      background: none;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      font-size: 11px;
       font-weight: 600;
-    }
-
-    .fecha {
-      font-size: 13px;
       color: var(--texto-suave);
+      cursor: pointer;
+      transition: color 0.2s ease;
+      min-width: 0;
     }
 
-    .cantidad {
-      font-weight: 600;
+    nav button svg {
+      width: 24px;
+      height: 24px;
+      transition: transform 0.2s ease;
     }
 
-    .boton-borrar {
+    nav button.activa {
+      color: var(--morado);
+    }
+
+    nav button.activa svg {
+      transform: translateY(-1px) scale(1.08);
+    }
+
+    /* ---------- Hoja que sube desde abajo (formularios) ---------- */
+    .velo {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      background-color: rgba(0, 0, 0, 0.6);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.3s ease;
+    }
+
+    .velo.visible {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .hoja {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 50;
+      max-width: 520px;
+      margin: 0 auto;
+      max-height: calc(100% - var(--zona-arriba) - 24px);
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      overscroll-behavior: contain;
+      background-color: var(--tarjeta);
+      border-radius: 26px 26px 0 0;
+      border: 1px solid var(--borde);
+      border-bottom: none;
+      padding: 10px 18px calc(var(--zona-abajo) + 18px);
+      transform: translateY(105%);
+      visibility: hidden;
+      transition: transform 0.35s cubic-bezier(0.2, 0.9, 0.3, 1), visibility 0s linear 0.35s;
+    }
+
+    .hoja.visible {
+      transform: none;
+      visibility: visible;
+      transition-delay: 0s;
+    }
+
+    .asa {
+      width: 40px;
+      height: 5px;
+      border-radius: 3px;
+      background-color: rgba(255, 255, 255, 0.2);
+      margin: 0 auto 12px;
+    }
+
+    .hoja-cabecera {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .hoja-cabecera h2 {
+      font-size: 20px;
+      margin: 0;
+      white-space: nowrap;
+    }
+
+    .hoja-cabecera .enlace {
+      color: var(--texto-suave);
+      justify-self: start;
+      padding-left: 0;
+    }
+
+    .hoja-cabecera > :last-child {
+      justify-self: end;
+    }
+
+    .campo-cantidad {
+      display: flex;
+      align-items: baseline;
+      justify-content: center;
+      gap: 6px;
+      margin: 6px 0 16px;
+    }
+
+    .campo-cantidad input {
+      height: auto;
+      width: 100%;
+      max-width: 260px;
       background: none;
       border: none;
-      color: var(--texto-suave);
-      font-size: 18px;
-      padding: 8px;
-      cursor: pointer;
+      padding: 0;
+      text-align: right;
+      font-size: 48px;
+      font-weight: 700;
+      letter-spacing: -1px;
     }
 
-    .vacio {
-      text-align: center;
+    .campo-cantidad span {
+      font-size: 32px;
+      font-weight: 700;
       color: var(--texto-suave);
-      padding: 20px 0;
+      flex: 1;
+      max-width: 120px;
+    }
+
+    .etiqueta-campo {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--texto-suave);
+      margin: 0 4px 8px;
+    }
+
+    .rejilla-categorias {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(76px, 1fr));
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .chip-categoria {
+      border: 1px solid var(--borde);
+      background-color: var(--tarjeta-2);
+      border-radius: 14px;
+      padding: 10px 4px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      min-width: 0;
+      transition: border-color 0.2s ease, background-color 0.2s ease, transform 0.15s ease;
+    }
+
+    .chip-categoria .emoji {
+      font-size: 24px;
+    }
+
+    .chip-categoria .nombre {
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .chip-categoria.activo {
+      border-color: var(--morado);
+      background-color: rgba(124, 92, 255, 0.18);
+    }
+
+    .chip-categoria:active {
+      transform: scale(0.95);
+    }
+
+    .fila-campos {
+      display: grid;
+      grid-template-columns: 1fr 1.4fr;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    #error-formulario {
+      color: var(--rojo);
+      font-size: 14px;
+      text-align: center;
+      min-height: 20px;
+      margin: -4px 0 8px;
+    }
+
+    /* ---------- Ajustes ---------- */
+    .opcion {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      width: 100%;
+      border: none;
+      background: none;
+      padding: 14px 0;
+      text-align: left;
+      font-size: 16px;
+      cursor: pointer;
+      border-bottom: 1px solid var(--borde);
+    }
+
+    .opcion:last-child {
+      border-bottom: none;
+    }
+
+    .opcion .icono-categoria {
+      font-size: 20px;
+    }
+
+    .nota-pequena {
+      font-size: 13px;
+      color: var(--texto-suave);
+      margin: 10px 4px 0;
+      line-height: 1.4;
+    }
+
+    /* ---------- Pantallas que llegan más adelante ---------- */
+    .proximamente {
+      text-align: center;
+      padding: 48px 20px;
+    }
+
+    .proximamente .emoji {
+      font-size: 52px;
+    }
+
+    .proximamente h2 {
+      margin: 12px 0 6px;
+    }
+
+    .proximamente p {
+      color: var(--texto-suave);
+      margin: 0;
+      line-height: 1.4;
+    }
+
+    /* ---------- Aviso flotante ---------- */
+    #aviso {
+      position: fixed;
+      left: 50%;
+      top: calc(var(--zona-arriba) + 12px);
+      z-index: 60;
+      transform: translate(-50%, -20px);
+      opacity: 0;
+      pointer-events: none;
+      background-color: var(--tarjeta-2);
+      border: 1px solid var(--borde);
+      border-radius: 999px;
+      padding: 10px 18px;
+      font-size: 15px;
+      font-weight: 600;
+      box-shadow: 0 8px 30px rgba(0, 0, 0, 0.5);
+      transition: opacity 0.3s ease, transform 0.3s ease;
+      width: max-content;
+      max-width: calc(100% - 32px);
+      text-align: center;
+    }
+
+    #aviso.visible {
+      opacity: 1;
+      transform: translate(-50%, 0);
+    }
+
+    /* Pantallas muy estrechas (iPhone SE, mini…) */
+    @media (max-width: 359px) {
+      .cabecera h1 { font-size: 28px; }
+      .hoja-cabecera h2 { font-size: 17px; }
+      .filtros,
+      .fila-campos { grid-template-columns: 1fr; }
+      .rejilla-categorias { grid-template-columns: repeat(3, 1fr); }
+      .dos-columnas { gap: 8px; }
+      .resumen { padding: 12px; }
+    }
+
+    /* Si el usuario pidió menos animaciones en el iPhone, las quitamos */
+    @media (prefers-reduced-motion: reduce) {
+      *,
+      *::before,
+      *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+      }
     }
   </style>
 </head>
 <body>
 
-  <!-- ===== ESTRUCTURA (HTML): qué hay en la página ===== -->
-  <div class="app">
-    <h1>💸 Mis gastos</h1>
+  <!-- ===== ESTRUCTURA (HTML): qué hay en la app ===== -->
+  <main>
 
-    <!-- Tarjeta con el total del mes -->
-    <div class="tarjeta total">
+    <!-- PANTALLA 1: Inicio -->
+    <section class="pantalla activa" id="pantalla-inicio">
+      <div class="cabecera">
+        <h1>Inicio</h1>
+        <button class="boton-redondo" id="boton-ajustes" aria-label="Ajustes">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        </button>
+      </div>
+
       <div class="selector-mes">
         <button id="mes-anterior" aria-label="Mes anterior">‹</button>
         <span id="nombre-mes"></span>
         <button id="mes-siguiente" aria-label="Mes siguiente">›</button>
       </div>
-      <div id="total-mes">0,00 €</div>
-    </div>
 
-    <!-- Formulario para apuntar un gasto -->
-    <div class="tarjeta">
-      <label class="etiqueta" for="cantidad">Cantidad (€)</label>
-      <input type="number" id="cantidad" inputmode="decimal" step="0.01" min="0" placeholder="0,00">
+      <div class="tarjeta tarjeta-ahorro">
+        <div class="etiqueta">Ahorro del mes</div>
+        <div class="numero-grande" id="ahorro-mes">0,00 €</div>
+      </div>
 
-      <div class="fila">
-        <div>
-          <label class="etiqueta" for="categoria">Categoría</label>
-          <select id="categoria">
-            <option value="comida">🍔 Comida</option>
-            <option value="gimnasio">🏋️ Gimnasio</option>
-            <option value="transporte">🚌 Transporte</option>
-            <option value="ocio">🎉 Ocio</option>
-            <option value="otros">📦 Otros</option>
-          </select>
+      <div class="dos-columnas">
+        <div class="tarjeta resumen ingresos">
+          <div class="flecha">↓</div>
+          <div class="etiqueta">Ingresos</div>
+          <div class="numero" id="ingresos-mes">0,00 €</div>
         </div>
-        <div>
-          <label class="etiqueta" for="fecha">Fecha</label>
-          <input type="date" id="fecha">
+        <div class="tarjeta resumen gastos">
+          <div class="flecha">↑</div>
+          <div class="etiqueta">Gastos</div>
+          <div class="numero" id="gastos-mes">0,00 €</div>
         </div>
       </div>
 
-      <button id="boton-anadir">Añadir gasto</button>
-      <p id="mensaje-error"></p>
+      <div class="titulo-seccion">
+        <h2>Últimos movimientos</h2>
+        <button class="enlace" id="ver-todos">Ver todos</button>
+      </div>
+      <div class="tarjeta" style="padding: 0">
+        <ul class="lista" id="lista-recientes"></ul>
+      </div>
+    </section>
+
+    <!-- PANTALLA 2: Movimientos -->
+    <section class="pantalla" id="pantalla-movimientos">
+      <div class="cabecera">
+        <h1>Movimientos</h1>
+      </div>
+
+      <div class="buscador">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input type="search" id="buscar" placeholder="Buscar por nota o categoría" autocomplete="off">
+      </div>
+
+      <div class="segmento" id="filtro-tipo">
+        <button data-tipo="todos" class="activo">Todos</button>
+        <button data-tipo="gasto">Gastos</button>
+        <button data-tipo="ingreso">Ingresos</button>
+      </div>
+
+      <div class="filtros">
+        <select id="filtro-mes" aria-label="Mes"></select>
+        <select id="filtro-categoria" aria-label="Categoría"></select>
+      </div>
+
+      <div class="contador" id="contador"></div>
+      <div id="lista-movimientos"></div>
+    </section>
+
+    <!-- PANTALLA 3: Presupuestos (llega en la fase 3) -->
+    <section class="pantalla" id="pantalla-presupuestos">
+      <div class="cabecera">
+        <h1>Presupuestos</h1>
+      </div>
+      <div class="tarjeta proximamente">
+        <div class="emoji">📊</div>
+        <h2>Muy pronto</h2>
+        <p>Aquí podrás poner un límite al mes para cada categoría y ver si te pasas.</p>
+      </div>
+    </section>
+
+    <!-- PANTALLA 4: Objetivos (llega en la fase 4) -->
+    <section class="pantalla" id="pantalla-objetivos">
+      <div class="cabecera">
+        <h1>Objetivos</h1>
+      </div>
+      <div class="tarjeta proximamente">
+        <div class="emoji">🎯</div>
+        <h2>Muy pronto</h2>
+        <p>Aquí podrás crear metas de ahorro y ver cuánto te falta.</p>
+      </div>
+    </section>
+  </main>
+
+  <!-- Botón flotante para apuntar un movimiento -->
+  <button id="boton-nuevo" aria-label="Nuevo movimiento">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+  </button>
+
+  <!-- Barra de navegación de abajo -->
+  <nav>
+    <div class="pestanas">
+      <button data-pantalla="inicio" class="activa">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>
+        Inicio
+      </button>
+      <button data-pantalla="movimientos">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4v16M7 20l-3-3M7 20l3-3M17 20V4M17 4l-3 3M17 4l3 3"/></svg>
+        Movimientos
+      </button>
+      <button data-pantalla="presupuestos">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12A9 9 0 1 1 12 3v9z"/><path d="M15 3.5A9 9 0 0 1 20.5 9H15z"/></svg>
+        Presupuestos
+      </button>
+      <button data-pantalla="objetivos">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg>
+        Objetivos
+      </button>
+    </div>
+  </nav>
+
+  <!-- Fondo oscuro que aparece detrás de las hojas -->
+  <div class="velo" id="velo"></div>
+
+  <!-- HOJA: nuevo movimiento / editar movimiento -->
+  <div class="hoja" id="hoja-movimiento" role="dialog" aria-modal="true" aria-labelledby="titulo-formulario">
+    <div class="asa"></div>
+    <div class="hoja-cabecera">
+      <button class="enlace" data-cerrar>Cancelar</button>
+      <h2 id="titulo-formulario">Nuevo movimiento</h2>
+      <span></span>
     </div>
 
-    <!-- Lista de gastos del mes -->
-    <div class="tarjeta">
-      <ul id="lista-gastos"></ul>
+    <div class="segmento" id="formulario-tipo">
+      <button data-tipo="gasto" class="activo">Gasto</button>
+      <button data-tipo="ingreso">Ingreso</button>
     </div>
+
+    <div class="campo-cantidad">
+      <input type="text" id="campo-cantidad" inputmode="decimal" placeholder="0" autocomplete="off" aria-label="Cantidad">
+      <span>€</span>
+    </div>
+
+    <span class="etiqueta-campo">Categoría</span>
+    <div class="rejilla-categorias" id="rejilla-categorias"></div>
+
+    <div class="fila-campos">
+      <div>
+        <label class="etiqueta-campo" for="campo-fecha">Fecha</label>
+        <input type="date" id="campo-fecha">
+      </div>
+      <div>
+        <label class="etiqueta-campo" for="campo-nota">Nota (opcional)</label>
+        <input type="text" id="campo-nota" placeholder="Ej.: cena con amigos" maxlength="80" autocomplete="off">
+      </div>
+    </div>
+
+    <p id="error-formulario"></p>
+    <button class="boton-principal" id="boton-guardar">Guardar</button>
+    <button class="boton-secundario peligro" id="boton-borrar">Borrar movimiento</button>
   </div>
 
-  <!-- ===== COMPORTAMIENTO (JavaScript): qué HACE la página ===== -->
+  <!-- HOJA: ajustes y copia de seguridad -->
+  <div class="hoja" id="hoja-ajustes" role="dialog" aria-modal="true" aria-labelledby="titulo-ajustes">
+    <div class="asa"></div>
+    <div class="hoja-cabecera">
+      <span></span>
+      <h2 id="titulo-ajustes">Ajustes</h2>
+      <button class="enlace" data-cerrar>Cerrar</button>
+    </div>
+
+    <span class="etiqueta-campo">Copia de seguridad</span>
+    <div class="tarjeta" style="padding: 0 14px; background-color: var(--tarjeta-2)">
+      <button class="opcion" id="boton-exportar">
+        <span class="icono-categoria">📤</span>
+        <span class="info">
+          <span class="titulo" style="display: block">Exportar mis datos</span>
+          <span class="subtitulo" style="display: block">Guarda un archivo con todo</span>
+        </span>
+      </button>
+      <button class="opcion" id="boton-importar">
+        <span class="icono-categoria">📥</span>
+        <span class="info">
+          <span class="titulo" style="display: block">Importar una copia</span>
+          <span class="subtitulo" style="display: block">Sustituye los datos actuales</span>
+        </span>
+      </button>
+    </div>
+    <input type="file" id="archivo-importar" accept="application/json,.json" hidden>
+    <p class="nota-pequena" id="info-datos"></p>
+    <p class="nota-pequena">Tus datos solo están guardados en este móvil. Exporta una copia de vez en cuando y guárdala en iCloud Drive o en Archivos.</p>
+  </div>
+
+  <!-- Aviso flotante ("Guardado", "Borrado"…) -->
+  <div id="aviso" role="status" aria-live="polite"></div>
+
+  <!-- ===== COMPORTAMIENTO (JavaScript): qué HACE la app ===== -->
   <script>
-    // 1. Datos fijos: el nombre y el icono de cada categoría
-    const CATEGORIAS = {
-      comida: { nombre: "Comida", icono: "🍔" },
-      gimnasio: { nombre: "Gimnasio", icono: "🏋️" },
-      transporte: { nombre: "Transporte", icono: "🚌" },
-      ocio: { nombre: "Ocio", icono: "🎉" },
-      otros: { nombre: "Otros", icono: "📦" }
-    };
+    // ============================================================
+    // 1. DATOS: cómo se guardan y se cargan
+    // ============================================================
 
-    // Nombre con el que guardamos los datos en el móvil
-    const CLAVE_GUARDADO = "mis-gastos";
+    const CLAVE_DATOS = "mis-finanzas";   // donde guarda la versión nueva
+    const CLAVE_ANTIGUA = "mis-gastos";   // donde guardaba la versión anterior (no se borra nunca)
 
-    // 2. Buscamos en la página los elementos que vamos a usar
-    const campoCantidad = document.getElementById("cantidad");
-    const campoCategoria = document.getElementById("categoria");
-    const campoFecha = document.getElementById("fecha");
-    const botonAnadir = document.getElementById("boton-anadir");
-    const mensajeError = document.getElementById("mensaje-error");
-    const lista = document.getElementById("lista-gastos");
-    const textoTotal = document.getElementById("total-mes");
-    const textoMes = document.getElementById("nombre-mes");
+    // Categorías con las que empieza la app
+    const CATEGORIAS_INICIALES = [
+      { id: "comida", nombre: "Comida", emoji: "🍔", tipo: "gasto" },
+      { id: "gimnasio", nombre: "Gimnasio", emoji: "🏋️", tipo: "gasto" },
+      { id: "transporte", nombre: "Transporte", emoji: "🚌", tipo: "gasto" },
+      { id: "ocio", nombre: "Ocio", emoji: "🎉", tipo: "gasto" },
+      { id: "casa", nombre: "Casa", emoji: "🏠", tipo: "gasto" },
+      { id: "compras", nombre: "Compras", emoji: "🛍️", tipo: "gasto" },
+      { id: "salud", nombre: "Salud", emoji: "💊", tipo: "gasto" },
+      { id: "otros", nombre: "Otros", emoji: "📦", tipo: "gasto" },
+      { id: "nomina", nombre: "Nómina", emoji: "💼", tipo: "ingreso" },
+      { id: "extra", nombre: "Extra", emoji: "💰", tipo: "ingreso" },
+      { id: "regalo", nombre: "Regalo", emoji: "🎁", tipo: "ingreso" },
+      { id: "otros-ingresos", nombre: "Otros", emoji: "✨", tipo: "ingreso" }
+    ];
 
-    // 3. El "estado" de la app: la lista de gastos y el mes que estamos viendo
-    let gastos = cargarGastos();
-    let mesVisible = new Date(); // empezamos viendo el mes actual
+    // Comprueba que un movimiento tiene buena pinta (sirve al cargar y al importar)
+    function movimientoValido(m) {
+      return m && typeof m === "object" &&
+        (m.tipo === "gasto" || m.tipo === "ingreso") &&
+        typeof m.cantidad === "number" && m.cantidad > 0 && isFinite(m.cantidad) &&
+        typeof m.fecha === "string" && /^\d{4}-\d{2}-\d{2}$/.test(m.fecha);
+    }
 
-    // 4. Guardar y cargar en la memoria del navegador (localStorage)
-    function cargarGastos() {
+    // Deja los datos en un formato correcto aunque falte algo
+    function ordenarDatos(bruto) {
+      const datos = {
+        version: 1,
+        categorias: Array.isArray(bruto.categorias) && bruto.categorias.length > 0
+          ? bruto.categorias.filter(function (c) {
+              return c && typeof c.id === "string" && typeof c.nombre === "string" &&
+                (c.tipo === "gasto" || c.tipo === "ingreso");
+            })
+          : CATEGORIAS_INICIALES.map(function (c) { return Object.assign({}, c); }),
+        movimientos: Array.isArray(bruto.movimientos)
+          ? bruto.movimientos.filter(movimientoValido).map(function (m) {
+              return {
+                id: String(m.id || nuevoId()),
+                tipo: m.tipo,
+                cantidad: m.cantidad,
+                categoria: String(m.categoria || ""),
+                fecha: m.fecha,
+                nota: typeof m.nota === "string" ? m.nota : ""
+              };
+            })
+          : []
+      };
+      return datos;
+    }
+
+    function cargarDatos() {
+      let texto = null;
       try {
-        const texto = localStorage.getItem(CLAVE_GUARDADO);
-        return texto ? JSON.parse(texto) : [];
+        texto = localStorage.getItem(CLAVE_DATOS);
       } catch (error) {
-        return []; // si algo falla, empezamos con la lista vacía
+        // el navegador no deja leer: seguimos con datos vacíos
+      }
+
+      if (texto) {
+        try {
+          return ordenarDatos(JSON.parse(texto));
+        } catch (error) {
+          return ordenarDatos({});
+        }
+      }
+
+      // Primera vez con la versión nueva: traemos los gastos de la versión anterior
+      const datos = ordenarDatos({});
+      try {
+        const antiguos = JSON.parse(localStorage.getItem(CLAVE_ANTIGUA) || "[]");
+        if (Array.isArray(antiguos)) {
+          for (const g of antiguos) {
+            const movimiento = {
+              id: String(g.id),
+              tipo: "gasto",
+              cantidad: Number(g.cantidad),
+              categoria: String(g.categoria),
+              fecha: g.fecha,
+              nota: ""
+            };
+            if (movimientoValido(movimiento)) {
+              datos.movimientos.push(movimiento);
+            }
+          }
+        }
+      } catch (error) {
+        // si la versión anterior no tiene datos legibles, empezamos de cero
+      }
+      guardarDatos(datos);
+      return datos;
+    }
+
+    function guardarDatos(datosAGuardar) {
+      try {
+        localStorage.setItem(CLAVE_DATOS, JSON.stringify(datosAGuardar));
+        return true;
+      } catch (error) {
+        mostrarAviso("⚠️ No se han podido guardar los datos");
+        return false;
       }
     }
 
-    function guardarGastos() {
-      try {
-        localStorage.setItem(CLAVE_GUARDADO, JSON.stringify(gastos));
-      } catch (error) {
-        mensajeError.textContent = "No se han podido guardar los datos en este navegador.";
-      }
+    // ============================================================
+    // 2. AYUDAS: fechas, dinero, crear elementos…
+    // ============================================================
+
+    const $ = function (id) { return document.getElementById(id); };
+
+    // Crea un elemento HTML con una clase y un texto
+    function el(etiqueta, clase, texto) {
+      const elemento = document.createElement(etiqueta);
+      if (clase) elemento.className = clase;
+      if (texto !== undefined) elemento.textContent = texto;
+      return elemento;
     }
 
-    // 5. Pequeñas ayudas para mostrar fechas y dinero bonitos
+    function nuevoId() {
+      return Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+    }
+
     const formatoDinero = new Intl.NumberFormat("es-ES", { style: "currency", currency: "EUR" });
+    function dinero(cantidad) {
+      return formatoDinero.format(cantidad);
+    }
 
-    // Devuelve la fecha de hoy como "2026-12-18"
-    function fechaDeHoy() {
+    function dosCifras(n) {
+      return String(n).padStart(2, "0");
+    }
+
+    // Date → "2026-12-18"
+    function fechaISO(fecha) {
+      return fecha.getFullYear() + "-" + dosCifras(fecha.getMonth() + 1) + "-" + dosCifras(fecha.getDate());
+    }
+
+    // "2026-12-18" → Date
+    function leerFecha(texto) {
+      const [anio, mes, dia] = texto.split("-").map(Number);
+      return new Date(anio, mes - 1, dia);
+    }
+
+    // Date → "2026-12" (sirve para agrupar por mes)
+    function claveMes(fecha) {
+      return fecha.getFullYear() + "-" + dosCifras(fecha.getMonth() + 1);
+    }
+
+    function mayuscula(texto) {
+      return texto.charAt(0).toUpperCase() + texto.slice(1);
+    }
+
+    // "2026-12" → "Diciembre 2026"
+    function nombreDelMes(clave) {
+      const [anio, mes] = clave.split("-").map(Number);
+      const nombre = new Date(anio, mes - 1, 1).toLocaleDateString("es-ES", { month: "long" });
+      return mayuscula(nombre) + " " + anio;
+    }
+
+    // "2026-12-18" → "Hoy", "Ayer" o "Lunes, 14 dic"
+    function nombreDelDia(texto) {
       const hoy = new Date();
-      const mes = String(hoy.getMonth() + 1).padStart(2, "0");
-      const dia = String(hoy.getDate()).padStart(2, "0");
-      return hoy.getFullYear() + "-" + mes + "-" + dia;
+      const ayer = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate() - 1);
+      if (texto === fechaISO(hoy)) return "Hoy";
+      if (texto === fechaISO(ayer)) return "Ayer";
+      const opciones = { weekday: "long", day: "numeric", month: "short" };
+      if (leerFecha(texto).getFullYear() !== hoy.getFullYear()) opciones.year = "numeric";
+      return mayuscula(leerFecha(texto).toLocaleDateString("es-ES", opciones));
     }
 
-    // Convierte "2026-12-18" en "18 dic"
-    function fechaBonita(textoFecha) {
-      const [anio, mes, dia] = textoFecha.split("-").map(Number);
-      return new Date(anio, mes - 1, dia).toLocaleDateString("es-ES", { day: "numeric", month: "short" });
+    function fechaCorta(texto) {
+      return leerFecha(texto).toLocaleDateString("es-ES", { day: "numeric", month: "short" });
     }
 
-    // 6. Añadir un gasto nuevo
-    function anadirGasto() {
-      const cantidad = parseFloat(campoCantidad.value);
+    // Quita tildes y mayúsculas para que el buscador encuentre "nómina" escribiendo "nomina"
+    function simplificar(texto) {
+      return texto.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+    }
 
-      // Comprobamos que los datos son correctos
+    // Busca una categoría; si ya no existe, usa "Otros"
+    function buscarCategoria(id, tipo) {
+      return datos.categorias.find(function (c) { return c.id === id; }) ||
+        { id: id, nombre: "Otros", emoji: tipo === "ingreso" ? "✨" : "📦", tipo: tipo };
+    }
+
+    // Los movimientos ordenados del más nuevo al más antiguo
+    function movimientosOrdenados(lista) {
+      return lista.slice().reverse().sort(function (a, b) {
+        return b.fecha.localeCompare(a.fecha);
+      });
+    }
+
+    function sumar(lista, tipo) {
+      let total = 0;
+      for (const m of lista) {
+        if (m.tipo === tipo) total += m.cantidad;
+      }
+      return Math.round(total * 100) / 100;
+    }
+
+    let temporizadorAviso;
+    function mostrarAviso(texto) {
+      const aviso = $("aviso");
+      aviso.textContent = texto;
+      aviso.classList.add("visible");
+      clearTimeout(temporizadorAviso);
+      temporizadorAviso = setTimeout(function () { aviso.classList.remove("visible"); }, 2200);
+    }
+
+    // ============================================================
+    // 3. ESTADO: lo que la app recuerda mientras está abierta
+    // ============================================================
+
+    let datos = cargarDatos();
+    let pantallaActual = "inicio";
+    let mesInicio = claveMes(new Date());   // mes que se ve en Inicio
+    const filtros = { texto: "", tipo: "todos", mes: claveMes(new Date()), categoria: "todas" };
+
+    // ============================================================
+    // 4. NAVEGACIÓN entre pantallas
+    // ============================================================
+
+    function irA(pantalla) {
+      if (pantalla === pantallaActual) return;
+      pantallaActual = pantalla;
+      document.querySelectorAll(".pantalla").forEach(function (seccion) {
+        seccion.classList.toggle("activa", seccion.id === "pantalla-" + pantalla);
+      });
+      document.querySelectorAll("nav button").forEach(function (boton) {
+        boton.classList.toggle("activa", boton.dataset.pantalla === pantalla);
+      });
+      // El "+" solo tiene sentido en Inicio y Movimientos
+      $("boton-nuevo").classList.toggle("oculto", pantalla !== "inicio" && pantalla !== "movimientos");
+      window.scrollTo(0, 0);
+      pintarTodo();
+    }
+
+    // ============================================================
+    // 5. PINTAR en pantalla
+    // ============================================================
+
+    // Una fila de la lista (sirve en Inicio y en Movimientos)
+    function filaMovimiento(m, mostrarFecha) {
+      const categoria = buscarCategoria(m.categoria, m.tipo);
+      const fila = el("li", "movimiento");
+      fila.dataset.id = m.id;
+      fila.setAttribute("role", "button");
+      fila.tabIndex = 0;
+
+      const info = el("div", "info");
+      info.appendChild(el("div", "titulo", m.nota || categoria.nombre));
+      const detalles = [];
+      if (m.nota) detalles.push(categoria.nombre);
+      if (mostrarFecha) detalles.push(fechaCorta(m.fecha));
+      if (detalles.length) info.appendChild(el("div", "subtitulo", detalles.join(" · ")));
+
+      const signo = m.tipo === "ingreso" ? "+" : "−";
+      fila.appendChild(el("div", "icono-categoria", categoria.emoji));
+      fila.appendChild(info);
+      fila.appendChild(el("div", "importe " + m.tipo, signo + dinero(m.cantidad)));
+
+      fila.addEventListener("click", function () { abrirFormulario(m); });
+      fila.addEventListener("keydown", function (evento) {
+        if (evento.key === "Enter") abrirFormulario(m);
+      });
+      return fila;
+    }
+
+    function mensajeVacio(emoji, texto) {
+      const caja = el("div", "vacio");
+      caja.appendChild(el("span", "emoji", emoji));
+      caja.appendChild(document.createTextNode(texto));
+      return caja;
+    }
+
+    function pintarInicio() {
+      $("nombre-mes").textContent = nombreDelMes(mesInicio);
+
+      const delMes = datos.movimientos.filter(function (m) { return m.fecha.startsWith(mesInicio); });
+      const ingresos = sumar(delMes, "ingreso");
+      const gastos = sumar(delMes, "gasto");
+      $("ingresos-mes").textContent = dinero(ingresos);
+      $("gastos-mes").textContent = dinero(gastos);
+      $("ahorro-mes").textContent = dinero(ingresos - gastos);
+
+      const lista = $("lista-recientes");
+      lista.innerHTML = "";
+      const recientes = movimientosOrdenados(delMes).slice(0, 5);
+      if (recientes.length === 0) {
+        const vacio = el("li");
+        vacio.appendChild(mensajeVacio("🌱", "Aún no hay movimientos este mes. Pulsa + para apuntar el primero."));
+        lista.appendChild(vacio);
+      }
+      for (const m of recientes) {
+        lista.appendChild(filaMovimiento(m, true));
+      }
+    }
+
+    function pintarFiltros() {
+      // Meses: el actual + todos los que tienen movimientos
+      const meses = new Set([claveMes(new Date()), filtros.mes]);
+      for (const m of datos.movimientos) meses.add(m.fecha.slice(0, 7));
+      meses.delete("todos");
+      const selectorMes = $("filtro-mes");
+      selectorMes.innerHTML = "";
+      selectorMes.appendChild(new Option("Todos los meses", "todos"));
+      Array.from(meses).sort().reverse().forEach(function (clave) {
+        selectorMes.appendChild(new Option(nombreDelMes(clave), clave));
+      });
+      selectorMes.value = filtros.mes;
+
+      // Categorías, separadas en gastos e ingresos
+      const selectorCategoria = $("filtro-categoria");
+      selectorCategoria.innerHTML = "";
+      selectorCategoria.appendChild(new Option("Categorías", "todas"));
+      [["gasto", "Gastos"], ["ingreso", "Ingresos"]].forEach(function (par) {
+        if (filtros.tipo !== "todos" && filtros.tipo !== par[0]) return;
+        const grupo = document.createElement("optgroup");
+        grupo.label = par[1];
+        datos.categorias
+          .filter(function (c) { return c.tipo === par[0]; })
+          .forEach(function (c) { grupo.appendChild(new Option(c.emoji + " " + c.nombre, c.id)); });
+        selectorCategoria.appendChild(grupo);
+      });
+      // Si la categoría elegida ya no aparece (por cambiar de tipo), volvemos a "todas"
+      const existe = Array.from(selectorCategoria.options).some(function (o) { return o.value === filtros.categoria; });
+      if (!existe) filtros.categoria = "todas";
+      selectorCategoria.value = filtros.categoria;
+
+      document.querySelectorAll("#filtro-tipo button").forEach(function (boton) {
+        boton.classList.toggle("activo", boton.dataset.tipo === filtros.tipo);
+      });
+    }
+
+    function pintarMovimientos() {
+      pintarFiltros();
+
+      const busqueda = simplificar(filtros.texto.trim());
+      const resultado = datos.movimientos.filter(function (m) {
+        if (filtros.tipo !== "todos" && m.tipo !== filtros.tipo) return false;
+        if (filtros.mes !== "todos" && !m.fecha.startsWith(filtros.mes)) return false;
+        if (filtros.categoria !== "todas" && m.categoria !== filtros.categoria) return false;
+        if (busqueda) {
+          const categoria = buscarCategoria(m.categoria, m.tipo);
+          const texto = simplificar(m.nota + " " + categoria.nombre);
+          if (!texto.includes(busqueda)) return false;
+        }
+        return true;
+      });
+
+      const balance = sumar(resultado, "ingreso") - sumar(resultado, "gasto");
+      $("contador").textContent = resultado.length === 0 ? "" :
+        resultado.length + (resultado.length === 1 ? " movimiento" : " movimientos") +
+        " · balance " + (balance > 0 ? "+" : "") + dinero(balance);
+
+      const contenedor = $("lista-movimientos");
+      contenedor.innerHTML = "";
+
+      if (resultado.length === 0) {
+        const tarjeta = el("div", "tarjeta");
+        tarjeta.appendChild(mensajeVacio("🔍", datos.movimientos.length === 0
+          ? "Todavía no has apuntado nada. Pulsa + para empezar."
+          : "No hay movimientos con estos filtros."));
+        contenedor.appendChild(tarjeta);
+        return;
+      }
+
+      // Agrupamos por día: una cabecera ("Hoy", "Ayer"…) y una tarjeta con sus movimientos
+      let diaActual = null;
+      let lista = null;
+      for (const m of movimientosOrdenados(resultado)) {
+        if (m.fecha !== diaActual) {
+          diaActual = m.fecha;
+          contenedor.appendChild(el("div", "cabecera-dia", nombreDelDia(m.fecha)));
+          const tarjeta = el("div", "tarjeta");
+          tarjeta.style.padding = "0";
+          lista = el("ul", "lista");
+          tarjeta.appendChild(lista);
+          contenedor.appendChild(tarjeta);
+        }
+        lista.appendChild(filaMovimiento(m, false));
+      }
+    }
+
+    function pintarTodo() {
+      if (pantallaActual === "inicio") pintarInicio();
+      if (pantallaActual === "movimientos") pintarMovimientos();
+    }
+
+    // ============================================================
+    // 6. HOJAS (las ventanas que suben desde abajo)
+    // ============================================================
+
+    let hojaAbierta = null;
+
+    function abrirHoja(id) {
+      hojaAbierta = $(id);
+      $("velo").classList.add("visible");
+      hojaAbierta.classList.add("visible");
+      hojaAbierta.scrollTop = 0;
+      document.body.classList.add("sin-scroll");
+    }
+
+    function cerrarHoja() {
+      if (!hojaAbierta) return;
+      if (document.activeElement) document.activeElement.blur(); // esconde el teclado
+      hojaAbierta.classList.remove("visible");
+      $("velo").classList.remove("visible");
+      document.body.classList.remove("sin-scroll");
+      hojaAbierta = null;
+    }
+
+    // ============================================================
+    // 7. FORMULARIO de movimiento (nuevo o editar)
+    // ============================================================
+
+    const formulario = { id: null, tipo: "gasto", categoria: null };
+
+    function pintarCategoriasFormulario() {
+      const rejilla = $("rejilla-categorias");
+      rejilla.innerHTML = "";
+      const disponibles = datos.categorias.filter(function (c) { return c.tipo === formulario.tipo; });
+      if (!disponibles.some(function (c) { return c.id === formulario.categoria; })) {
+        formulario.categoria = disponibles.length ? disponibles[0].id : null;
+      }
+      for (const c of disponibles) {
+        const chip = el("button", "chip-categoria" + (c.id === formulario.categoria ? " activo" : ""));
+        chip.type = "button";
+        chip.appendChild(el("span", "emoji", c.emoji));
+        chip.appendChild(el("span", "nombre", c.nombre));
+        chip.addEventListener("click", function () {
+          formulario.categoria = c.id;
+          pintarCategoriasFormulario();
+        });
+        rejilla.appendChild(chip);
+      }
+    }
+
+    function elegirTipoFormulario(tipo) {
+      formulario.tipo = tipo;
+      document.querySelectorAll("#formulario-tipo button").forEach(function (boton) {
+        boton.classList.toggle("activo", boton.dataset.tipo === tipo);
+      });
+      pintarCategoriasFormulario();
+    }
+
+    // Si recibe un movimiento, lo edita; si no, crea uno nuevo
+    function abrirFormulario(movimiento) {
+      formulario.id = movimiento ? movimiento.id : null;
+      formulario.categoria = movimiento ? movimiento.categoria : null;
+      $("titulo-formulario").textContent = movimiento ? "Editar movimiento" : "Nuevo movimiento";
+      $("campo-cantidad").value = movimiento ? String(movimiento.cantidad).replace(".", ",") : "";
+      $("campo-nota").value = movimiento ? movimiento.nota : "";
+      // Fecha por defecto: hoy, o el día 1 si estás mirando otro mes en Inicio
+      let fecha = fechaISO(new Date());
+      if (!movimiento && pantallaActual === "inicio" && mesInicio !== claveMes(new Date())) fecha = mesInicio + "-01";
+      $("campo-fecha").value = movimiento ? movimiento.fecha : fecha;
+      $("error-formulario").textContent = "";
+      $("boton-borrar").style.display = movimiento ? "block" : "none";
+      elegirTipoFormulario(movimiento ? movimiento.tipo : "gasto");
+      abrirHoja("hoja-movimiento");
+    }
+
+    // Lee la cantidad aceptando coma o punto ("12,50" o "12.50")
+    function leerCantidad(texto) {
+      const limpio = texto.trim().replace(/\s|€/g, "").replace(",", ".");
+      if (!/^\d+(\.\d{1,2})?$/.test(limpio)) return NaN;
+      return Number(limpio);
+    }
+
+    function guardarFormulario() {
+      const cantidad = leerCantidad($("campo-cantidad").value);
+      const fecha = $("campo-fecha").value;
+
       if (isNaN(cantidad) || cantidad <= 0) {
-        mensajeError.textContent = "Escribe una cantidad mayor que 0.";
+        $("error-formulario").textContent = "Escribe una cantidad válida, por ejemplo 12,50";
         return;
       }
-      if (campoFecha.value === "") {
-        mensajeError.textContent = "Elige una fecha.";
+      if (!fecha) {
+        $("error-formulario").textContent = "Elige una fecha";
+        return;
+      }
+      if (!formulario.categoria) {
+        $("error-formulario").textContent = "Elige una categoría";
         return;
       }
 
-      // Creamos el gasto como un "objeto" con sus datos
-      const gasto = {
-        id: Date.now(), // un número único para poder borrarlo después
+      const movimiento = {
+        id: formulario.id || nuevoId(),
+        tipo: formulario.tipo,
         cantidad: cantidad,
-        categoria: campoCategoria.value,
-        fecha: campoFecha.value
+        categoria: formulario.categoria,
+        fecha: fecha,
+        nota: $("campo-nota").value.trim()
       };
 
-      gastos.push(gasto);
-      guardarGastos();
+      if (formulario.id) {
+        const posicion = datos.movimientos.findIndex(function (m) { return m.id === formulario.id; });
+        datos.movimientos[posicion] = movimiento;
+      } else {
+        datos.movimientos.push(movimiento);
+      }
+      guardarDatos(datos);
+      cerrarHoja();
 
-      // Saltamos al mes del gasto, para verlo en la lista
-      const [anio, mes] = gasto.fecha.split("-").map(Number);
-      mesVisible = new Date(anio, mes - 1, 1);
+      // Mostramos el mes del movimiento para que se vea dónde ha ido
+      if (pantallaActual === "inicio") mesInicio = fecha.slice(0, 7);
+      if (pantallaActual === "movimientos" && filtros.mes !== "todos") filtros.mes = fecha.slice(0, 7);
+      pintarTodo();
 
-      // Limpiamos el formulario
-      campoCantidad.value = "";
-      mensajeError.textContent = "";
-      mostrar();
+      const fila = document.querySelector('.movimiento[data-id="' + movimiento.id + '"]');
+      if (fila) fila.classList.add("nuevo");
+      mostrarAviso(formulario.id ? "✓ Cambios guardados" : "✓ Movimiento añadido");
     }
 
-    // 7. Borrar un gasto
-    function borrarGasto(id) {
-      if (!confirm("¿Borrar este gasto?")) {
-        return;
+    function borrarMovimiento() {
+      const id = formulario.id;
+      if (!id || !confirm("¿Borrar este movimiento?")) return;
+      cerrarHoja();
+
+      const quitar = function () {
+        datos.movimientos = datos.movimientos.filter(function (m) { return m.id !== id; });
+        guardarDatos(datos);
+        pintarTodo();
+        mostrarAviso("🗑️ Movimiento borrado");
+      };
+
+      // Primero se desliza hacia fuera y después desaparece de verdad
+      const fila = document.querySelector('.movimiento[data-id="' + id + '"]');
+      if (fila) {
+        fila.classList.add("saliendo");
+        setTimeout(quitar, 300);
+      } else {
+        quitar();
       }
-      gastos = gastos.filter(function (gasto) {
-        return gasto.id !== id;
+    }
+
+    // ============================================================
+    // 8. COPIA DE SEGURIDAD (exportar e importar)
+    // ============================================================
+
+    function pintarAjustes() {
+      const n = datos.movimientos.length;
+      $("info-datos").textContent = "Ahora tienes " + n + (n === 1 ? " movimiento" : " movimientos") +
+        " y " + datos.categorias.length + " categorías guardadas.";
+    }
+
+    async function exportarDatos() {
+      const copia = { app: "mis-finanzas", version: 1, exportado: new Date().toISOString(), datos: datos };
+      const nombre = "finanzas-" + fechaISO(new Date()) + ".json";
+      const archivo = new File([JSON.stringify(copia, null, 2)], nombre, { type: "application/json" });
+
+      // En el iPhone abre el menú de compartir (Guardar en Archivos, AirDrop…)
+      if (navigator.canShare && navigator.canShare({ files: [archivo] })) {
+        try {
+          await navigator.share({ files: [archivo], title: "Copia de Mis finanzas" });
+          return;
+        } catch (error) {
+          if (error.name === "AbortError") return; // el usuario lo canceló
+        }
+      }
+
+      // En otros navegadores, se descarga el archivo
+      const enlace = document.createElement("a");
+      enlace.href = URL.createObjectURL(archivo);
+      enlace.download = nombre;
+      document.body.appendChild(enlace);
+      enlace.click();
+      enlace.remove();
+      setTimeout(function () { URL.revokeObjectURL(enlace.href); }, 5000);
+      mostrarAviso("📤 Copia descargada");
+    }
+
+    function importarDatos(archivo) {
+      const lector = new FileReader();
+      lector.onload = function () {
+        let nuevos;
+        try {
+          const contenido = JSON.parse(lector.result);
+          const bruto = contenido && contenido.datos ? contenido.datos : contenido;
+          if (!bruto || !Array.isArray(bruto.movimientos)) throw new Error("formato");
+          nuevos = ordenarDatos(bruto);
+        } catch (error) {
+          alert("Ese archivo no es una copia de seguridad válida.");
+          return;
+        }
+        const n = nuevos.movimientos.length;
+        if (!confirm("La copia tiene " + n + (n === 1 ? " movimiento" : " movimientos") +
+          ". Se sustituirán los datos que tienes ahora. ¿Seguir?")) return;
+        datos = nuevos;
+        guardarDatos(datos);
+        cerrarHoja();
+        pintarTodo();
+        mostrarAviso("📥 Copia importada");
+      };
+      lector.readAsText(archivo);
+    }
+
+    // ============================================================
+    // 9. CONECTAR botones y arrancar
+    // ============================================================
+
+    document.querySelectorAll("nav button").forEach(function (boton) {
+      boton.addEventListener("click", function () { irA(boton.dataset.pantalla); });
+    });
+
+    function cambiarMesInicio(salto) {
+      const [anio, mes] = mesInicio.split("-").map(Number);
+      mesInicio = claveMes(new Date(anio, mes - 1 + salto, 1));
+      pintarInicio();
+    }
+    $("mes-anterior").addEventListener("click", function () { cambiarMesInicio(-1); });
+    $("mes-siguiente").addEventListener("click", function () { cambiarMesInicio(1); });
+
+    $("ver-todos").addEventListener("click", function () {
+      Object.assign(filtros, { texto: "", tipo: "todos", mes: mesInicio, categoria: "todas" });
+      $("buscar").value = "";
+      irA("movimientos");
+    });
+
+    $("buscar").addEventListener("input", function (evento) {
+      filtros.texto = evento.target.value;
+      pintarMovimientos();
+    });
+    document.querySelectorAll("#filtro-tipo button").forEach(function (boton) {
+      boton.addEventListener("click", function () {
+        filtros.tipo = boton.dataset.tipo;
+        pintarMovimientos();
       });
-      guardarGastos();
-      mostrar();
-    }
-
-    // 8. Pintar en pantalla el mes, el total y la lista
-    function mostrar() {
-      // Nombre del mes, por ejemplo "diciembre de 2026"
-      const nombreMes = mesVisible.toLocaleDateString("es-ES", { month: "long", year: "numeric" });
-      textoMes.textContent = nombreMes.charAt(0).toUpperCase() + nombreMes.slice(1); // primera letra en mayúscula
-
-      // Prefijo del mes visible, por ejemplo "2026-12"
-      const prefijoMes = mesVisible.getFullYear() + "-" + String(mesVisible.getMonth() + 1).padStart(2, "0");
-
-      // Nos quedamos solo con los gastos de ese mes, del más nuevo al más viejo
-      const gastosDelMes = gastos
-        .filter(function (gasto) {
-          return gasto.fecha.startsWith(prefijoMes);
-        })
-        .sort(function (a, b) {
-          return b.fecha.localeCompare(a.fecha);
-        });
-
-      // Sumamos todas las cantidades
-      let total = 0;
-      for (const gasto of gastosDelMes) {
-        total = total + gasto.cantidad;
-      }
-      textoTotal.textContent = formatoDinero.format(total);
-
-      // Vaciamos la lista y la volvemos a llenar
-      lista.innerHTML = "";
-
-      if (gastosDelMes.length === 0) {
-        const vacio = document.createElement("li");
-        vacio.className = "vacio";
-        vacio.textContent = "No hay gastos este mes";
-        lista.appendChild(vacio);
-        return;
-      }
-
-      for (const gasto of gastosDelMes) {
-        const categoria = CATEGORIAS[gasto.categoria] || CATEGORIAS.otros;
-
-        const fila = document.createElement("li");
-
-        const icono = document.createElement("div");
-        icono.className = "icono";
-        icono.textContent = categoria.icono;
-
-        const info = document.createElement("div");
-        info.className = "info";
-        const nombre = document.createElement("div");
-        nombre.className = "categoria";
-        nombre.textContent = categoria.nombre;
-        const fecha = document.createElement("div");
-        fecha.className = "fecha";
-        fecha.textContent = fechaBonita(gasto.fecha);
-        info.appendChild(nombre);
-        info.appendChild(fecha);
-
-        const cantidad = document.createElement("div");
-        cantidad.className = "cantidad";
-        cantidad.textContent = formatoDinero.format(gasto.cantidad);
-
-        const botonBorrar = document.createElement("button");
-        botonBorrar.className = "boton-borrar";
-        botonBorrar.textContent = "✖";
-        botonBorrar.setAttribute("aria-label", "Borrar gasto");
-        botonBorrar.addEventListener("click", function () {
-          borrarGasto(gasto.id);
-        });
-
-        fila.appendChild(icono);
-        fila.appendChild(info);
-        fila.appendChild(cantidad);
-        fila.appendChild(botonBorrar);
-        lista.appendChild(fila);
-      }
-    }
-
-    // 9. Cambiar de mes con las flechas
-    function cambiarMes(salto) {
-      mesVisible = new Date(mesVisible.getFullYear(), mesVisible.getMonth() + salto, 1);
-      mostrar();
-    }
-
-    // 10. Conectamos todo y arrancamos
-    botonAnadir.addEventListener("click", anadirGasto);
-    campoCantidad.addEventListener("keydown", function (evento) {
-      if (evento.key === "Enter") {
-        anadirGasto();
-      }
     });
-    document.getElementById("mes-anterior").addEventListener("click", function () {
-      cambiarMes(-1);
+    $("filtro-mes").addEventListener("change", function (evento) {
+      filtros.mes = evento.target.value;
+      pintarMovimientos();
     });
-    document.getElementById("mes-siguiente").addEventListener("click", function () {
-      cambiarMes(1);
+    $("filtro-categoria").addEventListener("change", function (evento) {
+      filtros.categoria = evento.target.value;
+      pintarMovimientos();
     });
 
-    campoFecha.value = fechaDeHoy(); // la fecha empieza en "hoy"
-    mostrar();
+    $("boton-nuevo").addEventListener("click", function () { abrirFormulario(null); });
+    document.querySelectorAll("#formulario-tipo button").forEach(function (boton) {
+      boton.addEventListener("click", function () { elegirTipoFormulario(boton.dataset.tipo); });
+    });
+    $("boton-guardar").addEventListener("click", guardarFormulario);
+    $("boton-borrar").addEventListener("click", borrarMovimiento);
+    $("campo-cantidad").addEventListener("keydown", function (evento) {
+      if (evento.key === "Enter") guardarFormulario();
+    });
+
+    $("boton-ajustes").addEventListener("click", function () {
+      pintarAjustes();
+      abrirHoja("hoja-ajustes");
+    });
+    $("boton-exportar").addEventListener("click", exportarDatos);
+    $("boton-importar").addEventListener("click", function () { $("archivo-importar").click(); });
+    $("archivo-importar").addEventListener("change", function (evento) {
+      const archivo = evento.target.files[0];
+      if (archivo) importarDatos(archivo);
+      evento.target.value = ""; // permite volver a elegir el mismo archivo
+    });
+
+    $("velo").addEventListener("click", cerrarHoja);
+    document.querySelectorAll("[data-cerrar]").forEach(function (boton) {
+      boton.addEventListener("click", cerrarHoja);
+    });
+    document.addEventListener("keydown", function (evento) {
+      if (evento.key === "Escape") cerrarHoja();
+    });
+
+    pintarTodo();
   </script>
 
 </body>
