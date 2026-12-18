@@ -762,6 +762,205 @@
       margin: -4px 0 8px;
     }
 
+    /* ---------- Mascota (Peggy, la huchita) ---------- */
+    .tarjeta-mascota {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 16px 12px 8px;
+    }
+
+    .mascota {
+      width: 104px;
+      height: 96px;
+      flex-shrink: 0;
+      overflow: visible;
+      cursor: pointer;
+      -webkit-user-select: none;
+      user-select: none;
+    }
+
+    .mascota g,
+    .mascota path,
+    .mascota ellipse,
+    .mascota circle {
+      transform-box: fill-box;
+    }
+
+    /* Cada parte de la cara solo se ve con su humor */
+    .mascota [data-solo] {
+      opacity: 0;
+      transition: opacity 0.45s ease;
+    }
+
+    .mascota[data-humor="feliz"] [data-solo~="feliz"],
+    .mascota[data-humor="neutral"] [data-solo~="neutral"],
+    .mascota[data-humor="preocupada"] [data-solo~="preocupada"],
+    .mascota[data-humor="triste"] [data-solo~="triste"],
+    .mascota[data-humor="celebrando"] [data-solo~="celebrando"] {
+      opacity: 1;
+    }
+
+    /* Movimiento del cuerpo según el humor */
+    .cuerpo-mascota {
+      transform-origin: 50% 100%;
+      animation: flotar 3.2s ease-in-out infinite;
+    }
+
+    .mascota[data-humor="feliz"] .cuerpo-mascota {
+      animation: botar 1.8s ease-in-out infinite;
+    }
+
+    .mascota[data-humor="preocupada"] .cuerpo-mascota {
+      animation: temblar 2.6s ease-in-out infinite;
+    }
+
+    .mascota[data-humor="triste"] .cuerpo-mascota {
+      animation: suspirar 4.5s ease-in-out infinite;
+    }
+
+    .mascota[data-humor="celebrando"] .cuerpo-mascota {
+      animation: festejar 0.9s ease-in-out infinite;
+    }
+
+    @keyframes flotar {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-3px); }
+    }
+
+    @keyframes botar {
+      0%, 100% { transform: translateY(0) scale(1, 1); }
+      40% { transform: translateY(-7px) scale(0.98, 1.03); }
+      80% { transform: translateY(0) scale(1.04, 0.96); }
+    }
+
+    @keyframes temblar {
+      0%, 60%, 100% { transform: rotate(0); }
+      66% { transform: rotate(-3deg); }
+      72% { transform: rotate(3deg); }
+      78% { transform: rotate(-2deg); }
+      84% { transform: rotate(1deg); }
+    }
+
+    @keyframes suspirar {
+      0%, 100% { transform: translateY(2px) scale(1.02, 0.97); }
+      50% { transform: translateY(0) scale(1, 1); }
+    }
+
+    @keyframes festejar {
+      0%, 100% { transform: translateY(0) rotate(0); }
+      25% { transform: translateY(-12px) rotate(-6deg); }
+      50% { transform: translateY(0) rotate(0); }
+      75% { transform: translateY(-12px) rotate(6deg); }
+    }
+
+    /* Salto al tocarla */
+    .salto-mascota {
+      transform-origin: 50% 100%;
+    }
+
+    .salto-mascota.saltando {
+      animation: salto 0.55s cubic-bezier(0.3, 1.6, 0.5, 1);
+    }
+
+    @keyframes salto {
+      0% { transform: translateY(0) scale(1.1, 0.9); }
+      45% { transform: translateY(-16px) scale(0.95, 1.06); }
+      100% { transform: translateY(0) scale(1, 1); }
+    }
+
+    /* Parpadeo */
+    .ojo {
+      transform-origin: center;
+      animation: parpadear 4.6s infinite;
+    }
+
+    @keyframes parpadear {
+      0%, 93%, 100% { transform: scaleY(1); }
+      96% { transform: scaleY(0.1); }
+    }
+
+    /* Moneda que cae en la ranura cuando está contenta */
+    .mascota[data-humor="feliz"] .moneda {
+      animation: moneda 2.6s ease-in infinite;
+    }
+
+    @keyframes moneda {
+      0% { transform: translateY(-16px); opacity: 0; }
+      20% { opacity: 1; }
+      70% { transform: translateY(6px); opacity: 1; }
+      85%, 100% { transform: translateY(10px); opacity: 0; }
+    }
+
+    /* Lágrima y gota de sudor */
+    .lagrima {
+      animation: lagrima 2.4s ease-in infinite;
+    }
+
+    @keyframes lagrima {
+      0% { transform: translateY(0) scale(0.4); }
+      25% { transform: translateY(0) scale(1); }
+      100% { transform: translateY(22px) scale(1); }
+    }
+
+    .gota {
+      animation: gota 2.6s ease-in-out infinite;
+    }
+
+    @keyframes gota {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(4px); }
+    }
+
+    /* Bocadillo con la frase */
+    .bocadillo {
+      position: relative;
+      flex: 1;
+      min-width: 0;
+      background-color: var(--tarjeta-2);
+      border-radius: 16px;
+      padding: 12px 14px;
+      font-size: 15px;
+      font-weight: 600;
+      line-height: 1.35;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+
+    .bocadillo::before {
+      content: "";
+      position: absolute;
+      left: -7px;
+      top: 50%;
+      width: 14px;
+      height: 14px;
+      background-color: var(--tarjeta-2);
+      transform: translateY(-50%) rotate(45deg);
+      border-radius: 3px;
+    }
+
+    .bocadillo.cambiando {
+      opacity: 0;
+      transform: translateY(4px);
+    }
+
+    .bocadillo .nombre-mascota {
+      display: block;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--texto-suave);
+      margin-bottom: 2px;
+    }
+
+    /* Confeti */
+    .confeti {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 70;
+    }
+
     /* ---------- Gráficos ---------- */
     .donut-caja {
       position: relative;
@@ -1271,6 +1470,73 @@
         <button id="mes-anterior" aria-label="Mes anterior">‹</button>
         <span id="nombre-mes"></span>
         <button id="mes-siguiente" aria-label="Mes siguiente">›</button>
+      </div>
+
+      <!-- Peggy, la mascota: su cara cambia según cómo vas este mes -->
+      <div class="tarjeta tarjeta-mascota">
+        <svg class="mascota" id="mascota" data-humor="neutral" viewBox="0 0 120 110" role="img" aria-label="Peggy, la huchita">
+          <defs>
+            <linearGradient id="piel-mascota" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#ffb3cd"/>
+              <stop offset="1" stop-color="#ff7aa8"/>
+            </linearGradient>
+          </defs>
+          <g class="salto-mascota" id="salto-mascota">
+            <g class="cuerpo-mascota">
+              <!-- moneda (contenta) -->
+              <circle class="moneda" data-solo="feliz" cx="60" cy="22" r="6" fill="#ffd24a" stroke="#e0a800" stroke-width="1.5"/>
+              <!-- cola -->
+              <path d="M19 62 q-11 -3 -8 -12 q3 -7 9 -2" fill="none" stroke="#f06a9a" stroke-width="3" stroke-linecap="round"/>
+              <!-- patas -->
+              <rect x="34" y="84" width="13" height="15" rx="5" fill="#f06a9a"/>
+              <rect x="73" y="84" width="13" height="15" rx="5" fill="#f06a9a"/>
+              <!-- orejas -->
+              <path d="M31 38 L26 19 L45 31 Z" fill="#ff7aa8" stroke="#ff7aa8" stroke-width="5" stroke-linejoin="round"/>
+              <path d="M89 38 L94 19 L75 31 Z" fill="#ff7aa8" stroke="#ff7aa8" stroke-width="5" stroke-linejoin="round"/>
+              <!-- cuerpo -->
+              <ellipse cx="60" cy="63" rx="43" ry="33" fill="url(#piel-mascota)"/>
+              <!-- ranura de la hucha -->
+              <rect x="50" y="33" width="20" height="4" rx="2" fill="#c94c7c"/>
+              <!-- mofletes -->
+              <ellipse cx="35" cy="70" rx="7" ry="4.5" fill="#ff4f86" opacity="0.45"/>
+              <ellipse cx="85" cy="70" rx="7" ry="4.5" fill="#ff4f86" opacity="0.45"/>
+              <!-- ojos normales -->
+              <g data-solo="feliz neutral preocupada triste">
+                <g class="ojo"><circle cx="46" cy="56" r="4.2" fill="#2a1a22"/><circle cx="47.4" cy="54.6" r="1.3" fill="white"/></g>
+                <g class="ojo"><circle cx="74" cy="56" r="4.2" fill="#2a1a22"/><circle cx="75.4" cy="54.6" r="1.3" fill="white"/></g>
+              </g>
+              <!-- ojos de fiesta ^ ^ -->
+              <g data-solo="celebrando" fill="none" stroke="#2a1a22" stroke-width="3" stroke-linecap="round">
+                <path d="M41 58 L46 52 L51 58"/>
+                <path d="M69 58 L74 52 L79 58"/>
+              </g>
+              <!-- cejas preocupadas -->
+              <g data-solo="preocupada triste" fill="none" stroke="#2a1a22" stroke-width="2.5" stroke-linecap="round">
+                <path d="M39 48 L51 44"/>
+                <path d="M81 48 L69 44"/>
+              </g>
+              <!-- hocico -->
+              <ellipse cx="60" cy="71" rx="13" ry="9" fill="#ffa3c2" stroke="#f06a9a" stroke-width="2"/>
+              <ellipse cx="55.5" cy="71" rx="2" ry="3" fill="#c94c7c"/>
+              <ellipse cx="64.5" cy="71" rx="2" ry="3" fill="#c94c7c"/>
+              <!-- bocas -->
+              <g fill="none" stroke="#2a1a22" stroke-width="2.5" stroke-linecap="round">
+                <path data-solo="feliz" d="M52 84 Q60 91 68 84"/>
+                <path data-solo="neutral" d="M54 86 H66"/>
+                <path data-solo="preocupada" d="M51 87 Q55.5 83 60 87 Q64.5 91 69 87"/>
+                <path data-solo="triste" d="M52 89 Q60 82 68 89"/>
+              </g>
+              <path data-solo="celebrando" d="M50 83 Q60 97 70 83 Z" fill="#7a2340" stroke="#2a1a22" stroke-width="2" stroke-linejoin="round"/>
+              <!-- lágrima (triste) y gota de sudor (preocupada) -->
+              <path class="lagrima" data-solo="triste" d="M43 61 q-3.5 5.5 0 7.5 q3.5 -2 0 -7.5 z" fill="#6ec6ff"/>
+              <path class="gota" data-solo="preocupada" d="M96 36 q-4 6 0 8.5 q4 -2.5 0 -8.5 z" fill="#6ec6ff"/>
+            </g>
+          </g>
+        </svg>
+        <div class="bocadillo" id="bocadillo" aria-live="polite">
+          <span class="nombre-mascota">Peggy</span>
+          <span id="frase-mascota"></span>
+        </div>
       </div>
 
       <div class="tarjeta tarjeta-ahorro">
@@ -1950,6 +2216,7 @@
       $("boton-nuevo").classList.toggle("oculto", pantalla !== "inicio" && pantalla !== "movimientos");
       window.scrollTo(0, 0);
       animarGraficos = true;
+      if (pantalla !== "inicio" && !celebracionPendiente) celebracionActual = null;
       pintarTodo();
     }
 
@@ -2015,9 +2282,201 @@
         lista.appendChild(filaMovimiento(m, true));
       }
 
+      pintarMascota(delMes);
       pintarDonut(delMes);
       pintarBarras();
       animarGraficos = false;
+    }
+
+    // ---------- Mascota ----------
+
+    const mascota = { humor: null, indice: 0 };
+    let celebracionPendiente = null;  // objetivo recién conseguido que aún no ha visto la mascota
+    let celebracionActual = null;     // objetivo que está celebrando ahora
+
+    // Decide el humor del mes y el motivo
+    function humorDelMes(delMes) {
+      if (celebracionActual) return { humor: "celebrando", objetivo: celebracionActual };
+      if (delMes.length === 0) return { humor: "neutral" };
+
+      const ingresos = sumar(delMes, "ingreso");
+      const gastos = sumar(delMes, "gasto");
+
+      // El presupuesto que peor va (el de mayor porcentaje gastado)
+      let peor = null;
+      for (const c of datos.categorias) {
+        const limite = datos.presupuestos[c.id];
+        if (c.tipo !== "gasto" || !limite) continue;
+        const gastado = sumar(delMes.filter(function (m) { return m.categoria === c.id; }), "gasto");
+        const proporcion = gastado / limite;
+        if (!peor || proporcion > peor.proporcion) peor = { categoria: c, proporcion: proporcion, pasado: gastado - limite };
+      }
+
+      if (peor && peor.proporcion > 1) return { humor: "triste", motivo: "presupuesto", peor: peor };
+      if (gastos > ingresos) return { humor: "triste", motivo: "balance", diferencia: gastos - ingresos };
+      if (peor && peor.proporcion >= 0.8) return { humor: "preocupada", peor: peor };
+      if (ingresos - gastos > 0) return { humor: "feliz", ahorro: ingresos - gastos };
+      return { humor: "neutral" };
+    }
+
+    // Frases cortas para cada humor (la mascota rota entre ellas al tocarla)
+    function frasesMascota(estado) {
+      const c = estado.peor ? estado.peor.categoria.emoji + " " + estado.peor.categoria.nombre : "";
+      switch (estado.humor) {
+        case "celebrando":
+          return [
+            "¡Objetivo «" + estado.objetivo + "» conseguido! 🎉",
+            "¡Lo has logrado! Toca para más confeti 🎊",
+            "¡Oink oink! ¡Qué orgullo de humano!"
+          ];
+        case "feliz":
+          return [
+            "¡Llevas " + dinero(estado.ahorro) + " ahorrados! Oink 💪",
+            "¡Me estoy poniendo redondita! 🐷",
+            "Así me gusta: entra más de lo que sale.",
+            "¡Qué gustito oír monedas caer! 🪙"
+          ];
+        case "preocupada":
+          return [
+            "Uy… " + c + " va al " + formatoPorcentaje.format(estado.peor.proporcion) + ". ¡Frena un poco!",
+            "Me suda el hocico: vigila " + c + " 😅",
+            "Aún estamos a tiempo. ¡Ojo con " + c + "!"
+          ];
+        case "triste":
+          if (estado.motivo === "presupuesto") {
+            return [
+              "Nos hemos pasado " + dinero(estado.peor.pasado) + " en " + c + "… 😢",
+              "Snif… " + c + " se ha pasado de su límite.",
+              "Mañana será otro día. ¿Me das una monedita?"
+            ];
+          }
+          return [
+            "Este mes sale " + dinero(estado.diferencia) + " más de lo que entra… 😢",
+            "Mi tripita suena a hueco… snif.",
+            "Un poquito menos de gasto y vuelvo a sonreír."
+          ];
+        default:
+          return [
+            "¡Hola! Soy Peggy. Apunta algo y te digo qué tal vas.",
+            "Estoy en ayunas… ¡dame movimientos! 🐷",
+            "Toca el + de abajo para empezar."
+          ];
+      }
+    }
+
+    function pintarMascota(delMes) {
+      const estado = humorDelMes(delMes);
+      if (estado.humor !== mascota.humor) {
+        mascota.humor = estado.humor;
+        mascota.indice = 0;
+      }
+      const dibujoMascota = $("mascota");
+      dibujoMascota.dataset.humor = estado.humor;
+      const nombres = { feliz: "contenta", neutral: "tranquila", preocupada: "preocupada", triste: "triste", celebrando: "de fiesta" };
+      dibujoMascota.setAttribute("aria-label", "Peggy, la huchita, está " + nombres[estado.humor]);
+
+      const frases = frasesMascota(estado);
+      cambiarFrase(frases[mascota.indice % frases.length]);
+
+      // Si acabas de conseguir un objetivo, la mascota lanza confeti al verte
+      if (celebracionPendiente) {
+        celebracionPendiente = null;
+        setTimeout(confetiDesdeMascota, 350);
+      }
+    }
+
+    // Cambia la frase con un pequeño fundido
+    function cambiarFrase(texto) {
+      const frase = $("frase-mascota");
+      if (frase.textContent === texto) return;
+      if (!frase.textContent) {
+        frase.textContent = texto;
+        return;
+      }
+      const bocadillo = $("bocadillo");
+      bocadillo.classList.add("cambiando");
+      setTimeout(function () {
+        frase.textContent = texto;
+        bocadillo.classList.remove("cambiando");
+      }, 200);
+    }
+
+    function confetiDesdeMascota() {
+      const caja = $("mascota").getBoundingClientRect();
+      lanzarConfeti(caja.left + caja.width / 2, caja.top + caja.height / 3);
+    }
+
+    function tocarMascota() {
+      // Salta, dice otra frase y, si está de fiesta, lanza más confeti
+      const salto = $("salto-mascota");
+      salto.classList.remove("saltando");
+      void salto.getBoundingClientRect(); // reinicia la animación
+      salto.classList.add("saltando");
+      mascota.indice++;
+      pintarInicio();
+      if (mascota.humor === "celebrando") confetiDesdeMascota();
+    }
+
+    // Confeti dibujado en un lienzo (canvas) que cae con gravedad y desaparece
+    function lanzarConfeti(x, y) {
+      if (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+      const lienzo = document.createElement("canvas");
+      lienzo.className = "confeti";
+      const escala = window.devicePixelRatio || 1;
+      lienzo.width = innerWidth * escala;
+      lienzo.height = innerHeight * escala;
+      document.body.appendChild(lienzo);
+      const pincel = lienzo.getContext("2d");
+      pincel.scale(escala, escala);
+
+      const colores = ["#7c5cff", "#2fd67b", "#ffa23a", "#ff4d6a", "#338ced", "#ffd24a", "#ff7aa8"];
+      const trozos = [];
+      for (let i = 0; i < 140; i++) {
+        const angulo = -Math.PI / 2 + (Math.random() - 0.5) * Math.PI * 1.1;
+        const fuerza = 6 + Math.random() * 9;
+        trozos.push({
+          x: x, y: y,
+          vx: Math.cos(angulo) * fuerza,
+          vy: Math.sin(angulo) * fuerza,
+          giro: Math.random() * Math.PI,
+          velocidadGiro: (Math.random() - 0.5) * 0.3,
+          ancho: 6 + Math.random() * 5,
+          alto: 3 + Math.random() * 4,
+          color: colores[i % colores.length],
+          redondo: Math.random() < 0.3
+        });
+      }
+
+      const duracion = 2600;
+      const inicio = performance.now();
+      function fotograma(ahora) {
+        const pasado = ahora - inicio;
+        pincel.clearRect(0, 0, innerWidth, innerHeight);
+        pincel.globalAlpha = pasado > duracion - 700 ? Math.max(0, (duracion - pasado) / 700) : 1;
+        for (const t of trozos) {
+          t.vy += 0.32;          // gravedad
+          t.vx *= 0.985;         // rozamiento con el aire
+          t.x += t.vx;
+          t.y += t.vy;
+          t.giro += t.velocidadGiro;
+          pincel.save();
+          pincel.translate(t.x, t.y);
+          pincel.rotate(t.giro);
+          pincel.fillStyle = t.color;
+          if (t.redondo) {
+            pincel.beginPath();
+            pincel.arc(0, 0, t.alto, 0, Math.PI * 2);
+            pincel.fill();
+          } else {
+            // Al girar se "aplana", como el confeti de verdad
+            pincel.fillRect(-t.ancho / 2, -t.alto / 2, t.ancho, t.alto * Math.abs(Math.cos(t.giro * 2)));
+          }
+          pincel.restore();
+        }
+        if (pasado < duracion) requestAnimationFrame(fotograma);
+        else lienzo.remove();
+      }
+      requestAnimationFrame(fotograma);
     }
 
     // ---------- Gráficos ----------
@@ -3040,6 +3499,9 @@
       // ¡Celebración si se acaba de conseguir!
       if (antes < objetivo.meta && ahorradoEn(objetivo) >= objetivo.meta) {
         mostrarAviso("🎉 ¡Objetivo conseguido!");
+        lanzarConfeti(innerWidth / 2, innerHeight * 0.3);
+        celebracionPendiente = objetivo.nombre;
+        celebracionActual = objetivo.nombre;
         const tarjeta = document.querySelector('.tarjeta-objetivo[data-id="' + objetivo.id + '"]');
         if (tarjeta) tarjeta.classList.add("celebrar");
       } else {
@@ -3316,6 +3778,7 @@
     $("boton-categorias").addEventListener("click", abrirGestionCategorias);
 
     $("boton-nuevo-objetivo").addEventListener("click", function () { abrirEditorObjetivo(null); });
+    $("mascota").addEventListener("click", tocarMascota);
     $("campo-emoji-objetivo").addEventListener("input", pintarSugerenciasObjetivo);
     $("boton-guardar-objetivo").addEventListener("click", guardarObjetivo);
     $("boton-borrar-objetivo").addEventListener("click", borrarObjetivo);
