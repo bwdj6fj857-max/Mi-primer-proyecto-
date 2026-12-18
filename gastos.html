@@ -759,6 +759,211 @@
       margin: -4px 0 8px;
     }
 
+    /* ---------- Gráficos ---------- */
+    .donut-caja {
+      position: relative;
+      width: 200px;
+      height: 200px;
+      margin: 6px auto 16px;
+    }
+
+    .donut {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .segmento-donut {
+      cursor: pointer;
+      transition: stroke-dasharray 0.8s cubic-bezier(0.2, 0.9, 0.3, 1), opacity 0.25s ease;
+    }
+
+    .donut.con-eleccion .segmento-donut:not(.elegido) {
+      opacity: 0.3;
+    }
+
+    .donut-centro {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      text-align: center;
+    }
+
+    .donut-valor {
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: -0.5px;
+    }
+
+    .donut-texto {
+      font-size: 13px;
+      color: var(--texto-suave);
+      margin-top: 2px;
+      max-width: 120px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .leyenda {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+    }
+
+    .leyenda li {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--borde);
+      cursor: pointer;
+      transition: opacity 0.25s ease;
+    }
+
+    .leyenda li:last-child {
+      border-bottom: none;
+    }
+
+    .leyenda li.atenuado {
+      opacity: 0.4;
+    }
+
+    .leyenda .punto {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .leyenda .nombre {
+      flex: 1;
+      min-width: 0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .leyenda .porcentaje {
+      color: var(--texto-suave);
+      font-size: 14px;
+    }
+
+    .leyenda .valor {
+      font-weight: 600;
+      min-width: 78px;
+      text-align: right;
+    }
+
+    .leyenda-barras {
+      display: flex;
+      gap: 18px;
+      font-size: 13px;
+      color: var(--texto-suave);
+      margin: 0 2px 8px;
+    }
+
+    .leyenda-barras span::before {
+      content: "";
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      border-radius: 3px;
+      margin-right: 6px;
+      vertical-align: -1px;
+      background-color: var(--color);
+    }
+
+    #grafico-barras {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+
+    #grafico-barras text {
+      font-family: inherit;
+    }
+
+    .columna-mes {
+      cursor: pointer;
+    }
+
+    .barra {
+      transform-box: fill-box;
+      transform-origin: bottom;
+    }
+
+    .animar .barra {
+      animation: crecer 0.7s cubic-bezier(0.2, 0.9, 0.3, 1) both;
+    }
+
+    @keyframes crecer {
+      from { transform: scaleY(0); }
+    }
+
+    .pista {
+      font-size: 12px;
+      color: var(--texto-suave);
+      text-align: center;
+      margin-top: 6px;
+    }
+
+    /* ---------- Gestión de categorías ---------- */
+    .opcion .flecha-derecha {
+      color: var(--texto-suave);
+      font-size: 22px;
+    }
+
+    .campo-emoji {
+      display: block;
+      width: 88px;
+      height: 88px;
+      margin: 4px auto 16px;
+      padding: 0;
+      font-size: 46px;
+      text-align: center;
+      border-radius: 26px;
+      caret-color: var(--morado);
+    }
+
+    .sugerencias-emoji {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(44px, 1fr));
+      gap: 6px;
+      margin-bottom: 16px;
+    }
+
+    .sugerencias-emoji button {
+      height: 44px;
+      border: 1px solid transparent;
+      border-radius: 12px;
+      background-color: var(--tarjeta-2);
+      font-size: 22px;
+      cursor: pointer;
+      padding: 0;
+    }
+
+    .sugerencias-emoji button.activo {
+      border-color: var(--morado);
+      background-color: rgba(124, 92, 255, 0.18);
+    }
+
+    #campo-nombre-categoria {
+      margin-bottom: 8px;
+    }
+
+    #error-categoria {
+      color: var(--rojo);
+      font-size: 14px;
+      text-align: center;
+      min-height: 20px;
+      margin: 0 0 8px;
+    }
+
     /* ---------- Ajustes ---------- */
     .opcion {
       display: flex;
@@ -894,6 +1099,32 @@
           <div class="etiqueta">Gastos</div>
           <div class="numero" id="gastos-mes">0,00 €</div>
         </div>
+      </div>
+
+      <div class="titulo-seccion">
+        <h2>Gastos por categoría</h2>
+      </div>
+      <div class="tarjeta">
+        <div class="donut-caja">
+          <svg class="donut" id="donut" viewBox="0 0 120 120" role="img" aria-label="Gráfico circular de gastos por categoría"></svg>
+          <div class="donut-centro">
+            <div class="donut-valor" id="donut-valor"></div>
+            <div class="donut-texto" id="donut-texto"></div>
+          </div>
+        </div>
+        <ul class="leyenda" id="leyenda-categorias"></ul>
+      </div>
+
+      <div class="titulo-seccion">
+        <h2>Últimos 6 meses</h2>
+      </div>
+      <div class="tarjeta" id="tarjeta-barras">
+        <div class="leyenda-barras">
+          <span style="--color: var(--verde)">Ingresos</span>
+          <span style="--color: var(--rojo)">Gastos</span>
+        </div>
+        <svg id="grafico-barras" viewBox="0 0 320 172" role="img" aria-label="Ingresos y gastos de los últimos 6 meses"></svg>
+        <div class="pista">Toca un mes para ver su resumen arriba</div>
       </div>
 
       <div class="titulo-seccion">
@@ -1033,6 +1264,18 @@
       <button class="enlace" data-cerrar>Cerrar</button>
     </div>
 
+    <span class="etiqueta-campo">Organización</span>
+    <div class="tarjeta" style="padding: 0 14px; background-color: var(--tarjeta-2)">
+      <button class="opcion" id="boton-categorias">
+        <span class="icono-categoria">🏷️</span>
+        <span class="info">
+          <span class="titulo" style="display: block">Categorías</span>
+          <span class="subtitulo" style="display: block">Crea, edita o borra categorías</span>
+        </span>
+        <span class="flecha-derecha">›</span>
+      </button>
+    </div>
+
     <span class="etiqueta-campo">Copia de seguridad</span>
     <div class="tarjeta" style="padding: 0 14px; background-color: var(--tarjeta-2)">
       <button class="opcion" id="boton-exportar">
@@ -1053,6 +1296,45 @@
     <input type="file" id="archivo-importar" accept="application/json,.json" hidden>
     <p class="nota-pequena" id="info-datos"></p>
     <p class="nota-pequena">Tus datos solo están guardados en este móvil. Exporta una copia de vez en cuando y guárdala en iCloud Drive o en Archivos.</p>
+  </div>
+
+  <!-- HOJA: lista de categorías -->
+  <div class="hoja" id="hoja-categorias" role="dialog" aria-modal="true" aria-labelledby="titulo-categorias">
+    <div class="asa"></div>
+    <div class="hoja-cabecera">
+      <button class="enlace" id="volver-ajustes">‹ Ajustes</button>
+      <h2 id="titulo-categorias">Categorías</h2>
+      <button class="enlace" data-cerrar>Cerrar</button>
+    </div>
+
+    <div class="segmento" id="gestion-tipo">
+      <button data-tipo="gasto" class="activo">Gastos</button>
+      <button data-tipo="ingreso">Ingresos</button>
+    </div>
+
+    <div class="tarjeta" style="padding: 0 14px; background-color: var(--tarjeta-2)" id="lista-gestion"></div>
+    <button class="boton-principal" id="boton-nueva-categoria">+ Nueva categoría</button>
+  </div>
+
+  <!-- HOJA: crear o editar una categoría -->
+  <div class="hoja" id="hoja-categoria" role="dialog" aria-modal="true" aria-labelledby="titulo-categoria">
+    <div class="asa"></div>
+    <div class="hoja-cabecera">
+      <button class="enlace" id="volver-categorias">Cancelar</button>
+      <h2 id="titulo-categoria">Nueva categoría</h2>
+      <span></span>
+    </div>
+
+    <input type="text" class="campo-emoji" id="campo-emoji" aria-label="Emoji de la categoría" autocomplete="off">
+    <span class="etiqueta-campo">Elige un emoji o escribe el tuyo arriba</span>
+    <div class="sugerencias-emoji" id="sugerencias-emoji"></div>
+
+    <label class="etiqueta-campo" for="campo-nombre-categoria">Nombre</label>
+    <input type="text" id="campo-nombre-categoria" maxlength="20" placeholder="Ej.: Mascotas" autocomplete="off">
+
+    <p id="error-categoria"></p>
+    <button class="boton-principal" id="boton-guardar-categoria">Guardar</button>
+    <button class="boton-secundario peligro" id="boton-borrar-categoria">Borrar categoría</button>
   </div>
 
   <!-- Aviso flotante ("Guardado", "Borrado"…) -->
@@ -1281,6 +1563,8 @@
     let pantallaActual = "inicio";
     let mesInicio = claveMes(new Date());   // mes que se ve en Inicio
     const filtros = { texto: "", tipo: "todos", mes: claveMes(new Date()), categoria: "todas" };
+    let categoriaElegida = null;  // porción del gráfico circular que has tocado
+    let animarGraficos = true;    // los gráficos se animan al entrar en Inicio
 
     // ============================================================
     // 4. NAVEGACIÓN entre pantallas
@@ -1298,6 +1582,7 @@
       // El "+" solo tiene sentido en Inicio y Movimientos
       $("boton-nuevo").classList.toggle("oculto", pantalla !== "inicio" && pantalla !== "movimientos");
       window.scrollTo(0, 0);
+      animarGraficos = true;
       pintarTodo();
     }
 
@@ -1360,6 +1645,208 @@
       for (const m of recientes) {
         lista.appendChild(filaMovimiento(m, true));
       }
+
+      pintarDonut(delMes);
+      pintarBarras();
+      animarGraficos = false;
+    }
+
+    // ---------- Gráficos ----------
+
+    // Colores de las categorías de gasto, siempre en el mismo orden.
+    // Cada categoría tiene SU color (por su posición), aunque cambie de tamaño.
+    const COLORES_CATEGORIAS = ["#338ced", "#e76624", "#00a888", "#d28e05", "#e24d8b", "#0aac23", "#9887ef", "#eb6263"];
+    const COLOR_RESTO = "#5e5e68";
+    const formatoPorcentaje = new Intl.NumberFormat("es-ES", { style: "percent", maximumFractionDigits: 0 });
+    const formatoCorto = new Intl.NumberFormat("es-ES", { notation: "compact", maximumFractionDigits: 1 });
+
+    // Crea un elemento de dibujo SVG con sus atributos
+    function dibujo(etiqueta, atributos) {
+      const elemento = document.createElementNS("http://www.w3.org/2000/svg", etiqueta);
+      for (const nombre in atributos) elemento.setAttribute(nombre, atributos[nombre]);
+      return elemento;
+    }
+
+    // Gráfico circular: cuánto se ha gastado en cada categoría este mes
+    function pintarDonut(delMes) {
+      const categoriasGasto = datos.categorias.filter(function (c) { return c.tipo === "gasto"; });
+      const grupos = new Map();
+      for (const m of delMes) {
+        if (m.tipo !== "gasto") continue;
+        const posicion = categoriasGasto.findIndex(function (c) { return c.id === m.categoria; });
+        // A partir de la 9.ª categoría (o si ya no existe) se juntan en "Resto"
+        const clave = posicion >= 0 && posicion < COLORES_CATEGORIAS.length ? m.categoria : "resto";
+        if (!grupos.has(clave)) {
+          const c = categoriasGasto[posicion];
+          grupos.set(clave, clave === "resto"
+            ? { clave: clave, nombre: "Resto", emoji: "➕", color: COLOR_RESTO, total: 0 }
+            : { clave: clave, nombre: c.nombre, emoji: c.emoji, color: COLORES_CATEGORIAS[posicion], total: 0 });
+        }
+        grupos.get(clave).total += m.cantidad;
+      }
+      const porciones = Array.from(grupos.values()).sort(function (a, b) { return b.total - a.total; });
+      const total = porciones.reduce(function (suma, p) { return suma + p.total; }, 0);
+      if (!grupos.has(categoriaElegida)) categoriaElegida = null;
+
+      const grafico = $("donut");
+      grafico.innerHTML = "";
+      grafico.classList.toggle("con-eleccion", categoriaElegida !== null);
+      const radio = 48;
+      const vuelta = 2 * Math.PI * radio;
+      grafico.appendChild(dibujo("circle", { cx: 60, cy: 60, r: radio, fill: "none", stroke: "#1e1e24", "stroke-width": 16 }));
+
+      let recorrido = 0;
+      for (const p of porciones) {
+        const largo = p.total / total * vuelta;
+        // Un pequeño hueco entre porciones para distinguirlas
+        const visible = porciones.length > 1 ? Math.max(largo - 1.5, 0.6) : vuelta;
+        const arco = dibujo("circle", {
+          cx: 60, cy: 60, r: radio, fill: "none", stroke: p.color, "stroke-width": 16,
+          transform: "rotate(-90 60 60)",
+          "stroke-dasharray": (animarGraficos ? 0 : visible) + " " + vuelta,
+          "stroke-dashoffset": -recorrido,
+          class: "segmento-donut" + (p.clave === categoriaElegida ? " elegido" : "")
+        });
+        arco.appendChild(dibujo("title", {})).textContent = p.nombre + ": " + dinero(p.total);
+        arco.addEventListener("click", function () { elegirCategoriaGrafico(p.clave); });
+        grafico.appendChild(arco);
+        if (animarGraficos) {
+          // Dos fotogramas después, el arco crece hasta su tamaño real
+          requestAnimationFrame(function () {
+            requestAnimationFrame(function () { arco.setAttribute("stroke-dasharray", visible + " " + vuelta); });
+          });
+        }
+        recorrido += largo;
+      }
+
+      // Texto del centro
+      const elegida = porciones.find(function (p) { return p.clave === categoriaElegida; });
+      if (elegida) {
+        $("donut-valor").textContent = dinero(elegida.total);
+        $("donut-texto").textContent = elegida.emoji + " " + elegida.nombre + " · " + formatoPorcentaje.format(elegida.total / total);
+      } else {
+        $("donut-valor").textContent = dinero(total);
+        $("donut-texto").textContent = total > 0 ? "gastado este mes" : "sin gastos";
+      }
+
+      // Leyenda: también es la tabla con los números exactos
+      const leyenda = $("leyenda-categorias");
+      leyenda.innerHTML = "";
+      if (porciones.length === 0) {
+        const vacio = el("li");
+        vacio.style.cursor = "default";
+        vacio.appendChild(mensajeVacio("🍃", "Cuando apuntes gastos este mes, aquí verás en qué se va tu dinero."));
+        leyenda.appendChild(vacio);
+      }
+      for (const p of porciones) {
+        const fila = el("li", categoriaElegida && p.clave !== categoriaElegida ? "atenuado" : "");
+        const punto = el("span", "punto");
+        punto.style.backgroundColor = p.color;
+        fila.appendChild(punto);
+        fila.appendChild(el("span", "nombre", p.emoji + " " + p.nombre));
+        fila.appendChild(el("span", "porcentaje", formatoPorcentaje.format(p.total / total)));
+        fila.appendChild(el("span", "valor", dinero(p.total)));
+        fila.addEventListener("click", function () { elegirCategoriaGrafico(p.clave); });
+        leyenda.appendChild(fila);
+      }
+    }
+
+    function elegirCategoriaGrafico(clave) {
+      categoriaElegida = categoriaElegida === clave ? null : clave;
+      pintarInicio();
+    }
+
+    // Redondea el máximo del eje a un número "bonito" (100, 200, 250, 500, 1000…)
+    function escalaBonita(valor) {
+      if (valor <= 0) return 100;
+      const potencia = Math.pow(10, Math.floor(Math.log10(valor)));
+      for (const factor of [1, 2, 2.5, 5, 10]) {
+        if (factor * potencia >= valor) return factor * potencia;
+      }
+      return 10 * potencia;
+    }
+
+    // Gráfico de barras: ingresos y gastos de los últimos 6 meses
+    function pintarBarras() {
+      // Los 6 meses terminan en el mes actual (o en el que estás mirando, si es anterior)
+      const hoy = claveMes(new Date());
+      const ultimo = mesInicio > hoy ? mesInicio : (mesInicio < mesHace(hoy, 5) ? mesInicio : hoy);
+      const meses = [];
+      for (let i = 5; i >= 0; i--) meses.push(mesHace(ultimo, i));
+
+      const valores = meses.map(function (clave) {
+        const delMes = datos.movimientos.filter(function (m) { return m.fecha.startsWith(clave); });
+        return { clave: clave, ingresos: sumar(delMes, "ingreso"), gastos: sumar(delMes, "gasto") };
+      });
+      const maximo = escalaBonita(Math.max.apply(null, valores.map(function (v) { return Math.max(v.ingresos, v.gastos); })));
+
+      const grafico = $("grafico-barras");
+      grafico.innerHTML = "";
+      grafico.classList.toggle("animar", animarGraficos);
+      const izquierda = 40, derecha = 318, arriba = 10, base = 140;
+      const alto = base - arriba;
+      const anchoMes = (derecha - izquierda) / 6;
+      const anchoBarra = 13, hueco = 2;
+
+      // Líneas de referencia (0, mitad y máximo)
+      [0, 0.5, 1].forEach(function (parte) {
+        const y = base - parte * alto;
+        grafico.appendChild(dibujo("line", { x1: izquierda, x2: derecha, y1: y, y2: y, stroke: "rgba(255,255,255,0.08)", "stroke-width": 1 }));
+        const etiqueta = dibujo("text", { x: izquierda - 6, y: y + 3.5, "text-anchor": "end", "font-size": 10, fill: "#8e8e98" });
+        etiqueta.textContent = formatoCorto.format(maximo * parte);
+        grafico.appendChild(etiqueta);
+      });
+
+      // Barra con las esquinas de arriba redondeadas, apoyada en la base
+      function barra(x, valor, color) {
+        const h = valor / maximo * alto;
+        if (h <= 0) return null;
+        const r = Math.min(4, h, anchoBarra / 2);
+        const y = base - h;
+        return dibujo("path", {
+          d: "M" + x + " " + base + "V" + (y + r) + "Q" + x + " " + y + " " + (x + r) + " " + y +
+             "H" + (x + anchoBarra - r) + "Q" + (x + anchoBarra) + " " + y + " " + (x + anchoBarra) + " " + (y + r) +
+             "V" + base + "Z",
+          fill: color, class: "barra"
+        });
+      }
+
+      valores.forEach(function (v, i) {
+        const x = izquierda + i * anchoMes;
+        const elegido = v.clave === mesInicio;
+        const columna = dibujo("g", { class: "columna-mes" });
+        columna.appendChild(dibujo("title", {})).textContent =
+          nombreDelMes(v.clave) + ": ingresos " + dinero(v.ingresos) + ", gastos " + dinero(v.gastos);
+        // Zona táctil: toda la columna, más grande que las barras
+        columna.appendChild(dibujo("rect", {
+          x: x + 1, y: 0, width: anchoMes - 2, height: 170, rx: 10,
+          fill: elegido ? "rgba(255,255,255,0.06)" : "transparent"
+        }));
+        const inicio = x + (anchoMes - (anchoBarra * 2 + hueco)) / 2;
+        const barraIngresos = barra(inicio, v.ingresos, "#2fd67b");
+        const barraGastos = barra(inicio + anchoBarra + hueco, v.gastos, "#ff4d6a");
+        if (barraIngresos) columna.appendChild(barraIngresos);
+        if (barraGastos) columna.appendChild(barraGastos);
+        const [anio, mes] = v.clave.split("-").map(Number);
+        const etiqueta = dibujo("text", {
+          x: x + anchoMes / 2, y: 160, "text-anchor": "middle", "font-size": 11,
+          fill: elegido ? "#f5f5f7" : "#8e8e98", "font-weight": elegido ? 700 : 400
+        });
+        etiqueta.textContent = new Date(anio, mes - 1, 1).toLocaleDateString("es-ES", { month: "short" }).replace(".", "");
+        columna.appendChild(etiqueta);
+        columna.addEventListener("click", function () {
+          mesInicio = v.clave;
+          pintarInicio();
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        });
+        grafico.appendChild(columna);
+      });
+    }
+
+    // "2026-12" y 2 → "2026-10"
+    function mesHace(clave, cuantos) {
+      const [anio, mes] = clave.split("-").map(Number);
+      return claveMes(new Date(anio, mes - 1 - cuantos, 1));
     }
 
     function pintarFiltros() {
@@ -1460,6 +1947,8 @@
     let hojaAbierta = null;
 
     function abrirHoja(id) {
+      // Si ya hay una hoja abierta, la nueva ocupa su sitio
+      if (hojaAbierta && hojaAbierta.id !== id) hojaAbierta.classList.remove("visible");
       hojaAbierta = $(id);
       $("velo").classList.add("visible");
       hojaAbierta.classList.add("visible");
@@ -1602,6 +2091,149 @@
     }
 
     // ============================================================
+    // 7b. CATEGORÍAS (crear, editar y borrar)
+    // ============================================================
+
+    const SUGERENCIAS_EMOJI = {
+      gasto: ["🍔", "🛒", "☕", "🍺", "🏠", "💡", "📱", "🚗", "⛽", "🚌", "✈️", "🏋️", "💊", "💇", "👕", "🛍️", "🎉", "🎬", "🎮", "📚", "🐶", "👶", "🎁", "📦"],
+      ingreso: ["💼", "💰", "💵", "🏦", "📈", "🎁", "🧾", "🏠", "💻", "🤝", "🪙", "✨"]
+    };
+
+    let tipoGestion = "gasto";
+    const editorCategoria = { id: null, tipo: "gasto" };
+
+    function contarMovimientos(idCategoria) {
+      return datos.movimientos.filter(function (m) { return m.categoria === idCategoria; }).length;
+    }
+
+    function pintarGestionCategorias() {
+      document.querySelectorAll("#gestion-tipo button").forEach(function (boton) {
+        boton.classList.toggle("activo", boton.dataset.tipo === tipoGestion);
+      });
+      const lista = $("lista-gestion");
+      lista.innerHTML = "";
+      for (const c of datos.categorias.filter(function (c) { return c.tipo === tipoGestion; })) {
+        const fila = el("button", "opcion");
+        fila.appendChild(el("span", "icono-categoria", c.emoji));
+        const info = el("span", "info");
+        const titulo = el("span", "titulo", c.nombre);
+        const n = contarMovimientos(c.id);
+        const subtitulo = el("span", "subtitulo", n + (n === 1 ? " movimiento" : " movimientos"));
+        titulo.style.display = subtitulo.style.display = "block";
+        info.appendChild(titulo);
+        info.appendChild(subtitulo);
+        fila.appendChild(info);
+        fila.appendChild(el("span", "flecha-derecha", "›"));
+        fila.addEventListener("click", function () { abrirEditorCategoria(c); });
+        lista.appendChild(fila);
+      }
+    }
+
+    function abrirGestionCategorias() {
+      pintarGestionCategorias();
+      abrirHoja("hoja-categorias");
+    }
+
+    function pintarSugerenciasEmoji() {
+      const caja = $("sugerencias-emoji");
+      caja.innerHTML = "";
+      for (const emoji of SUGERENCIAS_EMOJI[editorCategoria.tipo]) {
+        const boton = el("button", emoji === $("campo-emoji").value ? "activo" : "", emoji);
+        boton.type = "button";
+        boton.addEventListener("click", function () {
+          $("campo-emoji").value = emoji;
+          pintarSugerenciasEmoji();
+        });
+        caja.appendChild(boton);
+      }
+    }
+
+    // Si recibe una categoría, la edita; si no, crea una nueva
+    function abrirEditorCategoria(categoria) {
+      editorCategoria.id = categoria ? categoria.id : null;
+      editorCategoria.tipo = categoria ? categoria.tipo : tipoGestion;
+      $("titulo-categoria").textContent = categoria ? "Editar categoría" :
+        (tipoGestion === "gasto" ? "Nueva de gasto" : "Nueva de ingreso");
+      $("campo-emoji").value = categoria ? categoria.emoji : SUGERENCIAS_EMOJI[editorCategoria.tipo][0];
+      $("campo-nombre-categoria").value = categoria ? categoria.nombre : "";
+      $("error-categoria").textContent = "";
+      $("boton-borrar-categoria").style.display = categoria ? "block" : "none";
+      pintarSugerenciasEmoji();
+      abrirHoja("hoja-categoria");
+    }
+
+    // Se queda solo con el primer emoji de lo que se haya escrito
+    function primerEmoji(texto) {
+      texto = texto.trim();
+      if (!texto) return "";
+      if (window.Intl && Intl.Segmenter) {
+        const trozos = new Intl.Segmenter("es", { granularity: "grapheme" }).segment(texto);
+        return trozos[Symbol.iterator]().next().value.segment;
+      }
+      return Array.from(texto)[0];
+    }
+
+    function guardarCategoria() {
+      const emoji = primerEmoji($("campo-emoji").value);
+      const nombre = $("campo-nombre-categoria").value.trim();
+      if (!emoji) {
+        $("error-categoria").textContent = "Elige un emoji";
+        return;
+      }
+      if (!nombre) {
+        $("error-categoria").textContent = "Escribe un nombre";
+        return;
+      }
+      const repetida = datos.categorias.some(function (c) {
+        return c.tipo === editorCategoria.tipo && c.id !== editorCategoria.id &&
+          simplificar(c.nombre) === simplificar(nombre);
+      });
+      if (repetida) {
+        $("error-categoria").textContent = "Ya tienes una categoría con ese nombre";
+        return;
+      }
+
+      if (editorCategoria.id) {
+        const categoria = datos.categorias.find(function (c) { return c.id === editorCategoria.id; });
+        categoria.emoji = emoji;
+        categoria.nombre = nombre;
+      } else {
+        datos.categorias.push({ id: nuevoId(), nombre: nombre, emoji: emoji, tipo: editorCategoria.tipo });
+      }
+      guardarDatos(datos);
+      pintarTodo();
+      abrirGestionCategorias();
+      mostrarAviso(editorCategoria.id ? "✓ Categoría actualizada" : "✓ Categoría creada");
+    }
+
+    function borrarCategoria() {
+      const categoria = datos.categorias.find(function (c) { return c.id === editorCategoria.id; });
+      const otras = datos.categorias.filter(function (c) { return c.tipo === categoria.tipo && c.id !== categoria.id; });
+      if (otras.length === 0) {
+        alert("Necesitas al menos una categoría de " + (categoria.tipo === "gasto" ? "gastos" : "ingresos") + ".");
+        return;
+      }
+      // Sus movimientos no se pierden: pasan a "Otros" (o a la primera que quede)
+      const destino = otras.find(function (c) { return c.id === "otros" || c.id === "otros-ingresos"; }) ||
+        otras.find(function (c) { return simplificar(c.nombre) === "otros"; }) || otras[0];
+      const n = contarMovimientos(categoria.id);
+      const pregunta = n > 0
+        ? "¿Borrar «" + categoria.nombre + "»? Sus " + n + (n === 1 ? " movimiento pasará" : " movimientos pasarán") +
+          " a " + destino.emoji + " " + destino.nombre + "."
+        : "¿Borrar la categoría «" + categoria.nombre + "»?";
+      if (!confirm(pregunta)) return;
+
+      for (const m of datos.movimientos) {
+        if (m.categoria === categoria.id) m.categoria = destino.id;
+      }
+      datos.categorias = datos.categorias.filter(function (c) { return c.id !== categoria.id; });
+      guardarDatos(datos);
+      pintarTodo();
+      abrirGestionCategorias();
+      mostrarAviso("🗑️ Categoría borrada");
+    }
+
+    // ============================================================
     // 8. COPIA DE SEGURIDAD (exportar e importar)
     // ============================================================
 
@@ -1718,6 +2350,23 @@
       abrirHoja("hoja-ajustes");
     });
     $("boton-exportar").addEventListener("click", exportarDatos);
+
+    $("boton-categorias").addEventListener("click", abrirGestionCategorias);
+    $("volver-ajustes").addEventListener("click", function () {
+      pintarAjustes();
+      abrirHoja("hoja-ajustes");
+    });
+    document.querySelectorAll("#gestion-tipo button").forEach(function (boton) {
+      boton.addEventListener("click", function () {
+        tipoGestion = boton.dataset.tipo;
+        pintarGestionCategorias();
+      });
+    });
+    $("boton-nueva-categoria").addEventListener("click", function () { abrirEditorCategoria(null); });
+    $("volver-categorias").addEventListener("click", abrirGestionCategorias);
+    $("campo-emoji").addEventListener("input", pintarSugerenciasEmoji);
+    $("boton-guardar-categoria").addEventListener("click", guardarCategoria);
+    $("boton-borrar-categoria").addEventListener("click", borrarCategoria);
     $("boton-importar").addEventListener("click", function () { $("archivo-importar").click(); });
     $("archivo-importar").addEventListener("change", function (evento) {
       const archivo = evento.target.files[0];
