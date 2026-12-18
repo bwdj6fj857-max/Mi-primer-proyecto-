@@ -762,17 +762,17 @@
       margin: -4px 0 8px;
     }
 
-    /* ---------- Mascota (Peggy, la huchita) ---------- */
+    /* ---------- Mascota (Peggy, la huchita de cerámica) ---------- */
     .tarjeta-mascota {
       display: flex;
       align-items: center;
-      gap: 12px;
-      padding: 12px 16px 12px 8px;
+      gap: 10px;
+      padding: 10px 16px 10px 6px;
     }
 
     .mascota {
-      width: 104px;
-      height: 96px;
+      width: 124px;
+      height: 110px;
       flex-shrink: 0;
       overflow: visible;
       cursor: pointer;
@@ -780,11 +780,25 @@
       user-select: none;
     }
 
-    .mascota g,
-    .mascota path,
-    .mascota ellipse,
-    .mascota circle {
+    /* Solo las piezas que se animan giran o escalan sobre sí mismas */
+    .respira,
+    .cuerpo-mascota,
+    .salto-mascota,
+    .sombra-mascota,
+    .ojo,
+    .iris,
+    .moneda,
+    .cae,
+    .gira,
+    .lagrima,
+    .sudor {
       transform-box: fill-box;
+    }
+
+    .gira,
+    .lagrima,
+    .sudor {
+      transform-origin: center;
     }
 
     /* Cada parte de la cara solo se ve con su humor */
@@ -801,57 +815,93 @@
       opacity: 1;
     }
 
+    /* Respira siempre, muy suave */
+    .respira {
+      transform-origin: 50% 100%;
+      animation: respirar 3.6s ease-in-out infinite;
+    }
+
+    @keyframes respirar {
+      0%, 100% { transform: scale(1, 1); }
+      50% { transform: scale(1.012, 1.03); }
+    }
+
+    .mascota[data-humor="triste"] .respira {
+      animation-duration: 5s;
+    }
+
     /* Movimiento del cuerpo según el humor */
     .cuerpo-mascota {
       transform-origin: 50% 100%;
-      animation: flotar 3.2s ease-in-out infinite;
     }
 
+    .sombra-mascota {
+      transform-origin: center;
+    }
+
+    /* Contenta: un saltito de vez en cuando (la sombra se encoge en el aire) */
     .mascota[data-humor="feliz"] .cuerpo-mascota {
-      animation: botar 1.8s ease-in-out infinite;
+      animation: saltito 2.6s ease-in-out infinite;
     }
 
+    .mascota[data-humor="feliz"] .sombra-mascota {
+      animation: sombra-saltito 2.6s ease-in-out infinite;
+    }
+
+    @keyframes saltito {
+      0%, 55%, 100% { transform: translateY(0) scale(1, 1); }
+      62% { transform: translateY(0) scale(1.06, 0.92); }
+      72% { transform: translateY(-15px) scale(0.96, 1.05); }
+      82% { transform: translateY(0) scale(1.05, 0.94); }
+      89% { transform: translateY(0) scale(0.99, 1.01); }
+    }
+
+    @keyframes sombra-saltito {
+      0%, 55%, 62%, 82%, 100% { transform: scale(1); opacity: 1; }
+      72% { transform: scale(0.65); opacity: 0.5; }
+    }
+
+    /* Preocupada: tiembla un poquito */
     .mascota[data-humor="preocupada"] .cuerpo-mascota {
-      animation: temblar 2.6s ease-in-out infinite;
-    }
-
-    .mascota[data-humor="triste"] .cuerpo-mascota {
-      animation: suspirar 4.5s ease-in-out infinite;
-    }
-
-    .mascota[data-humor="celebrando"] .cuerpo-mascota {
-      animation: festejar 0.9s ease-in-out infinite;
-    }
-
-    @keyframes flotar {
-      0%, 100% { transform: translateY(0); }
-      50% { transform: translateY(-3px); }
-    }
-
-    @keyframes botar {
-      0%, 100% { transform: translateY(0) scale(1, 1); }
-      40% { transform: translateY(-7px) scale(0.98, 1.03); }
-      80% { transform: translateY(0) scale(1.04, 0.96); }
+      animation: temblar 2.8s ease-in-out infinite;
     }
 
     @keyframes temblar {
-      0%, 60%, 100% { transform: rotate(0); }
-      66% { transform: rotate(-3deg); }
-      72% { transform: rotate(3deg); }
-      78% { transform: rotate(-2deg); }
-      84% { transform: rotate(1deg); }
+      0%, 62%, 100% { transform: rotate(0); }
+      67% { transform: rotate(-2.5deg); }
+      72% { transform: rotate(2.5deg); }
+      77% { transform: rotate(-1.5deg); }
+      82% { transform: rotate(1deg); }
     }
 
-    @keyframes suspirar {
-      0%, 100% { transform: translateY(2px) scale(1.02, 0.97); }
-      50% { transform: translateY(0) scale(1, 1); }
+    /* Triste: se encoge */
+    .mascota[data-humor="triste"] .cuerpo-mascota {
+      animation: encoger 5s ease-in-out infinite;
+    }
+
+    @keyframes encoger {
+      0%, 100% { transform: translateY(1px) scale(1.02, 0.97); }
+      50% { transform: translateY(0) scale(1, 0.99); }
+    }
+
+    /* Celebrando: salta y gira */
+    .mascota[data-humor="celebrando"] .cuerpo-mascota {
+      animation: festejar 1s ease-in-out infinite;
+    }
+
+    .mascota[data-humor="celebrando"] .sombra-mascota {
+      animation: sombra-festejar 1s ease-in-out infinite;
     }
 
     @keyframes festejar {
-      0%, 100% { transform: translateY(0) rotate(0); }
-      25% { transform: translateY(-12px) rotate(-6deg); }
-      50% { transform: translateY(0) rotate(0); }
-      75% { transform: translateY(-12px) rotate(6deg); }
+      0%, 50%, 100% { transform: translateY(0) rotate(0) scale(1.04, 0.95); }
+      25% { transform: translateY(-14px) rotate(-6deg) scale(0.97, 1.04); }
+      75% { transform: translateY(-14px) rotate(6deg) scale(0.97, 1.04); }
+    }
+
+    @keyframes sombra-festejar {
+      0%, 50%, 100% { transform: scale(1); opacity: 1; }
+      25%, 75% { transform: scale(0.7); opacity: 0.55; }
     }
 
     /* Salto al tocarla */
@@ -869,47 +919,87 @@
       100% { transform: translateY(0) scale(1, 1); }
     }
 
-    /* Parpadeo */
+    /* Parpadeo y mirada */
     .ojo {
       transform-origin: center;
-      animation: parpadear 4.6s infinite;
+      animation: parpadear 4.8s infinite;
     }
 
     @keyframes parpadear {
       0%, 93%, 100% { transform: scaleY(1); }
-      96% { transform: scaleY(0.1); }
+      96% { transform: scaleY(0.08); }
     }
 
-    /* Moneda que cae en la ranura cuando está contenta */
+    .iris {
+      transition: transform 0.5s ease;
+    }
+
+    .mascota[data-humor="triste"] .iris {
+      transform: translate(-0.5px, 1.8px);
+    }
+
+    .mascota[data-humor="preocupada"] .iris {
+      transform: translate(-1.2px, -0.6px);
+    }
+
+    /* Moneda que cae en la ranura de la espalda cuando está contenta */
     .mascota[data-humor="feliz"] .moneda {
       animation: moneda 2.6s ease-in infinite;
     }
 
     @keyframes moneda {
-      0% { transform: translateY(-16px); opacity: 0; }
-      20% { opacity: 1; }
-      70% { transform: translateY(6px); opacity: 1; }
-      85%, 100% { transform: translateY(10px); opacity: 0; }
+      0% { transform: translateY(-18px); opacity: 0; }
+      15% { opacity: 1; }
+      55% { transform: translateY(4px); opacity: 1; }
+      70%, 100% { transform: translateY(9px); opacity: 0; }
     }
 
-    /* Lágrima y gota de sudor */
-    .lagrima {
-      animation: lagrima 2.4s ease-in infinite;
+    /* Lluvia de monedas cuando celebra */
+    .mascota[data-humor="celebrando"] .cae {
+      animation: caer 1.6s ease-in infinite;
+    }
+
+    .mascota[data-humor="celebrando"] .gira {
+      animation: girar 0.7s linear infinite;
+    }
+
+    @keyframes caer {
+      0% { transform: translateY(-34px); opacity: 0; }
+      12% { opacity: 1; }
+      80% { opacity: 1; }
+      100% { transform: translateY(118px); opacity: 0; }
+    }
+
+    @keyframes girar {
+      0%, 100% { transform: scaleX(1); }
+      50% { transform: scaleX(0.15); }
+    }
+
+    /* Lágrima (triste) y sudor (preocupada) */
+    .mascota[data-humor="triste"] .lagrima {
+      animation: lagrima 2.6s ease-in infinite;
     }
 
     @keyframes lagrima {
-      0% { transform: translateY(0) scale(0.4); }
-      25% { transform: translateY(0) scale(1); }
-      100% { transform: translateY(22px) scale(1); }
+      0% { transform: translateY(0) scale(0.3); opacity: 0; }
+      20% { transform: translateY(0) scale(1); opacity: 1; }
+      85% { opacity: 1; }
+      100% { transform: translateY(26px) scale(1); opacity: 0; }
     }
 
-    .gota {
-      animation: gota 2.6s ease-in-out infinite;
+    .mascota[data-humor="preocupada"] .sudor {
+      animation: sudor 2.2s ease-in infinite;
     }
 
-    @keyframes gota {
-      0%, 100% { transform: translateY(0); }
-      50% { transform: translateY(4px); }
+    .mascota[data-humor="preocupada"] .sudor.segunda {
+      animation-delay: 1.1s;
+    }
+
+    @keyframes sudor {
+      0% { transform: translateY(-2px) scale(0.4); opacity: 0; }
+      20% { transform: translateY(0) scale(1); opacity: 1; }
+      80% { opacity: 1; }
+      100% { transform: translateY(16px) scale(0.9); opacity: 0; }
     }
 
     /* Bocadillo con la frase */
@@ -1434,6 +1524,8 @@
     @media (max-width: 359px) {
       .cabecera h1 { font-size: 28px; }
       .hoja-cabecera h2 { font-size: 17px; }
+      .mascota { width: 100px; height: 89px; }
+      .bocadillo { font-size: 14px; }
       .filtros,
       .fila-campos { grid-template-columns: 1fr; }
       .rejilla-categorias { grid-template-columns: repeat(3, 1fr); }
@@ -1447,6 +1539,7 @@
       *::before,
       *::after {
         animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
         transition-duration: 0.01ms !important;
       }
     }
@@ -1474,63 +1567,221 @@
 
       <!-- Peggy, la mascota: su cara cambia según cómo vas este mes -->
       <div class="tarjeta tarjeta-mascota">
-        <svg class="mascota" id="mascota" data-humor="neutral" viewBox="0 0 120 110" role="img" aria-label="Peggy, la huchita">
+        <svg class="mascota" id="mascota" data-humor="neutral" viewBox="0 0 140 124" role="img" aria-label="Peggy, la huchita">
           <defs>
-            <linearGradient id="piel-mascota" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" stop-color="#ffb3cd"/>
-              <stop offset="1" stop-color="#ff7aa8"/>
+            <!-- Cerámica: luz arriba a la izquierda, sombra abajo a la derecha -->
+            <radialGradient id="peggy-ceramica" cx="0.36" cy="0.28" r="0.8">
+              <stop offset="0" stop-color="#ffe3ee"/>
+              <stop offset="0.28" stop-color="#ffb0cc"/>
+              <stop offset="0.65" stop-color="#f77aa6"/>
+              <stop offset="1" stop-color="#b9406f"/>
+            </radialGradient>
+            <linearGradient id="peggy-oclusion" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0.55" stop-color="#5a0f30" stop-opacity="0"/>
+              <stop offset="1" stop-color="#5a0f30" stop-opacity="0.45"/>
             </linearGradient>
+            <radialGradient id="peggy-brillo" cx="0.5" cy="0.5" r="0.5">
+              <stop offset="0" stop-color="#ffffff" stop-opacity="0.9"/>
+              <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+            </radialGradient>
+            <radialGradient id="peggy-rebote" cx="0.5" cy="0.5" r="0.5">
+              <stop offset="0" stop-color="#ffd0e2" stop-opacity="0.55"/>
+              <stop offset="1" stop-color="#ffd0e2" stop-opacity="0"/>
+            </radialGradient>
+            <linearGradient id="peggy-pata" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0" stop-color="#c94a7d"/>
+              <stop offset="0.4" stop-color="#ff9fc2"/>
+              <stop offset="1" stop-color="#b03f6c"/>
+            </linearGradient>
+            <linearGradient id="peggy-pata-detras" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0" stop-color="#9c3560"/>
+              <stop offset="0.45" stop-color="#d9628f"/>
+              <stop offset="1" stop-color="#8a2d55"/>
+            </linearGradient>
+            <radialGradient id="peggy-hocico" cx="0.35" cy="0.3" r="0.8">
+              <stop offset="0" stop-color="#ffd6e5"/>
+              <stop offset="0.55" stop-color="#ff98bc"/>
+              <stop offset="1" stop-color="#d4588a"/>
+            </radialGradient>
+            <radialGradient id="peggy-fosa" cx="0.45" cy="0.35" r="0.7">
+              <stop offset="0" stop-color="#3a0a1f"/>
+              <stop offset="1" stop-color="#8d2a55"/>
+            </radialGradient>
+            <radialGradient id="peggy-ojo" cx="0.4" cy="0.35" r="0.7">
+              <stop offset="0" stop-color="#ffffff"/>
+              <stop offset="0.75" stop-color="#f6eef6"/>
+              <stop offset="1" stop-color="#d9c6dc"/>
+            </radialGradient>
+            <radialGradient id="peggy-iris" cx="0.5" cy="0.65" r="0.6">
+              <stop offset="0" stop-color="#9f84ff"/>
+              <stop offset="0.6" stop-color="#5b3cd6"/>
+              <stop offset="1" stop-color="#22104f"/>
+            </radialGradient>
+            <radialGradient id="peggy-moflete" cx="0.5" cy="0.5" r="0.5">
+              <stop offset="0" stop-color="#ff4f86" stop-opacity="0.55"/>
+              <stop offset="1" stop-color="#ff4f86" stop-opacity="0"/>
+            </radialGradient>
+            <linearGradient id="peggy-ranura" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#2b0614"/>
+              <stop offset="1" stop-color="#7d2349"/>
+            </linearGradient>
+            <radialGradient id="peggy-sombra" cx="0.5" cy="0.5" r="0.5">
+              <stop offset="0" stop-color="#000000" stop-opacity="0.75"/>
+              <stop offset="1" stop-color="#000000" stop-opacity="0"/>
+            </radialGradient>
+            <radialGradient id="peggy-foco" cx="0.5" cy="0.5" r="0.5">
+              <stop offset="0" stop-color="#ffffff" stop-opacity="0.09"/>
+              <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+            </radialGradient>
+            <radialGradient id="peggy-oro" cx="0.35" cy="0.3" r="0.75">
+              <stop offset="0" stop-color="#fff6c8"/>
+              <stop offset="0.45" stop-color="#ffd23f"/>
+              <stop offset="1" stop-color="#c48400"/>
+            </radialGradient>
+            <radialGradient id="peggy-agua" cx="0.35" cy="0.3" r="0.8">
+              <stop offset="0" stop-color="#ffffff"/>
+              <stop offset="0.4" stop-color="#9fdcff"/>
+              <stop offset="1" stop-color="#3a9be0"/>
+            </radialGradient>
+            <!-- Moneda reutilizable -->
+            <symbol id="peggy-moneda" viewBox="-7 -7 14 14">
+              <circle r="6.5" fill="url(#peggy-oro)" stroke="#a86f00" stroke-width="0.8"/>
+              <circle r="4.4" fill="none" stroke="#e0a400" stroke-width="0.9"/>
+              <path d="M-1.6 -3.3 Q-3.4 -1.6 -2.4 1" fill="none" stroke="#fff8d8" stroke-width="1" stroke-linecap="round"/>
+            </symbol>
           </defs>
+
+          <!-- Foco de luz y sombra en el suelo -->
+          <ellipse cx="66" cy="108" rx="64" ry="18" fill="url(#peggy-foco)"/>
+          <ellipse class="sombra-mascota" cx="66" cy="114" rx="44" ry="6.5" fill="url(#peggy-sombra)"/>
+
           <g class="salto-mascota" id="salto-mascota">
             <g class="cuerpo-mascota">
-              <!-- moneda (contenta) -->
-              <circle class="moneda" data-solo="feliz" cx="60" cy="22" r="6" fill="#ffd24a" stroke="#e0a800" stroke-width="1.5"/>
-              <!-- cola -->
-              <path d="M19 62 q-11 -3 -8 -12 q3 -7 9 -2" fill="none" stroke="#f06a9a" stroke-width="3" stroke-linecap="round"/>
-              <!-- patas -->
-              <rect x="34" y="84" width="13" height="15" rx="5" fill="#f06a9a"/>
-              <rect x="73" y="84" width="13" height="15" rx="5" fill="#f06a9a"/>
-              <!-- orejas -->
-              <path d="M31 38 L26 19 L45 31 Z" fill="#ff7aa8" stroke="#ff7aa8" stroke-width="5" stroke-linejoin="round"/>
-              <path d="M89 38 L94 19 L75 31 Z" fill="#ff7aa8" stroke="#ff7aa8" stroke-width="5" stroke-linejoin="round"/>
-              <!-- cuerpo -->
-              <ellipse cx="60" cy="63" rx="43" ry="33" fill="url(#piel-mascota)"/>
-              <!-- ranura de la hucha -->
-              <rect x="50" y="33" width="20" height="4" rx="2" fill="#c94c7c"/>
-              <!-- mofletes -->
-              <ellipse cx="35" cy="70" rx="7" ry="4.5" fill="#ff4f86" opacity="0.45"/>
-              <ellipse cx="85" cy="70" rx="7" ry="4.5" fill="#ff4f86" opacity="0.45"/>
-              <!-- ojos normales -->
-              <g data-solo="feliz neutral preocupada triste">
-                <g class="ojo"><circle cx="46" cy="56" r="4.2" fill="#2a1a22"/><circle cx="47.4" cy="54.6" r="1.3" fill="white"/></g>
-                <g class="ojo"><circle cx="74" cy="56" r="4.2" fill="#2a1a22"/><circle cx="75.4" cy="54.6" r="1.3" fill="white"/></g>
+              <g class="respira">
+                <!-- cola rizada -->
+                <path d="M23 70 c-9 0 -14 -9 -8 -14 c5 -4 10 2 6 5 c-3 2 -6 -1 -3 -3" fill="none" stroke="#e0679a" stroke-width="3.6" stroke-linecap="round"/>
+                <!-- patas de atrás -->
+                <rect x="31" y="91" width="15" height="21" rx="7.5" fill="url(#peggy-pata-detras)"/>
+                <rect x="80" y="93" width="15" height="19" rx="7.5" fill="url(#peggy-pata-detras)"/>
+                <!-- oreja lejana -->
+                <path d="M55 42 C51 28 55 18 63 14 C69 22 69 33 64 42 Z" fill="#c74b7c"/>
+                <!-- cuerpo de cerámica -->
+                <ellipse cx="66" cy="69" rx="47" ry="37" fill="url(#peggy-ceramica)"/>
+                <ellipse cx="66" cy="69" rx="47" ry="37" fill="url(#peggy-oclusion)"/>
+                <ellipse cx="62" cy="100" rx="30" ry="6" fill="url(#peggy-rebote)"/>
+                <!-- ranura de la moneda, en la espalda -->
+                <g transform="rotate(-14 50 42)">
+                  <rect x="38" y="40.8" width="24" height="6.6" rx="3.3" fill="#ffe0ec" opacity="0.75"/>
+                  <rect x="38" y="39" width="24" height="6" rx="3" fill="url(#peggy-ranura)"/>
+                </g>
+                <!-- moneda que entra en la ranura (contenta) -->
+                <g data-solo="feliz">
+                  <g class="moneda">
+                    <use href="#peggy-moneda" x="43" y="27" width="14" height="14"/>
+                  </g>
+                </g>
+                <!-- brillos de cerámica -->
+                <ellipse cx="44" cy="52" rx="17" ry="8" transform="rotate(-32 44 52)" fill="url(#peggy-brillo)" opacity="0.85"/>
+                <ellipse cx="38" cy="50" rx="4.5" ry="2.4" transform="rotate(-32 38 50)" fill="#ffffff" opacity="0.95"/>
+                <path d="M74 36 Q86 37 94 44" fill="none" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round" opacity="0.45"/>
+                <path d="M107 80 Q103 94 88 102" fill="none" stroke="#ffd9e8" stroke-width="1.6" stroke-linecap="round" opacity="0.35"/>
+                <!-- patas de delante -->
+                <g>
+                  <rect x="44" y="94" width="16" height="19" rx="8" fill="url(#peggy-pata)"/>
+                  <ellipse cx="52" cy="111.5" rx="7" ry="2.2" fill="#a8355f"/>
+                  <ellipse cx="49.5" cy="99" rx="2" ry="3.5" fill="#ffffff" opacity="0.35"/>
+                </g>
+                <g>
+                  <rect x="88" y="94" width="16" height="19" rx="8" fill="url(#peggy-pata)"/>
+                  <ellipse cx="96" cy="111.5" rx="7" ry="2.2" fill="#a8355f"/>
+                  <ellipse cx="93.5" cy="99" rx="2" ry="3.5" fill="#ffffff" opacity="0.35"/>
+                </g>
+                <!-- oreja cercana -->
+                <path d="M80 42 C81 27 89 18 100 17 C102 28 98 38 91 45 Z" fill="url(#peggy-hocico)"/>
+                <path d="M84 40 C86 30 91 24 97 22 C97 30 94 36 89 41 Z" fill="#e2648f" opacity="0.7"/>
+
+                <!-- mofletes -->
+                <ellipse cx="57" cy="73" rx="7" ry="4.5" fill="url(#peggy-moflete)"/>
+                <ellipse cx="85" cy="77" rx="9" ry="5.5" fill="url(#peggy-moflete)"/>
+
+                <!-- ojos grandes y brillantes (abiertos) -->
+                <g data-solo="feliz neutral preocupada triste">
+                  <ellipse cx="67" cy="56" rx="10" ry="11.5" fill="#c4467a" opacity="0.35"/>
+                  <ellipse cx="89" cy="57" rx="11" ry="12.5" fill="#c4467a" opacity="0.35"/>
+                  <g class="ojo">
+                    <ellipse cx="67" cy="55" rx="8.6" ry="10.2" fill="url(#peggy-ojo)"/>
+                    <g class="iris">
+                      <circle cx="68.4" cy="56.6" r="5.8" fill="url(#peggy-iris)"/>
+                      <circle cx="68.6" cy="57" r="2.9" fill="#0d0420"/>
+                    </g>
+                    <circle cx="65.6" cy="52.6" r="2.4" fill="#ffffff"/>
+                    <circle cx="70.6" cy="59.4" r="1.1" fill="#ffffff" opacity="0.85"/>
+                  </g>
+                  <g class="ojo">
+                    <ellipse cx="89" cy="56" rx="9.6" ry="11.2" fill="url(#peggy-ojo)"/>
+                    <g class="iris">
+                      <circle cx="90.6" cy="57.8" r="6.4" fill="url(#peggy-iris)"/>
+                      <circle cx="90.8" cy="58.2" r="3.2" fill="#0d0420"/>
+                    </g>
+                    <circle cx="87.4" cy="53.4" r="2.7" fill="#ffffff"/>
+                    <circle cx="93.2" cy="60.8" r="1.2" fill="#ffffff" opacity="0.85"/>
+                  </g>
+                </g>
+                <!-- párpados caídos (triste) -->
+                <g data-solo="triste">
+                  <path d="M57.6 50 Q66 44.5 76.6 46.5 L77 42 L57 42 Z" fill="#f78db4"/>
+                  <path d="M57.6 50 Q66 44.5 76.6 46.5" fill="none" stroke="#b9406f" stroke-width="1.6" stroke-linecap="round"/>
+                  <path d="M79.2 47 Q90 44.2 99 51 L99.4 42 L79 42 Z" fill="#f78db4"/>
+                  <path d="M79.2 47 Q90 44.2 99 51" fill="none" stroke="#b9406f" stroke-width="1.6" stroke-linecap="round"/>
+                </g>
+                <!-- ojos de fiesta ^ ^ -->
+                <g data-solo="celebrando" fill="none" stroke="#3a0a1f" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M60 58 Q67 47 74 58"/>
+                  <path d="M81 59 Q89 47 97 59"/>
+                </g>
+                <!-- cejas (preocupada y triste) -->
+                <g data-solo="preocupada triste" fill="none" stroke="#9e2f5c" stroke-width="2.6" stroke-linecap="round">
+                  <path d="M58 44 Q66 38 74 39"/>
+                  <path d="M81 39.5 Q90 38 99 44"/>
+                </g>
+
+                <!-- hocico -->
+                <ellipse cx="103" cy="72" rx="13" ry="11" fill="url(#peggy-hocico)"/>
+                <ellipse cx="106" cy="72" rx="8.5" ry="9" fill="#ffb3cd"/>
+                <ellipse cx="103" cy="72.5" rx="1.9" ry="3.2" fill="url(#peggy-fosa)"/>
+                <ellipse cx="109.4" cy="72.5" rx="1.9" ry="3.2" fill="url(#peggy-fosa)"/>
+                <ellipse cx="103.5" cy="65.5" rx="4" ry="1.8" fill="#ffffff" opacity="0.7"/>
+
+                <!-- bocas -->
+                <path data-solo="feliz" d="M85 84 Q94 95 103 84 Q94 89 85 84 Z" fill="#6b1838" stroke="#6b1838" stroke-width="1.6" stroke-linejoin="round"/>
+                <path data-solo="neutral" d="M88 86 Q94 89.5 100 86" fill="none" stroke="#6b1838" stroke-width="2.4" stroke-linecap="round"/>
+                <path data-solo="preocupada" d="M86 87 q4 -3.5 8 0 q4 3.5 8 0" fill="none" stroke="#6b1838" stroke-width="2.4" stroke-linecap="round"/>
+                <path data-solo="triste" d="M86 90 Q94 82.5 102 90" fill="none" stroke="#6b1838" stroke-width="2.6" stroke-linecap="round"/>
+                <g data-solo="celebrando">
+                  <path d="M83 82 Q94 100 105 82 Z" fill="#5c1430" stroke="#5c1430" stroke-width="1.6" stroke-linejoin="round"/>
+                  <ellipse cx="94" cy="91" rx="5.5" ry="3" fill="#ff6f95"/>
+                </g>
+
+                <!-- lágrima (triste) -->
+                <g data-solo="triste">
+                  <path class="lagrima" d="M95 64 q-4 6.5 0 9 q4 -2.5 0 -9 z" fill="url(#peggy-agua)"/>
+                </g>
+                <!-- gotas de sudor (preocupada) -->
+                <g data-solo="preocupada">
+                  <path class="sudor" d="M108 36 q-4.5 7 0 9.5 q4.5 -2.5 0 -9.5 z" fill="url(#peggy-agua)"/>
+                  <path class="sudor segunda" d="M54 31 q-3.5 5.5 0 7.5 q3.5 -2 0 -7.5 z" fill="url(#peggy-agua)"/>
+                </g>
               </g>
-              <!-- ojos de fiesta ^ ^ -->
-              <g data-solo="celebrando" fill="none" stroke="#2a1a22" stroke-width="3" stroke-linecap="round">
-                <path d="M41 58 L46 52 L51 58"/>
-                <path d="M69 58 L74 52 L79 58"/>
-              </g>
-              <!-- cejas preocupadas -->
-              <g data-solo="preocupada triste" fill="none" stroke="#2a1a22" stroke-width="2.5" stroke-linecap="round">
-                <path d="M39 48 L51 44"/>
-                <path d="M81 48 L69 44"/>
-              </g>
-              <!-- hocico -->
-              <ellipse cx="60" cy="71" rx="13" ry="9" fill="#ffa3c2" stroke="#f06a9a" stroke-width="2"/>
-              <ellipse cx="55.5" cy="71" rx="2" ry="3" fill="#c94c7c"/>
-              <ellipse cx="64.5" cy="71" rx="2" ry="3" fill="#c94c7c"/>
-              <!-- bocas -->
-              <g fill="none" stroke="#2a1a22" stroke-width="2.5" stroke-linecap="round">
-                <path data-solo="feliz" d="M52 84 Q60 91 68 84"/>
-                <path data-solo="neutral" d="M54 86 H66"/>
-                <path data-solo="preocupada" d="M51 87 Q55.5 83 60 87 Q64.5 91 69 87"/>
-                <path data-solo="triste" d="M52 89 Q60 82 68 89"/>
-              </g>
-              <path data-solo="celebrando" d="M50 83 Q60 97 70 83 Z" fill="#7a2340" stroke="#2a1a22" stroke-width="2" stroke-linejoin="round"/>
-              <!-- lágrima (triste) y gota de sudor (preocupada) -->
-              <path class="lagrima" data-solo="triste" d="M43 61 q-3.5 5.5 0 7.5 q3.5 -2 0 -7.5 z" fill="#6ec6ff"/>
-              <path class="gota" data-solo="preocupada" d="M96 36 q-4 6 0 8.5 q4 -2.5 0 -8.5 z" fill="#6ec6ff"/>
             </g>
+          </g>
+
+          <!-- lluvia de monedas (celebrando) -->
+          <g data-solo="celebrando">
+            <g transform="translate(6 0)"><g class="cae" style="animation-delay: 0s"><g class="gira"><use href="#peggy-moneda" x="-7" y="-7" width="14" height="14"/></g></g></g>
+            <g transform="translate(34 0)"><g class="cae" style="animation-delay: 0.55s"><g class="gira"><use href="#peggy-moneda" x="-6" y="-6" width="12" height="12"/></g></g></g>
+            <g transform="translate(62 0)"><g class="cae" style="animation-delay: 1.1s"><g class="gira"><use href="#peggy-moneda" x="-7" y="-7" width="14" height="14"/></g></g></g>
+            <g transform="translate(92 0)"><g class="cae" style="animation-delay: 0.3s"><g class="gira"><use href="#peggy-moneda" x="-6" y="-6" width="12" height="12"/></g></g></g>
+            <g transform="translate(122 0)"><g class="cae" style="animation-delay: 0.85s"><g class="gira"><use href="#peggy-moneda" x="-7" y="-7" width="14" height="14"/></g></g></g>
           </g>
         </svg>
         <div class="bocadillo" id="bocadillo" aria-live="polite">
