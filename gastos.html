@@ -912,6 +912,117 @@
       margin-top: 6px;
     }
 
+    /* ---------- Presupuestos ---------- */
+    .barra-progreso {
+      height: 8px;
+      border-radius: 4px;
+      background-color: var(--tarjeta-2);
+      overflow: hidden;
+    }
+
+    .barra-progreso div {
+      height: 100%;
+      width: 0;
+      border-radius: 4px;
+      background-color: var(--morado);
+      transition: width 0.7s cubic-bezier(0.2, 0.9, 0.3, 1), background-color 0.3s ease;
+    }
+
+    .barra-progreso.aviso div {
+      background-color: var(--naranja);
+    }
+
+    .barra-progreso.pasado div {
+      background-color: var(--rojo);
+    }
+
+    .resumen-presupuesto .numero-grande {
+      font-size: clamp(30px, 9vw, 40px);
+      margin: 4px 0 14px;
+    }
+
+    .resumen-presupuesto .etiqueta {
+      color: var(--texto-suave);
+      font-size: 15px;
+    }
+
+    .fila-presupuesto {
+      display: block;
+      width: 100%;
+      border: none;
+      background: none;
+      text-align: left;
+      padding: 14px 0;
+      border-bottom: 1px solid var(--borde);
+      cursor: pointer;
+      font-size: 16px;
+    }
+
+    .fila-presupuesto:last-child {
+      border-bottom: none;
+    }
+
+    .fila-presupuesto .arriba {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 10px;
+    }
+
+    .fila-presupuesto .cifras {
+      text-align: right;
+      white-space: nowrap;
+    }
+
+    .fila-presupuesto .cifras strong {
+      display: block;
+    }
+
+    .fila-presupuesto .cifras span,
+    .estado {
+      font-size: 13px;
+      color: var(--texto-suave);
+    }
+
+    .estado {
+      display: block;
+      margin-top: 8px;
+    }
+
+    .estado.aviso {
+      color: var(--naranja);
+    }
+
+    .estado.pasado {
+      color: var(--rojo);
+    }
+
+    .fila-sin-limite .anadir {
+      color: var(--morado);
+      font-weight: 600;
+      font-size: 15px;
+      white-space: nowrap;
+    }
+
+    .info-hoja {
+      text-align: center;
+      color: var(--texto-suave);
+      font-size: 14px;
+      margin: -6px 0 16px;
+    }
+
+    .etiqueta-fijo {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--morado);
+      background-color: rgba(124, 92, 255, 0.15);
+      border-radius: 6px;
+      padding: 1px 6px;
+      margin-left: 6px;
+      vertical-align: 1px;
+    }
+
     /* ---------- Gestión de categorías ---------- */
     .opcion .flecha-derecha {
       color: var(--texto-suave);
@@ -1167,11 +1278,25 @@
       <div class="cabecera">
         <h1>Presupuestos</h1>
       </div>
-      <div class="tarjeta proximamente">
-        <div class="emoji">📊</div>
-        <h2>Muy pronto</h2>
-        <p>Aquí podrás poner un límite al mes para cada categoría y ver si te pasas.</p>
+      <div class="selector-mes">
+        <button id="presupuesto-mes-anterior" aria-label="Mes anterior">‹</button>
+        <span id="presupuesto-nombre-mes"></span>
+        <button id="presupuesto-mes-siguiente" aria-label="Mes siguiente">›</button>
       </div>
+
+      <div class="tarjeta resumen-presupuesto" id="resumen-presupuesto"></div>
+
+      <div class="titulo-seccion">
+        <h2>Límites por categoría</h2>
+      </div>
+      <div class="tarjeta" style="padding: 0 14px" id="lista-presupuestos"></div>
+
+      <div class="titulo-seccion">
+        <h2>Gastos e ingresos fijos</h2>
+      </div>
+      <div class="tarjeta" style="padding: 0 14px" id="lista-fijos"></div>
+      <button class="boton-secundario" id="boton-nuevo-fijo">+ Añadir fijo</button>
+      <p class="nota-pequena">Los fijos se apuntan solos cada mes el día que elijas, en cuanto abres la app.</p>
     </section>
 
     <!-- PANTALLA 4: Objetivos (llega en la fase 4) -->
@@ -1298,6 +1423,70 @@
     <p class="nota-pequena">Tus datos solo están guardados en este móvil. Exporta una copia de vez en cuando y guárdala en iCloud Drive o en Archivos.</p>
   </div>
 
+  <!-- HOJA: presupuesto de una categoría -->
+  <div class="hoja" id="hoja-presupuesto" role="dialog" aria-modal="true" aria-labelledby="titulo-presupuesto">
+    <div class="asa"></div>
+    <div class="hoja-cabecera">
+      <button class="enlace" data-cerrar>Cancelar</button>
+      <h2 id="titulo-presupuesto">Presupuesto</h2>
+      <span></span>
+    </div>
+    <span class="etiqueta-campo" style="text-align: center">Límite al mes</span>
+    <div class="campo-cantidad">
+      <input type="text" id="campo-limite" inputmode="decimal" placeholder="0" autocomplete="off" aria-label="Límite mensual">
+      <span>€</span>
+    </div>
+    <p class="info-hoja" id="info-presupuesto"></p>
+    <p id="error-presupuesto" class="info-hoja" style="color: var(--rojo); min-height: 20px; margin: 0 0 8px"></p>
+    <button class="boton-principal" id="boton-guardar-presupuesto">Guardar</button>
+    <button class="boton-secundario peligro" id="boton-quitar-presupuesto">Quitar límite</button>
+  </div>
+
+  <!-- HOJA: gasto o ingreso fijo -->
+  <div class="hoja" id="hoja-fijo" role="dialog" aria-modal="true" aria-labelledby="titulo-fijo">
+    <div class="asa"></div>
+    <div class="hoja-cabecera">
+      <button class="enlace" data-cerrar>Cancelar</button>
+      <h2 id="titulo-fijo">Nuevo fijo</h2>
+      <span></span>
+    </div>
+
+    <div class="segmento" id="fijo-tipo">
+      <button data-tipo="gasto" class="activo">Gasto</button>
+      <button data-tipo="ingreso">Ingreso</button>
+    </div>
+
+    <div class="campo-cantidad">
+      <input type="text" id="campo-fijo-cantidad" inputmode="decimal" placeholder="0" autocomplete="off" aria-label="Cantidad">
+      <span>€</span>
+    </div>
+
+    <label class="etiqueta-campo" for="campo-fijo-nombre">Nombre</label>
+    <input type="text" id="campo-fijo-nombre" maxlength="40" placeholder="Ej.: Alquiler, Netflix, Nómina" autocomplete="off" style="margin-bottom: 16px">
+
+    <span class="etiqueta-campo">Categoría</span>
+    <div class="rejilla-categorias" id="rejilla-fijo"></div>
+
+    <div class="fila-campos">
+      <div>
+        <label class="etiqueta-campo" for="campo-fijo-dia">Día del mes</label>
+        <select id="campo-fijo-dia"></select>
+      </div>
+      <div id="caja-fijo-inicio">
+        <label class="etiqueta-campo" for="campo-fijo-inicio">Primera vez</label>
+        <select id="campo-fijo-inicio">
+          <option value="este">Este mes</option>
+          <option value="siguiente">El mes que viene</option>
+        </select>
+      </div>
+    </div>
+
+    <p id="error-fijo" class="info-hoja" style="color: var(--rojo); min-height: 20px; margin: 0 0 8px"></p>
+    <button class="boton-principal" id="boton-guardar-fijo">Guardar</button>
+    <button class="boton-secundario peligro" id="boton-borrar-fijo">Borrar fijo</button>
+    <p class="nota-pequena" id="nota-fijo"></p>
+  </div>
+
   <!-- HOJA: lista de categorías -->
   <div class="hoja" id="hoja-categorias" role="dialog" aria-modal="true" aria-labelledby="titulo-categorias">
     <div class="asa"></div>
@@ -1391,11 +1580,30 @@
                 cantidad: m.cantidad,
                 categoria: String(m.categoria || ""),
                 fecha: m.fecha,
-                nota: typeof m.nota === "string" ? m.nota : ""
+                nota: typeof m.nota === "string" ? m.nota : "",
+                fijo: typeof m.fijo === "string" ? m.fijo : undefined
               };
+            })
+          : [],
+        // Límite mensual por categoría: { comida: 300, ocio: 100 }
+        presupuestos: {},
+        // Gastos e ingresos que se repiten cada mes
+        fijos: Array.isArray(bruto.fijos)
+          ? bruto.fijos.filter(function (f) {
+              return f && typeof f.id === "string" && typeof f.nombre === "string" &&
+                (f.tipo === "gasto" || f.tipo === "ingreso") &&
+                typeof f.cantidad === "number" && f.cantidad > 0 &&
+                typeof f.dia === "number" && f.dia >= 1 && f.dia <= 31 &&
+                typeof f.desde === "string" && /^\d{4}-\d{2}$/.test(f.desde);
             })
           : []
       };
+      if (bruto.presupuestos && typeof bruto.presupuestos === "object") {
+        for (const id in bruto.presupuestos) {
+          const limite = bruto.presupuestos[id];
+          if (typeof limite === "number" && limite > 0) datos.presupuestos[id] = limite;
+        }
+      }
       return datos;
     }
 
@@ -1599,7 +1807,9 @@
       fila.tabIndex = 0;
 
       const info = el("div", "info");
-      info.appendChild(el("div", "titulo", m.nota || categoria.nombre));
+      const titulo = el("div", "titulo", m.nota || categoria.nombre);
+      if (m.fijo) titulo.appendChild(el("span", "etiqueta-fijo", "FIJO"));
+      info.appendChild(titulo);
       const detalles = [];
       if (m.nota) detalles.push(categoria.nombre);
       if (mostrarFecha) detalles.push(fechaCorta(m.fecha));
@@ -1938,6 +2148,7 @@
     function pintarTodo() {
       if (pantallaActual === "inicio") pintarInicio();
       if (pantallaActual === "movimientos") pintarMovimientos();
+      if (pantallaActual === "presupuestos") pintarPresupuestos();
     }
 
     // ============================================================
@@ -2051,6 +2262,7 @@
 
       if (formulario.id) {
         const posicion = datos.movimientos.findIndex(function (m) { return m.id === formulario.id; });
+        if (datos.movimientos[posicion].fijo) movimiento.fijo = datos.movimientos[posicion].fijo;
         datos.movimientos[posicion] = movimiento;
       } else {
         datos.movimientos.push(movimiento);
@@ -2088,6 +2300,309 @@
       } else {
         quitar();
       }
+    }
+
+    // ============================================================
+    // 7a. PRESUPUESTOS y FIJOS
+    // ============================================================
+
+    // Estado de un presupuesto: normal, aviso (desde el 80 %) o pasado (más del 100 %)
+    function estadoPresupuesto(gastado, limite) {
+      if (gastado > limite) return "pasado";
+      if (gastado >= limite * 0.8) return "aviso";
+      return "normal";
+    }
+
+    // Barra de progreso que se llena con animación
+    function barraProgreso(gastado, limite) {
+      const barra = el("div", "barra-progreso " + estadoPresupuesto(gastado, limite));
+      const relleno = el("div");
+      barra.appendChild(relleno);
+      const ancho = Math.min(gastado / limite, 1) * 100 + "%";
+      requestAnimationFrame(function () {
+        requestAnimationFrame(function () { relleno.style.width = ancho; });
+      });
+      return barra;
+    }
+
+    function textoEstado(gastado, limite) {
+      const estado = estadoPresupuesto(gastado, limite);
+      if (estado === "pasado") return el("span", "estado pasado", "⛔ Te has pasado " + dinero(gastado - limite));
+      if (estado === "aviso") return el("span", "estado aviso", "⚠️ Cerca del límite · quedan " + dinero(limite - gastado));
+      return el("span", "estado", "Te quedan " + dinero(limite - gastado));
+    }
+
+    function pintarPresupuestos() {
+      $("presupuesto-nombre-mes").textContent = nombreDelMes(mesInicio);
+      const gastosDelMes = datos.movimientos.filter(function (m) {
+        return m.tipo === "gasto" && m.fecha.startsWith(mesInicio);
+      });
+      function gastadoEn(idCategoria) {
+        return sumar(gastosDelMes.filter(function (m) { return m.categoria === idCategoria; }), "gasto");
+      }
+
+      const categoriasGasto = datos.categorias.filter(function (c) { return c.tipo === "gasto"; });
+      const conLimite = categoriasGasto.filter(function (c) { return datos.presupuestos[c.id]; });
+      const sinLimite = categoriasGasto.filter(function (c) { return !datos.presupuestos[c.id]; });
+
+      // Resumen de todos los presupuestos juntos
+      const resumen = $("resumen-presupuesto");
+      resumen.innerHTML = "";
+      if (conLimite.length === 0) {
+        resumen.appendChild(mensajeVacio("📊", "Pon un límite a las categorías en las que quieras controlar el gasto. Toca una de la lista de abajo."));
+      } else {
+        let limiteTotal = 0, gastadoTotal = 0;
+        for (const c of conLimite) {
+          limiteTotal += datos.presupuestos[c.id];
+          gastadoTotal += gastadoEn(c.id);
+        }
+        const pasado = gastadoTotal > limiteTotal;
+        resumen.appendChild(el("div", "etiqueta", pasado ? "Te has pasado del presupuesto" : "Te queda por gastar"));
+        resumen.appendChild(el("div", "numero-grande", dinero(Math.abs(limiteTotal - gastadoTotal))));
+        resumen.appendChild(barraProgreso(gastadoTotal, limiteTotal));
+        resumen.appendChild(el("span", "estado", "Llevas " + dinero(gastadoTotal) + " de " + dinero(limiteTotal) +
+          " (" + formatoPorcentaje.format(gastadoTotal / limiteTotal) + ")"));
+      }
+
+      // Lista: primero las que tienen límite, después las demás
+      const lista = $("lista-presupuestos");
+      lista.innerHTML = "";
+      for (const c of conLimite) {
+        const limite = datos.presupuestos[c.id];
+        const gastado = gastadoEn(c.id);
+        const fila = el("button", "fila-presupuesto");
+        const arriba = el("div", "arriba");
+        arriba.appendChild(el("span", "icono-categoria", c.emoji));
+        const info = el("span", "info");
+        info.appendChild(el("span", "titulo", c.nombre));
+        info.firstChild.style.display = "block";
+        arriba.appendChild(info);
+        const cifras = el("span", "cifras");
+        cifras.appendChild(el("strong", "", dinero(gastado)));
+        cifras.appendChild(el("span", "", "de " + dinero(limite)));
+        arriba.appendChild(cifras);
+        fila.appendChild(arriba);
+        fila.appendChild(barraProgreso(gastado, limite));
+        fila.appendChild(textoEstado(gastado, limite));
+        fila.addEventListener("click", function () { abrirPresupuesto(c); });
+        lista.appendChild(fila);
+      }
+      for (const c of sinLimite) {
+        const fila = el("button", "opcion fila-sin-limite");
+        fila.appendChild(el("span", "icono-categoria", c.emoji));
+        const info = el("span", "info");
+        const titulo = el("span", "titulo", c.nombre);
+        const subtitulo = el("span", "subtitulo", "Sin límite · " + dinero(gastadoEn(c.id)) + " este mes");
+        titulo.style.display = subtitulo.style.display = "block";
+        info.appendChild(titulo);
+        info.appendChild(subtitulo);
+        fila.appendChild(info);
+        fila.appendChild(el("span", "anadir", "+ Límite"));
+        fila.addEventListener("click", function () { abrirPresupuesto(c); });
+        lista.appendChild(fila);
+      }
+
+      pintarFijos();
+    }
+
+    // ---------- Hoja de presupuesto ----------
+    let presupuestoAbierto = null;
+
+    function abrirPresupuesto(categoria) {
+      presupuestoAbierto = categoria.id;
+      const limite = datos.presupuestos[categoria.id];
+      $("titulo-presupuesto").textContent = categoria.emoji + " " + categoria.nombre;
+      $("campo-limite").value = limite ? String(limite).replace(".", ",") : "";
+      const gastado = sumar(datos.movimientos.filter(function (m) {
+        return m.categoria === categoria.id && m.fecha.startsWith(mesInicio);
+      }), "gasto");
+      $("info-presupuesto").textContent = "En " + nombreDelMes(mesInicio).toLowerCase() + " llevas " + dinero(gastado);
+      $("error-presupuesto").textContent = "";
+      $("boton-quitar-presupuesto").style.display = limite ? "block" : "none";
+      abrirHoja("hoja-presupuesto");
+    }
+
+    function guardarPresupuesto() {
+      const limite = leerCantidad($("campo-limite").value);
+      if (isNaN(limite) || limite <= 0) {
+        $("error-presupuesto").textContent = "Escribe un límite válido, por ejemplo 300";
+        return;
+      }
+      datos.presupuestos[presupuestoAbierto] = limite;
+      guardarDatos(datos);
+      cerrarHoja();
+      pintarTodo();
+      mostrarAviso("✓ Límite guardado");
+    }
+
+    function quitarPresupuesto() {
+      delete datos.presupuestos[presupuestoAbierto];
+      guardarDatos(datos);
+      cerrarHoja();
+      pintarTodo();
+      mostrarAviso("Límite quitado");
+    }
+
+    // ---------- Fijos ----------
+
+    function diasDelMes(clave) {
+      const [anio, mes] = clave.split("-").map(Number);
+      return new Date(anio, mes, 0).getDate();
+    }
+
+    // Apunta los fijos que tocan desde la última vez que se abrió la app
+    function aplicarFijos() {
+      const hoy = fechaISO(new Date());
+      const mesActual = claveMes(new Date());
+      let apuntados = 0;
+      for (const f of datos.fijos) {
+        let mes = f.ultimoMes ? mesHace(f.ultimoMes, -1) : f.desde;
+        let vueltas = 0;
+        while (mes <= mesActual && vueltas < 120) {
+          vueltas++;
+          // Si el día no existe en ese mes (31 de febrero), se usa el último día
+          const fecha = mes + "-" + dosCifras(Math.min(f.dia, diasDelMes(mes)));
+          if (fecha > hoy) break;
+          datos.movimientos.push({
+            id: nuevoId(), tipo: f.tipo, cantidad: f.cantidad, categoria: f.categoria,
+            fecha: fecha, nota: f.nombre, fijo: f.id
+          });
+          f.ultimoMes = mes;
+          apuntados++;
+          mes = mesHace(mes, -1);
+        }
+      }
+      if (apuntados > 0) {
+        guardarDatos(datos);
+        mostrarAviso("🔁 " + (apuntados === 1 ? "Se ha apuntado 1 fijo" : "Se han apuntado " + apuntados + " fijos"));
+      }
+      return apuntados;
+    }
+
+    function pintarFijos() {
+      const lista = $("lista-fijos");
+      lista.innerHTML = "";
+      if (datos.fijos.length === 0) {
+        lista.appendChild(mensajeVacio("🔁", "Añade el alquiler, el gimnasio o tus suscripciones y se apuntarán solos cada mes."));
+        return;
+      }
+      const ordenados = datos.fijos.slice().sort(function (a, b) { return a.dia - b.dia; });
+      for (const f of ordenados) {
+        const categoria = buscarCategoria(f.categoria, f.tipo);
+        const fila = el("button", "opcion");
+        fila.appendChild(el("span", "icono-categoria", categoria.emoji));
+        const info = el("span", "info");
+        const titulo = el("span", "titulo", f.nombre);
+        const subtitulo = el("span", "subtitulo", "Día " + f.dia + " de cada mes · " + categoria.nombre);
+        titulo.style.display = subtitulo.style.display = "block";
+        info.appendChild(titulo);
+        info.appendChild(subtitulo);
+        fila.appendChild(info);
+        fila.appendChild(el("span", "importe " + f.tipo, (f.tipo === "ingreso" ? "+" : "−") + dinero(f.cantidad)));
+        fila.addEventListener("click", function () { abrirFijo(f); });
+        lista.appendChild(fila);
+      }
+      // Total al mes
+      const gastosFijos = sumar(datos.fijos, "gasto");
+      const ingresosFijos = sumar(datos.fijos, "ingreso");
+      const total = el("div", "contador");
+      total.style.padding = "4px 0 12px";
+      total.style.margin = "0";
+      total.textContent = "Al mes: " + dinero(gastosFijos) + " en gastos fijos" +
+        (ingresosFijos > 0 ? " y " + dinero(ingresosFijos) + " en ingresos fijos" : "");
+      lista.appendChild(total);
+    }
+
+    const formularioFijo = { id: null, tipo: "gasto", categoria: null };
+
+    function pintarCategoriasFijo() {
+      const rejilla = $("rejilla-fijo");
+      rejilla.innerHTML = "";
+      const disponibles = datos.categorias.filter(function (c) { return c.tipo === formularioFijo.tipo; });
+      if (!disponibles.some(function (c) { return c.id === formularioFijo.categoria; })) {
+        formularioFijo.categoria = disponibles.length ? disponibles[0].id : null;
+      }
+      for (const c of disponibles) {
+        const chip = el("button", "chip-categoria" + (c.id === formularioFijo.categoria ? " activo" : ""));
+        chip.type = "button";
+        chip.appendChild(el("span", "emoji", c.emoji));
+        chip.appendChild(el("span", "nombre", c.nombre));
+        chip.addEventListener("click", function () {
+          formularioFijo.categoria = c.id;
+          pintarCategoriasFijo();
+        });
+        rejilla.appendChild(chip);
+      }
+    }
+
+    function elegirTipoFijo(tipo) {
+      formularioFijo.tipo = tipo;
+      document.querySelectorAll("#fijo-tipo button").forEach(function (boton) {
+        boton.classList.toggle("activo", boton.dataset.tipo === tipo);
+      });
+      pintarCategoriasFijo();
+    }
+
+    function abrirFijo(fijo) {
+      formularioFijo.id = fijo ? fijo.id : null;
+      formularioFijo.categoria = fijo ? fijo.categoria : (datos.categorias.some(function (c) { return c.id === "casa"; }) ? "casa" : null);
+      $("titulo-fijo").textContent = fijo ? "Editar fijo" : "Nuevo fijo";
+      $("campo-fijo-cantidad").value = fijo ? String(fijo.cantidad).replace(".", ",") : "";
+      $("campo-fijo-nombre").value = fijo ? fijo.nombre : "";
+      $("campo-fijo-dia").value = String(fijo ? fijo.dia : new Date().getDate());
+      $("campo-fijo-inicio").value = "este";
+      $("caja-fijo-inicio").style.visibility = fijo ? "hidden" : "visible";
+      $("error-fijo").textContent = "";
+      $("boton-borrar-fijo").style.display = fijo ? "block" : "none";
+      $("nota-fijo").textContent = fijo
+        ? "Los cambios se aplican a partir del próximo mes. Lo que ya se apuntó no cambia."
+        : "Si eliges «Este mes» y el día ya ha pasado, se apuntará ahora mismo.";
+      elegirTipoFijo(fijo ? fijo.tipo : "gasto");
+      abrirHoja("hoja-fijo");
+    }
+
+    function guardarFijo() {
+      const cantidad = leerCantidad($("campo-fijo-cantidad").value);
+      const nombre = $("campo-fijo-nombre").value.trim();
+      if (isNaN(cantidad) || cantidad <= 0) {
+        $("error-fijo").textContent = "Escribe una cantidad válida, por ejemplo 650";
+        return;
+      }
+      if (!nombre) {
+        $("error-fijo").textContent = "Escribe un nombre, por ejemplo Alquiler";
+        return;
+      }
+      if (!formularioFijo.categoria) {
+        $("error-fijo").textContent = "Elige una categoría";
+        return;
+      }
+      const dia = Number($("campo-fijo-dia").value);
+
+      if (formularioFijo.id) {
+        const fijo = datos.fijos.find(function (f) { return f.id === formularioFijo.id; });
+        Object.assign(fijo, { tipo: formularioFijo.tipo, cantidad: cantidad, nombre: nombre, categoria: formularioFijo.categoria, dia: dia });
+      } else {
+        const mesActual = claveMes(new Date());
+        datos.fijos.push({
+          id: nuevoId(), tipo: formularioFijo.tipo, cantidad: cantidad, nombre: nombre,
+          categoria: formularioFijo.categoria, dia: dia,
+          desde: $("campo-fijo-inicio").value === "este" ? mesActual : mesHace(mesActual, -1)
+        });
+      }
+      guardarDatos(datos);
+      cerrarHoja();
+      const apuntados = aplicarFijos();
+      pintarTodo();
+      if (!apuntados) mostrarAviso(formularioFijo.id ? "✓ Fijo actualizado" : "✓ Fijo añadido");
+    }
+
+    function borrarFijo() {
+      if (!confirm("¿Borrar este fijo? Dejará de apuntarse, pero lo que ya se apuntó se queda en tus movimientos.")) return;
+      datos.fijos = datos.fijos.filter(function (f) { return f.id !== formularioFijo.id; });
+      guardarDatos(datos);
+      cerrarHoja();
+      pintarTodo();
+      mostrarAviso("🗑️ Fijo borrado");
     }
 
     // ============================================================
@@ -2226,6 +2741,10 @@
       for (const m of datos.movimientos) {
         if (m.categoria === categoria.id) m.categoria = destino.id;
       }
+      for (const f of datos.fijos) {
+        if (f.categoria === categoria.id) f.categoria = destino.id;
+      }
+      delete datos.presupuestos[categoria.id];
       datos.categorias = datos.categorias.filter(function (c) { return c.id !== categoria.id; });
       guardarDatos(datos);
       pintarTodo();
@@ -2305,7 +2824,7 @@
     function cambiarMesInicio(salto) {
       const [anio, mes] = mesInicio.split("-").map(Number);
       mesInicio = claveMes(new Date(anio, mes - 1 + salto, 1));
-      pintarInicio();
+      pintarTodo();
     }
     $("mes-anterior").addEventListener("click", function () { cambiarMesInicio(-1); });
     $("mes-siguiente").addEventListener("click", function () { cambiarMesInicio(1); });
@@ -2352,6 +2871,27 @@
     $("boton-exportar").addEventListener("click", exportarDatos);
 
     $("boton-categorias").addEventListener("click", abrirGestionCategorias);
+
+    $("presupuesto-mes-anterior").addEventListener("click", function () { cambiarMesInicio(-1); });
+    $("presupuesto-mes-siguiente").addEventListener("click", function () { cambiarMesInicio(1); });
+    $("boton-guardar-presupuesto").addEventListener("click", guardarPresupuesto);
+    $("boton-quitar-presupuesto").addEventListener("click", quitarPresupuesto);
+    $("campo-limite").addEventListener("keydown", function (evento) {
+      if (evento.key === "Enter") guardarPresupuesto();
+    });
+
+    for (let dia = 1; dia <= 31; dia++) $("campo-fijo-dia").appendChild(new Option("Día " + dia, String(dia)));
+    $("boton-nuevo-fijo").addEventListener("click", function () { abrirFijo(null); });
+    document.querySelectorAll("#fijo-tipo button").forEach(function (boton) {
+      boton.addEventListener("click", function () { elegirTipoFijo(boton.dataset.tipo); });
+    });
+    $("boton-guardar-fijo").addEventListener("click", guardarFijo);
+    $("boton-borrar-fijo").addEventListener("click", borrarFijo);
+
+    // Al volver a la app (por ejemplo, al día siguiente), se apuntan los fijos que tocan
+    document.addEventListener("visibilitychange", function () {
+      if (document.visibilityState === "visible" && aplicarFijos() > 0) pintarTodo();
+    });
     $("volver-ajustes").addEventListener("click", function () {
       pintarAjustes();
       abrirHoja("hoja-ajustes");
@@ -2382,6 +2922,7 @@
       if (evento.key === "Escape") cerrarHoja();
     });
 
+    aplicarFijos();
     pintarTodo();
   </script>
 
