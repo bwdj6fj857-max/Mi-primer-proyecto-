@@ -642,9 +642,9 @@
 
     .hoja-cabecera {
       display: grid;
-      grid-template-columns: 1fr auto 1fr;
+      grid-template-columns: minmax(48px, 1fr) minmax(0, auto) minmax(48px, 1fr);
       align-items: center;
-      gap: 8px;
+      gap: 6px;
       margin-bottom: 14px;
     }
 
@@ -652,6 +652,9 @@
       font-size: 20px;
       margin: 0;
       white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      text-align: center;
     }
 
     .hoja-cabecera .enlace {
@@ -1105,24 +1108,100 @@
       line-height: 1.4;
     }
 
-    /* ---------- Pantallas que llegan más adelante ---------- */
-    .proximamente {
-      text-align: center;
-      padding: 48px 20px;
+    /* ---------- Objetivos ---------- */
+    .barra-progreso.completo div {
+      background-color: var(--verde);
     }
 
-    .proximamente .emoji {
-      font-size: 52px;
+    .barra-progreso.gruesa {
+      height: 12px;
+      border-radius: 6px;
     }
 
-    .proximamente h2 {
-      margin: 12px 0 6px;
+    .tarjeta-ahorro .barra-progreso {
+      background-color: rgba(255, 255, 255, 0.2);
+      margin-top: 14px;
     }
 
-    .proximamente p {
+    .tarjeta-ahorro .barra-progreso div {
+      background-color: white;
+    }
+
+    .tarjeta-ahorro .estado {
+      color: rgba(255, 255, 255, 0.85);
+    }
+
+    .tarjeta-objetivo {
+      display: block;
+      width: 100%;
+      text-align: left;
+      font-size: 16px;
+      cursor: pointer;
+      animation: entrar 0.35s ease both;
+      transition: transform 0.15s ease;
+    }
+
+    .tarjeta-objetivo:active {
+      transform: scale(0.98);
+    }
+
+    .tarjeta-objetivo .arriba {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .tarjeta-objetivo .porcentaje {
+      font-size: 22px;
+      font-weight: 700;
+    }
+
+    .tarjeta-objetivo .cifras {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+      margin-bottom: 8px;
+      font-size: 14px;
       color: var(--texto-suave);
+    }
+
+    .tarjeta-objetivo .cifras strong {
+      font-size: 18px;
+      color: var(--texto);
+    }
+
+    .estado.completo {
+      color: var(--verde);
+    }
+
+    .tarjeta-objetivo.celebrar {
+      animation: celebrar 0.9s ease;
+    }
+
+    @keyframes celebrar {
+      0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(47, 214, 123, 0.6); }
+      40% { transform: scale(1.03); }
+      100% { transform: scale(1); box-shadow: 0 0 0 18px rgba(47, 214, 123, 0); }
+    }
+
+    .progreso-detalle {
+      text-align: center;
+      margin-bottom: 18px;
+    }
+
+    .progreso-detalle .numero-grande {
       margin: 0;
-      line-height: 1.4;
+    }
+
+    .progreso-detalle .de {
+      color: var(--texto-suave);
+      margin: 2px 0 14px;
+    }
+
+    .progreso-detalle .estado {
+      margin-top: 10px;
     }
 
     /* ---------- Aviso flotante ---------- */
@@ -1304,11 +1383,10 @@
       <div class="cabecera">
         <h1>Objetivos</h1>
       </div>
-      <div class="tarjeta proximamente">
-        <div class="emoji">🎯</div>
-        <h2>Muy pronto</h2>
-        <p>Aquí podrás crear metas de ahorro y ver cuánto te falta.</p>
-      </div>
+      <div class="tarjeta tarjeta-ahorro" id="resumen-objetivos"></div>
+      <div id="lista-objetivos"></div>
+      <button class="boton-principal" id="boton-nuevo-objetivo">+ Nuevo objetivo</button>
+      <p class="nota-pequena">Lo que apartas para un objetivo no cuenta como gasto: es dinero que guardas.</p>
     </section>
   </main>
 
@@ -1487,6 +1565,66 @@
     <p class="nota-pequena" id="nota-fijo"></p>
   </div>
 
+  <!-- HOJA: crear o editar un objetivo -->
+  <div class="hoja" id="hoja-objetivo" role="dialog" aria-modal="true" aria-labelledby="titulo-objetivo">
+    <div class="asa"></div>
+    <div class="hoja-cabecera">
+      <button class="enlace" id="cancelar-objetivo">Cancelar</button>
+      <h2 id="titulo-objetivo">Nuevo objetivo</h2>
+      <span></span>
+    </div>
+
+    <input type="text" class="campo-emoji" id="campo-emoji-objetivo" aria-label="Emoji del objetivo" autocomplete="off">
+    <div class="sugerencias-emoji" id="sugerencias-objetivo"></div>
+
+    <label class="etiqueta-campo" for="campo-nombre-objetivo">Nombre</label>
+    <input type="text" id="campo-nombre-objetivo" maxlength="40" placeholder="Ej.: Viaje a Japón" autocomplete="off" style="margin-bottom: 16px">
+
+    <span class="etiqueta-campo" style="text-align: center">Quiero ahorrar</span>
+    <div class="campo-cantidad">
+      <input type="text" id="campo-meta" inputmode="decimal" placeholder="0" autocomplete="off" aria-label="Cantidad que quieres ahorrar">
+      <span>€</span>
+    </div>
+
+    <label class="etiqueta-campo" for="campo-fecha-objetivo">Para cuándo (opcional)</label>
+    <input type="date" id="campo-fecha-objetivo" style="margin-bottom: 16px">
+
+    <p id="error-objetivo" class="info-hoja" style="color: var(--rojo); min-height: 20px; margin: 0 0 8px"></p>
+    <button class="boton-principal" id="boton-guardar-objetivo">Guardar</button>
+    <button class="boton-secundario peligro" id="boton-borrar-objetivo">Borrar objetivo</button>
+  </div>
+
+  <!-- HOJA: detalle de un objetivo (aportar y ver el historial) -->
+  <div class="hoja" id="hoja-detalle-objetivo" role="dialog" aria-modal="true" aria-labelledby="titulo-detalle">
+    <div class="asa"></div>
+    <div class="hoja-cabecera">
+      <button class="enlace" data-cerrar>Cerrar</button>
+      <h2 id="titulo-detalle"></h2>
+      <button class="enlace" id="editar-objetivo" style="color: var(--morado)">Editar</button>
+    </div>
+
+    <div class="progreso-detalle" id="progreso-detalle"></div>
+
+    <div class="segmento" id="aportacion-tipo">
+      <button data-tipo="anadir" class="activo">Añadir</button>
+      <button data-tipo="retirar">Retirar</button>
+    </div>
+    <div class="campo-cantidad">
+      <input type="text" id="campo-aportacion" inputmode="decimal" placeholder="0" autocomplete="off" aria-label="Cantidad">
+      <span>€</span>
+    </div>
+    <p id="error-aportacion" class="info-hoja" style="color: var(--rojo); min-height: 20px; margin: 0 0 8px"></p>
+    <button class="boton-principal" id="boton-aportar">Añadir al objetivo</button>
+
+    <div class="titulo-seccion" style="margin-top: 24px">
+      <h2>Historial</h2>
+    </div>
+    <div class="tarjeta" style="padding: 0 14px; background-color: var(--tarjeta-2)">
+      <ul class="lista" style="padding: 0" id="lista-aportaciones"></ul>
+    </div>
+    <p class="nota-pequena">Toca un apunte si quieres borrarlo.</p>
+  </div>
+
   <!-- HOJA: lista de categorías -->
   <div class="hoja" id="hoja-categorias" role="dialog" aria-modal="true" aria-labelledby="titulo-categorias">
     <div class="asa"></div>
@@ -1598,6 +1736,27 @@
             })
           : []
       };
+      // Objetivos de ahorro, cada uno con sus aportaciones (positivas al añadir, negativas al retirar)
+      datos.objetivos = Array.isArray(bruto.objetivos)
+        ? bruto.objetivos.filter(function (o) {
+            return o && typeof o.id === "string" && typeof o.nombre === "string" &&
+              typeof o.meta === "number" && o.meta > 0;
+          }).map(function (o) {
+            return {
+              id: o.id,
+              nombre: o.nombre,
+              emoji: typeof o.emoji === "string" && o.emoji ? o.emoji : "🎯",
+              meta: o.meta,
+              fecha: typeof o.fecha === "string" && /^\d{4}-\d{2}-\d{2}$/.test(o.fecha) ? o.fecha : "",
+              aportaciones: Array.isArray(o.aportaciones)
+                ? o.aportaciones.filter(function (a) {
+                    return a && typeof a.cantidad === "number" && isFinite(a.cantidad) && a.cantidad !== 0 &&
+                      typeof a.fecha === "string" && /^\d{4}-\d{2}-\d{2}$/.test(a.fecha);
+                  })
+                : []
+            };
+          })
+        : [];
       if (bruto.presupuestos && typeof bruto.presupuestos === "object") {
         for (const id in bruto.presupuestos) {
           const limite = bruto.presupuestos[id];
@@ -2149,6 +2308,7 @@
       if (pantallaActual === "inicio") pintarInicio();
       if (pantallaActual === "movimientos") pintarMovimientos();
       if (pantallaActual === "presupuestos") pintarPresupuestos();
+      if (pantallaActual === "objetivos") pintarObjetivos();
     }
 
     // ============================================================
@@ -2606,6 +2766,288 @@
     }
 
     // ============================================================
+    // 7c. OBJETIVOS DE AHORRO
+    // ============================================================
+
+    const SUGERENCIAS_OBJETIVO = ["🎯", "✈️", "🏖️", "🏠", "🚗", "💻", "📱", "🎓", "💍", "🛟", "🎸", "🎁"];
+
+    function ahorradoEn(objetivo) {
+      let total = 0;
+      for (const a of objetivo.aportaciones) total += a.cantidad;
+      return Math.round(total * 100) / 100;
+    }
+
+    // Días que faltan hasta una fecha (negativo si ya pasó)
+    function diasHasta(texto) {
+      const hoy = new Date();
+      const inicioHoy = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate());
+      return Math.round((leerFecha(texto) - inicioHoy) / 86400000);
+    }
+
+    // Frase que explica cómo va el objetivo
+    function estadoObjetivo(objetivo) {
+      const ahorrado = ahorradoEn(objetivo);
+      const falta = objetivo.meta - ahorrado;
+      if (falta <= 0) return el("span", "estado completo", "🎉 ¡Conseguido!");
+      if (!objetivo.fecha) return el("span", "estado", "Te faltan " + dinero(falta));
+      const dias = diasHasta(objetivo.fecha);
+      if (dias < 0) return el("span", "estado aviso", "⚠️ La fecha ya pasó · te faltan " + dinero(falta));
+      if (dias < 31) {
+        return el("span", "estado", "Te faltan " + dinero(falta) + " · " +
+          (dias === 0 ? "es hoy" : dias === 1 ? "queda 1 día" : "quedan " + dias + " días"));
+      }
+      const meses = Math.ceil(dias / 30.44);
+      return el("span", "estado", "Te faltan " + dinero(falta) + " · unos " + dinero(falta / meses) + " al mes");
+    }
+
+    function barraObjetivo(objetivo, gruesa) {
+      const ahorrado = Math.max(ahorradoEn(objetivo), 0);
+      const barra = el("div", "barra-progreso" + (gruesa ? " gruesa" : "") + (ahorrado >= objetivo.meta ? " completo" : ""));
+      const relleno = el("div");
+      barra.appendChild(relleno);
+      const ancho = Math.min(ahorrado / objetivo.meta, 1) * 100 + "%";
+      requestAnimationFrame(function () {
+        requestAnimationFrame(function () { relleno.style.width = ancho; });
+      });
+      return barra;
+    }
+
+    function pintarObjetivos() {
+      // Resumen: todo lo ahorrado en objetivos
+      const resumen = $("resumen-objetivos");
+      resumen.innerHTML = "";
+      let ahorradoTotal = 0, metaTotal = 0, conseguidos = 0;
+      for (const o of datos.objetivos) {
+        const ahorrado = ahorradoEn(o);
+        ahorradoTotal += ahorrado;
+        metaTotal += o.meta;
+        if (ahorrado >= o.meta) conseguidos++;
+      }
+      resumen.appendChild(el("div", "etiqueta", "Ahorrado en tus objetivos"));
+      resumen.appendChild(el("div", "numero-grande", dinero(ahorradoTotal)));
+      if (datos.objetivos.length > 0) {
+        const barra = el("div", "barra-progreso");
+        const relleno = el("div");
+        barra.appendChild(relleno);
+        resumen.appendChild(barra);
+        const ancho = Math.min(Math.max(ahorradoTotal, 0) / metaTotal, 1) * 100 + "%";
+        requestAnimationFrame(function () {
+          requestAnimationFrame(function () { relleno.style.width = ancho; });
+        });
+        resumen.appendChild(el("span", "estado", formatoPorcentaje.format(Math.max(ahorradoTotal, 0) / metaTotal) +
+          " de " + dinero(metaTotal) + " · " + conseguidos + " de " + datos.objetivos.length +
+          (datos.objetivos.length === 1 ? " conseguido" : " conseguidos")));
+      }
+
+      const lista = $("lista-objetivos");
+      lista.innerHTML = "";
+      if (datos.objetivos.length === 0) {
+        const tarjeta = el("div", "tarjeta");
+        tarjeta.appendChild(mensajeVacio("🎯", "Crea tu primer objetivo: un viaje, un colchón para imprevistos, un móvil nuevo…"));
+        lista.appendChild(tarjeta);
+        return;
+      }
+
+      datos.objetivos.forEach(function (o, i) {
+        const ahorrado = ahorradoEn(o);
+        const tarjeta = el("button", "tarjeta tarjeta-objetivo");
+        tarjeta.dataset.id = o.id;
+        tarjeta.style.animationDelay = i * 0.05 + "s";
+
+        const arriba = el("div", "arriba");
+        arriba.appendChild(el("span", "icono-categoria", o.emoji));
+        const info = el("span", "info");
+        const titulo = el("span", "titulo", o.nombre);
+        const subtitulo = el("span", "subtitulo", o.fecha
+          ? "Para el " + leerFecha(o.fecha).toLocaleDateString("es-ES", { day: "numeric", month: "short", year: "numeric" })
+          : "Sin fecha");
+        titulo.style.display = subtitulo.style.display = "block";
+        info.appendChild(titulo);
+        info.appendChild(subtitulo);
+        arriba.appendChild(info);
+        arriba.appendChild(el("span", "porcentaje", formatoPorcentaje.format(Math.max(ahorrado, 0) / o.meta)));
+        tarjeta.appendChild(arriba);
+
+        const cifras = el("div", "cifras");
+        cifras.appendChild(el("strong", "", dinero(ahorrado)));
+        cifras.appendChild(el("span", "", "de " + dinero(o.meta)));
+        tarjeta.appendChild(cifras);
+        tarjeta.appendChild(barraObjetivo(o, false));
+        tarjeta.appendChild(estadoObjetivo(o));
+        tarjeta.addEventListener("click", function () { abrirDetalleObjetivo(o.id); });
+        lista.appendChild(tarjeta);
+      });
+    }
+
+    // ---------- Crear y editar ----------
+    let objetivoEditando = null;   // id del objetivo en el formulario (null = nuevo)
+    let objetivoAbierto = null;    // id del objetivo que se ve en detalle
+    let tipoAportacion = "anadir";
+
+    function buscarObjetivo(id) {
+      return datos.objetivos.find(function (o) { return o.id === id; });
+    }
+
+    function pintarSugerenciasObjetivo() {
+      const caja = $("sugerencias-objetivo");
+      caja.innerHTML = "";
+      for (const emoji of SUGERENCIAS_OBJETIVO) {
+        const boton = el("button", emoji === $("campo-emoji-objetivo").value ? "activo" : "", emoji);
+        boton.type = "button";
+        boton.addEventListener("click", function () {
+          $("campo-emoji-objetivo").value = emoji;
+          pintarSugerenciasObjetivo();
+        });
+        caja.appendChild(boton);
+      }
+    }
+
+    function abrirEditorObjetivo(objetivo) {
+      objetivoEditando = objetivo ? objetivo.id : null;
+      $("titulo-objetivo").textContent = objetivo ? "Editar objetivo" : "Nuevo objetivo";
+      $("campo-emoji-objetivo").value = objetivo ? objetivo.emoji : "🎯";
+      $("campo-nombre-objetivo").value = objetivo ? objetivo.nombre : "";
+      $("campo-meta").value = objetivo ? String(objetivo.meta).replace(".", ",") : "";
+      $("campo-fecha-objetivo").value = objetivo ? objetivo.fecha : "";
+      $("error-objetivo").textContent = "";
+      $("boton-borrar-objetivo").style.display = objetivo ? "block" : "none";
+      pintarSugerenciasObjetivo();
+      abrirHoja("hoja-objetivo");
+    }
+
+    function guardarObjetivo() {
+      const emoji = primerEmoji($("campo-emoji-objetivo").value) || "🎯";
+      const nombre = $("campo-nombre-objetivo").value.trim();
+      const meta = leerCantidad($("campo-meta").value);
+      if (!nombre) {
+        $("error-objetivo").textContent = "Escribe un nombre, por ejemplo Viaje a Japón";
+        return;
+      }
+      if (isNaN(meta) || meta <= 0) {
+        $("error-objetivo").textContent = "Escribe cuánto quieres ahorrar, por ejemplo 1500";
+        return;
+      }
+      const fecha = $("campo-fecha-objetivo").value;
+
+      if (objetivoEditando) {
+        Object.assign(buscarObjetivo(objetivoEditando), { emoji: emoji, nombre: nombre, meta: meta, fecha: fecha });
+        guardarDatos(datos);
+        pintarTodo();
+        abrirDetalleObjetivo(objetivoEditando);
+        mostrarAviso("✓ Objetivo actualizado");
+      } else {
+        datos.objetivos.push({ id: nuevoId(), emoji: emoji, nombre: nombre, meta: meta, fecha: fecha, aportaciones: [] });
+        guardarDatos(datos);
+        cerrarHoja();
+        pintarTodo();
+        mostrarAviso("🎯 Objetivo creado");
+      }
+    }
+
+    function borrarObjetivo() {
+      const objetivo = buscarObjetivo(objetivoEditando);
+      if (!confirm("¿Borrar «" + objetivo.nombre + "» y todo su historial?")) return;
+      datos.objetivos = datos.objetivos.filter(function (o) { return o.id !== objetivo.id; });
+      guardarDatos(datos);
+      cerrarHoja();
+      pintarTodo();
+      mostrarAviso("🗑️ Objetivo borrado");
+    }
+
+    // ---------- Detalle: añadir o retirar dinero ----------
+    function elegirTipoAportacion(tipo) {
+      tipoAportacion = tipo;
+      document.querySelectorAll("#aportacion-tipo button").forEach(function (boton) {
+        boton.classList.toggle("activo", boton.dataset.tipo === tipo);
+      });
+      $("boton-aportar").textContent = tipo === "anadir" ? "Añadir al objetivo" : "Retirar del objetivo";
+    }
+
+    function pintarDetalleObjetivo() {
+      const objetivo = buscarObjetivo(objetivoAbierto);
+      const ahorrado = ahorradoEn(objetivo);
+      $("titulo-detalle").textContent = objetivo.emoji + " " + objetivo.nombre;
+
+      const progreso = $("progreso-detalle");
+      progreso.innerHTML = "";
+      progreso.appendChild(el("div", "numero-grande", dinero(ahorrado)));
+      progreso.appendChild(el("div", "de", "de " + dinero(objetivo.meta) + " · " +
+        formatoPorcentaje.format(Math.max(ahorrado, 0) / objetivo.meta)));
+      progreso.appendChild(barraObjetivo(objetivo, true));
+      progreso.appendChild(estadoObjetivo(objetivo));
+
+      const lista = $("lista-aportaciones");
+      lista.innerHTML = "";
+      if (objetivo.aportaciones.length === 0) {
+        const vacio = el("li");
+        vacio.appendChild(mensajeVacio("🐷", "Aún no has apartado dinero para este objetivo."));
+        lista.appendChild(vacio);
+      }
+      // Del más reciente al más antiguo
+      objetivo.aportaciones.slice().reverse().forEach(function (a) {
+        const fila = el("li", "movimiento");
+        fila.appendChild(el("div", "icono-categoria", a.cantidad > 0 ? "🐷" : "↩️"));
+        const info = el("div", "info");
+        info.appendChild(el("div", "titulo", a.cantidad > 0 ? "Añadido" : "Retirado"));
+        info.appendChild(el("div", "subtitulo", nombreDelDia(a.fecha)));
+        fila.appendChild(info);
+        fila.appendChild(el("div", "importe " + (a.cantidad > 0 ? "ingreso" : "gasto"),
+          (a.cantidad > 0 ? "+" : "−") + dinero(Math.abs(a.cantidad))));
+        fila.addEventListener("click", function () {
+          if (!confirm("¿Borrar este apunte de " + dinero(Math.abs(a.cantidad)) + "?")) return;
+          objetivo.aportaciones = objetivo.aportaciones.filter(function (x) { return x !== a; });
+          guardarDatos(datos);
+          pintarDetalleObjetivo();
+          pintarTodo();
+        });
+        lista.appendChild(fila);
+      });
+    }
+
+    function abrirDetalleObjetivo(id) {
+      objetivoAbierto = id;
+      $("campo-aportacion").value = "";
+      $("error-aportacion").textContent = "";
+      elegirTipoAportacion("anadir");
+      pintarDetalleObjetivo();
+      abrirHoja("hoja-detalle-objetivo");
+    }
+
+    function guardarAportacion() {
+      const objetivo = buscarObjetivo(objetivoAbierto);
+      const cantidad = leerCantidad($("campo-aportacion").value);
+      if (isNaN(cantidad) || cantidad <= 0) {
+        $("error-aportacion").textContent = "Escribe una cantidad válida, por ejemplo 50";
+        return;
+      }
+      const antes = ahorradoEn(objetivo);
+      if (tipoAportacion === "retirar" && cantidad > antes) {
+        $("error-aportacion").textContent = "Solo tienes " + dinero(antes) + " en este objetivo";
+        return;
+      }
+      objetivo.aportaciones.push({
+        id: nuevoId(),
+        cantidad: tipoAportacion === "anadir" ? cantidad : -cantidad,
+        fecha: fechaISO(new Date())
+      });
+      guardarDatos(datos);
+      $("campo-aportacion").value = "";
+      $("error-aportacion").textContent = "";
+      if (document.activeElement) document.activeElement.blur();
+      pintarDetalleObjetivo();
+      pintarTodo();
+
+      // ¡Celebración si se acaba de conseguir!
+      if (antes < objetivo.meta && ahorradoEn(objetivo) >= objetivo.meta) {
+        mostrarAviso("🎉 ¡Objetivo conseguido!");
+        const tarjeta = document.querySelector('.tarjeta-objetivo[data-id="' + objetivo.id + '"]');
+        if (tarjeta) tarjeta.classList.add("celebrar");
+      } else {
+        mostrarAviso(tipoAportacion === "anadir" ? "🐷 " + dinero(cantidad) + " apartados" : "↩️ " + dinero(cantidad) + " retirados");
+      }
+    }
+
+    // ============================================================
     // 7b. CATEGORÍAS (crear, editar y borrar)
     // ============================================================
 
@@ -2759,7 +3201,8 @@
     function pintarAjustes() {
       const n = datos.movimientos.length;
       $("info-datos").textContent = "Ahora tienes " + n + (n === 1 ? " movimiento" : " movimientos") +
-        " y " + datos.categorias.length + " categorías guardadas.";
+        ", " + datos.categorias.length + " categorías y " + datos.objetivos.length +
+        (datos.objetivos.length === 1 ? " objetivo guardados." : " objetivos guardados.");
     }
 
     async function exportarDatos() {
@@ -2871,6 +3314,24 @@
     $("boton-exportar").addEventListener("click", exportarDatos);
 
     $("boton-categorias").addEventListener("click", abrirGestionCategorias);
+
+    $("boton-nuevo-objetivo").addEventListener("click", function () { abrirEditorObjetivo(null); });
+    $("campo-emoji-objetivo").addEventListener("input", pintarSugerenciasObjetivo);
+    $("boton-guardar-objetivo").addEventListener("click", guardarObjetivo);
+    $("boton-borrar-objetivo").addEventListener("click", borrarObjetivo);
+    $("cancelar-objetivo").addEventListener("click", function () {
+      // Si venías del detalle, vuelves a él; si era nuevo, se cierra
+      if (objetivoEditando) abrirDetalleObjetivo(objetivoEditando);
+      else cerrarHoja();
+    });
+    $("editar-objetivo").addEventListener("click", function () { abrirEditorObjetivo(buscarObjetivo(objetivoAbierto)); });
+    document.querySelectorAll("#aportacion-tipo button").forEach(function (boton) {
+      boton.addEventListener("click", function () { elegirTipoAportacion(boton.dataset.tipo); });
+    });
+    $("boton-aportar").addEventListener("click", guardarAportacion);
+    $("campo-aportacion").addEventListener("keydown", function (evento) {
+      if (evento.key === "Enter") guardarAportacion();
+    });
 
     $("presupuesto-mes-anterior").addEventListener("click", function () { cambiarMesInicio(-1); });
     $("presupuesto-mes-siguiente").addEventListener("click", function () { cambiarMesInicio(1); });
