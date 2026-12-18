@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0f1115">
+  <title>Mis gastos</title>
+
+  <!-- ===== ESTILOS (CSS): cómo se VE la página ===== -->
+  <style>
+    /* Colores guardados en "variables" para reutilizarlos */
+    :root {
+      --fondo: #0f1115;
+      --tarjeta: #1a1d24;
+      --borde: #2a2e38;
+      --texto: #e8eaf0;
+      --texto-suave: #8b90a0;
+      --acento: #7c5cff;
+      --rojo: #ff5c7a;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      background-color: var(--fondo);
+      color: var(--texto);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    .app {
+      max-width: 480px;
+      margin: 0 auto;
+      padding: 20px 16px 40px;
+    }
+
+    h1 {
+      font-size: 22px;
+      margin: 0 0 16px;
+    }
+
+    .tarjeta {
+      background-color: var(--tarjeta);
+      border: 1px solid var(--borde);
+      border-radius: 16px;
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+
+    /* Tarjeta del total, con un degradado morado */
+    .total {
+      background: linear-gradient(135deg, #7c5cff, #4b2fd6);
+      border: none;
+      text-align: center;
+    }
+
+    .selector-mes {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .selector-mes button {
+      background: rgba(255, 255, 255, 0.15);
+      color: white;
+      border: none;
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      font-size: 18px;
+      cursor: pointer;
+    }
+
+    #nombre-mes {
+      font-weight: 600;
+    }
+
+    #total-mes {
+      font-size: 40px;
+      font-weight: 700;
+      margin-top: 12px;
+    }
+
+    .etiqueta {
+      display: block;
+      font-size: 13px;
+      color: var(--texto-suave);
+      margin-bottom: 6px;
+    }
+
+    input,
+    select {
+      width: 100%;
+      padding: 14px;
+      margin-bottom: 14px;
+      font-size: 16px; /* 16px evita que el iPhone haga zoom al escribir */
+      color: var(--texto);
+      background-color: var(--fondo);
+      border: 1px solid var(--borde);
+      border-radius: 12px;
+      color-scheme: dark; /* calendario y desplegables en modo oscuro */
+    }
+
+    input:focus,
+    select:focus {
+      outline: none;
+      border-color: var(--acento);
+    }
+
+    .fila {
+      display: flex;
+      gap: 12px;
+    }
+
+    .fila > div {
+      flex: 1;
+      min-width: 0;
+    }
+
+    #boton-anadir {
+      width: 100%;
+      padding: 16px;
+      font-size: 17px;
+      font-weight: 600;
+      color: white;
+      background-color: var(--acento);
+      border: none;
+      border-radius: 12px;
+      cursor: pointer;
+    }
+
+    #boton-anadir:active {
+      transform: scale(0.98);
+    }
+
+    #mensaje-error {
+      color: var(--rojo);
+      font-size: 14px;
+      margin: 10px 0 0;
+      min-height: 1em;
+    }
+
+    ul {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+    }
+
+    li {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 0;
+      border-bottom: 1px solid var(--borde);
+    }
+
+    li:last-child {
+      border-bottom: none;
+    }
+
+    .icono {
+      font-size: 22px;
+      width: 44px;
+      height: 44px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background-color: var(--fondo);
+      border-radius: 12px;
+    }
+
+    .info {
+      flex: 1;
+    }
+
+    .categoria {
+      font-weight: 600;
+    }
+
+    .fecha {
+      font-size: 13px;
+      color: var(--texto-suave);
+    }
+
+    .cantidad {
+      font-weight: 600;
+    }
+
+    .boton-borrar {
+      background: none;
+      border: none;
+      color: var(--texto-suave);
+      font-size: 18px;
+      padding: 8px;
+      cursor: pointer;
+    }
+
+    .vacio {
+      text-align: center;
+      color: var(--texto-suave);
+      padding: 20px 0;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ===== ESTRUCTURA (HTML): qué hay en la página ===== -->
+  <div class="app">
+    <h1>💸 Mis gastos</h1>
+
+    <!-- Tarjeta con el total del mes -->
+    <div class="tarjeta total">
+      <div class="selector-mes">
+        <button id="mes-anterior" aria-label="Mes anterior">‹</button>
+        <span id="nombre-mes"></span>
+        <button id="mes-siguiente" aria-label="Mes siguiente">›</button>
+      </div>
+      <div id="total-mes">0,00 €</div>
+    </div>
+
+    <!-- Formulario para apuntar un gasto -->
+    <div class="tarjeta">
+      <label class="etiqueta" for="cantidad">Cantidad (€)</label>
+      <input type="number" id="cantidad" inputmode="decimal" step="0.01" min="0" placeholder="0,00">
+
+      <div class="fila">
+        <div>
+          <label class="etiqueta" for="categoria">Categoría</label>
+          <select id="categoria">
+            <option value="comida">🍔 Comida</option>
+            <option value="gimnasio">🏋️ Gimnasio</option>
+            <option value="transporte">🚌 Transporte</option>
+            <option value="ocio">🎉 Ocio</option>
+            <option value="otros">📦 Otros</option>
+          </select>
+        </div>
+        <div>
+          <label class="etiqueta" for="fecha">Fecha</label>
+          <input type="date" id="fecha">
+        </div>
+      </div>
+
+      <button id="boton-anadir">Añadir gasto</button>
+      <p id="mensaje-error"></p>
+    </div>
+
+    <!-- Lista de gastos del mes -->
+    <div class="tarjeta">
+      <ul id="lista-gastos"></ul>
+    </div>
+  </div>
+
+  <!-- ===== COMPORTAMIENTO (JavaScript): qué HACE la página ===== -->
+  <script>
+    // 1. Datos fijos: el nombre y el icono de cada categoría
+    const CATEGORIAS = {
+      comida: { nombre: "Comida", icono: "🍔" },
+      gimnasio: { nombre: "Gimnasio", icono: "🏋️" },
+      transporte: { nombre: "Transporte", icono: "🚌" },
+      ocio: { nombre: "Ocio", icono: "🎉" },
+      otros: { nombre: "Otros", icono: "📦" }
+    };
+
+    // Nombre con el que guardamos los datos en el móvil
+    const CLAVE_GUARDADO = "mis-gastos";
+
+    // 2. Buscamos en la página los elementos que vamos a usar
+    const campoCantidad = document.getElementById("cantidad");
+    const campoCategoria = document.getElementById("categoria");
+    const campoFecha = document.getElementById("fecha");
+    const botonAnadir = document.getElementById("boton-anadir");
+    const mensajeError = document.getElementById("mensaje-error");
+    const lista = document.getElementById("lista-gastos");
+    const textoTotal = document.getElementById("total-mes");
+    const textoMes = document.getElementById("nombre-mes");
+
+    // 3. El "estado" de la app: la lista de gastos y el mes que estamos viendo
+    let gastos = cargarGastos();
+    let mesVisible = new Date(); // empezamos viendo el mes actual
+
+    // 4. Guardar y cargar en la memoria del navegador (localStorage)
+    function cargarGastos() {
+      try {
+        const texto = localStorage.getItem(CLAVE_GUARDADO);
+        return texto ? JSON.parse(texto) : [];
+      } catch (error) {
+        return []; // si algo falla, empezamos con la lista vacía
+      }
+    }
+
+    function guardarGastos() {
+      try {
+        localStorage.setItem(CLAVE_GUARDADO, JSON.stringify(gastos));
+      } catch (error) {
+        mensajeError.textContent = "No se han podido guardar los datos en este navegador.";
+      }
+    }
+
+    // 5. Pequeñas ayudas para mostrar fechas y dinero bonitos
+    const formatoDinero = new Intl.NumberFormat("es-ES", { style: "currency", currency: "EUR" });
+
+    // Devuelve la fecha de hoy como "2026-12-18"
+    function fechaDeHoy() {
+      const hoy = new Date();
+      const mes = String(hoy.getMonth() + 1).padStart(2, "0");
+      const dia = String(hoy.getDate()).padStart(2, "0");
+      return hoy.getFullYear() + "-" + mes + "-" + dia;
+    }
+
+    // Convierte "2026-12-18" en "18 dic"
+    function fechaBonita(textoFecha) {
+      const [anio, mes, dia] = textoFecha.split("-").map(Number);
+      return new Date(anio, mes - 1, dia).toLocaleDateString("es-ES", { day: "numeric", month: "short" });
+    }
+
+    // 6. Añadir un gasto nuevo
+    function anadirGasto() {
+      const cantidad = parseFloat(campoCantidad.value);
+
+      // Comprobamos que los datos son correctos
+      if (isNaN(cantidad) || cantidad <= 0) {
+        mensajeError.textContent = "Escribe una cantidad mayor que 0.";
+        return;
+      }
+      if (campoFecha.value === "") {
+        mensajeError.textContent = "Elige una fecha.";
+        return;
+      }
+
+      // Creamos el gasto como un "objeto" con sus datos
+      const gasto = {
+        id: Date.now(), // un número único para poder borrarlo después
+        cantidad: cantidad,
+        categoria: campoCategoria.value,
+        fecha: campoFecha.value
+      };
+
+      gastos.push(gasto);
+      guardarGastos();
+
+      // Saltamos al mes del gasto, para verlo en la lista
+      const [anio, mes] = gasto.fecha.split("-").map(Number);
+      mesVisible = new Date(anio, mes - 1, 1);
+
+      // Limpiamos el formulario
+      campoCantidad.value = "";
+      mensajeError.textContent = "";
+      mostrar();
+    }
+
+    // 7. Borrar un gasto
+    function borrarGasto(id) {
+      if (!confirm("¿Borrar este gasto?")) {
+        return;
+      }
+      gastos = gastos.filter(function (gasto) {
+        return gasto.id !== id;
+      });
+      guardarGastos();
+      mostrar();
+    }
+
+    // 8. Pintar en pantalla el mes, el total y la lista
+    function mostrar() {
+      // Nombre del mes, por ejemplo "diciembre de 2026"
+      const nombreMes = mesVisible.toLocaleDateString("es-ES", { month: "long", year: "numeric" });
+      textoMes.textContent = nombreMes.charAt(0).toUpperCase() + nombreMes.slice(1); // primera letra en mayúscula
+
+      // Prefijo del mes visible, por ejemplo "2026-12"
+      const prefijoMes = mesVisible.getFullYear() + "-" + String(mesVisible.getMonth() + 1).padStart(2, "0");
+
+      // Nos quedamos solo con los gastos de ese mes, del más nuevo al más viejo
+      const gastosDelMes = gastos
+        .filter(function (gasto) {
+          return gasto.fecha.startsWith(prefijoMes);
+        })
+        .sort(function (a, b) {
+          return b.fecha.localeCompare(a.fecha);
+        });
+
+      // Sumamos todas las cantidades
+      let total = 0;
+      for (const gasto of gastosDelMes) {
+        total = total + gasto.cantidad;
+      }
+      textoTotal.textContent = formatoDinero.format(total);
+
+      // Vaciamos la lista y la volvemos a llenar
+      lista.innerHTML = "";
+
+      if (gastosDelMes.length === 0) {
+        const vacio = document.createElement("li");
+        vacio.className = "vacio";
+        vacio.textContent = "No hay gastos este mes";
+        lista.appendChild(vacio);
+        return;
+      }
+
+      for (const gasto of gastosDelMes) {
+        const categoria = CATEGORIAS[gasto.categoria] || CATEGORIAS.otros;
+
+        const fila = document.createElement("li");
+
+        const icono = document.createElement("div");
+        icono.className = "icono";
+        icono.textContent = categoria.icono;
+
+        const info = document.createElement("div");
+        info.className = "info";
+        const nombre = document.createElement("div");
+        nombre.className = "categoria";
+        nombre.textContent = categoria.nombre;
+        const fecha = document.createElement("div");
+        fecha.className = "fecha";
+        fecha.textContent = fechaBonita(gasto.fecha);
+        info.appendChild(nombre);
+        info.appendChild(fecha);
+
+        const cantidad = document.createElement("div");
+        cantidad.className = "cantidad";
+        cantidad.textContent = formatoDinero.format(gasto.cantidad);
+
+        const botonBorrar = document.createElement("button");
+        botonBorrar.className = "boton-borrar";
+        botonBorrar.textContent = "✖";
+        botonBorrar.setAttribute("aria-label", "Borrar gasto");
+        botonBorrar.addEventListener("click", function () {
+          borrarGasto(gasto.id);
+        });
+
+        fila.appendChild(icono);
+        fila.appendChild(info);
+        fila.appendChild(cantidad);
+        fila.appendChild(botonBorrar);
+        lista.appendChild(fila);
+      }
+    }
+
+    // 9. Cambiar de mes con las flechas
+    function cambiarMes(salto) {
+      mesVisible = new Date(mesVisible.getFullYear(), mesVisible.getMonth() + salto, 1);
+      mostrar();
+    }
+
+    // 10. Conectamos todo y arrancamos
+    botonAnadir.addEventListener("click", anadirGasto);
+    campoCantidad.addEventListener("keydown", function (evento) {
+      if (evento.key === "Enter") {
+        anadirGasto();
+      }
+    });
+    document.getElementById("mes-anterior").addEventListener("click", function () {
+      cambiarMes(-1);
+    });
+    document.getElementById("mes-siguiente").addEventListener("click", function () {
+      cambiarMes(1);
+    });
+
+    campoFecha.value = fechaDeHoy(); // la fecha empieza en "hoy"
+    mostrar();
+  </script>
+
+</body>
+</html>
