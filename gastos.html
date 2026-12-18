@@ -1065,13 +1065,61 @@
       height: 100%;
     }
 
-    .segmento-donut {
-      cursor: pointer;
-      transition: stroke-dasharray 0.8s cubic-bezier(0.2, 0.9, 0.3, 1), opacity 0.25s ease;
+    /* Al abrir, el gráfico se dibuja girando */
+    .giro-donut {
+      transform-box: fill-box;
+      transform-origin: center;
     }
 
-    .donut.con-eleccion .segmento-donut:not(.elegido) {
+    .giro-donut.girando {
+      animation: girar-donut 0.75s cubic-bezier(0.2, 0.9, 0.3, 1);
+    }
+
+    @keyframes girar-donut {
+      from { transform: rotate(-150deg) scale(0.85); opacity: 0.4; }
+    }
+
+    .porcion {
+      cursor: pointer;
+      transition: transform 0.3s cubic-bezier(0.2, 0.9, 0.3, 1.3), opacity 0.25s ease;
+    }
+
+    .segmento-donut {
+      transition: stroke-dasharray 0.75s cubic-bezier(0.2, 0.9, 0.3, 1), stroke-width 0.3s cubic-bezier(0.2, 0.9, 0.3, 1.3);
+    }
+
+    /* Brillo alrededor del trozo elegido */
+    .porcion .halo {
+      opacity: 0;
+      transition: opacity 0.3s ease;
+    }
+
+    .porcion.elegido .halo {
       opacity: 0.3;
+    }
+
+    .porcion.elegido .segmento-donut {
+      stroke-width: 21px;
+    }
+
+    .donut.con-eleccion .porcion:not(.elegido) {
+      opacity: 0.3;
+    }
+
+    .donut-porcentaje {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--texto-suave);
+      margin-top: 2px;
+      min-height: 16px;
+    }
+
+    .donut-centro.salta > * {
+      animation: salta-centro 0.3s cubic-bezier(0.2, 0.9, 0.3, 1.4);
+    }
+
+    @keyframes salta-centro {
+      from { transform: scale(0.85); opacity: 0.3; }
     }
 
     .donut-centro {
@@ -1094,7 +1142,7 @@
     .donut-texto {
       font-size: 13px;
       color: var(--texto-suave);
-      margin-top: 2px;
+      margin-bottom: 2px;
       max-width: 120px;
       white-space: nowrap;
       overflow: hidden;
@@ -1180,8 +1228,28 @@
       font-family: inherit;
     }
 
-    .columna-mes {
+    #tarjeta-barras {
+      position: relative;
+    }
+
+    #grafico-barras {
+      touch-action: pan-y;   /* deslizar en horizontal mueve la burbuja, en vertical hace scroll */
       cursor: pointer;
+      -webkit-user-select: none;
+      user-select: none;
+    }
+
+    .columna-mes .fondo {
+      fill: transparent;
+      transition: fill 0.2s ease;
+    }
+
+    .columna-mes.elegido .fondo {
+      fill: rgba(255, 255, 255, 0.06);
+    }
+
+    .columna-mes.tocada .fondo {
+      fill: rgba(124, 92, 255, 0.2);
     }
 
     .barra {
@@ -1189,8 +1257,100 @@
       transform-origin: bottom;
     }
 
+    .esperando .barra {
+      transform: scaleY(0);
+    }
+
     .animar .barra {
-      animation: crecer 0.7s cubic-bezier(0.2, 0.9, 0.3, 1) both;
+      animation: crecer 0.6s cubic-bezier(0.2, 0.9, 0.3, 1.15) both;
+    }
+
+    /* Burbuja con el resumen del mes que tocas */
+    .burbuja-barras {
+      position: absolute;
+      left: 0;
+      top: 0;
+      z-index: 5;
+      width: 172px;
+      padding: 10px 12px;
+      background-color: rgba(38, 38, 46, 0.97);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 14px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.55);
+      font-size: 13px;
+      opacity: 0;
+      transform: translateY(6px) scale(0.95);
+      transition: opacity 0.15s ease, transform 0.15s ease, left 0.12s ease;
+      pointer-events: none;
+    }
+
+    .burbuja-barras.visible {
+      opacity: 1;
+      transform: none;
+      pointer-events: auto;
+    }
+
+    .burbuja-barras::after {
+      content: "";
+      position: absolute;
+      bottom: -6px;
+      left: var(--flecha, 50%);
+      width: 12px;
+      height: 12px;
+      margin-left: -6px;
+      background-color: rgb(38, 38, 46);
+      border-right: 1px solid rgba(255, 255, 255, 0.1);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      transform: rotate(45deg);
+      transition: left 0.12s ease;
+    }
+
+    .burbuja-barras .mes {
+      font-weight: 700;
+      font-size: 14px;
+      margin-bottom: 6px;
+    }
+
+    .burbuja-barras .linea {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 2px 0;
+      color: var(--texto-suave);
+    }
+
+    .burbuja-barras .linea strong {
+      color: var(--texto);
+      white-space: nowrap;
+    }
+
+    .burbuja-barras .linea .punto {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      margin-right: 6px;
+      background-color: var(--color);
+    }
+
+    .burbuja-barras .ahorro {
+      border-top: 1px solid var(--borde);
+      margin-top: 6px;
+      padding-top: 6px;
+    }
+
+    .burbuja-barras .ver-mes {
+      display: block;
+      width: 100%;
+      margin-top: 8px;
+      padding: 7px 0;
+      border: none;
+      border-radius: 10px;
+      background-color: rgba(124, 92, 255, 0.2);
+      color: #b9a8ff;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
     }
 
     @keyframes crecer {
@@ -1426,7 +1586,7 @@
       text-align: left;
       font-size: 16px;
       cursor: pointer;
-      animation: entrar 0.35s ease both;
+      animation: entrar 0.35s ease backwards;
       transition: transform 0.15s ease;
     }
 
@@ -1520,6 +1680,178 @@
       transform: translate(-50%, 0);
     }
 
+    #aviso.con-accion {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding-right: 8px;
+    }
+
+    #aviso.con-accion.visible {
+      pointer-events: auto;
+    }
+
+    .accion-aviso {
+      border: none;
+      background-color: rgba(124, 92, 255, 0.2);
+      color: #b9a8ff;
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    /* ---------- Interacción ---------- */
+    /* Todo lo que se pulsa se hunde un poquito */
+    :where(button, [role="button"], .pulsable) {
+      transition: transform 0.12s ease;
+    }
+
+    :where(button, [role="button"], .pulsable):active {
+      transform: scale(0.96);
+    }
+
+    nav button:active {
+      transform: scale(0.88);
+    }
+
+    /* Tarjetas de Ingresos y Gastos: se pueden tocar */
+    .resumen {
+      position: relative;
+      cursor: pointer;
+    }
+
+    .resumen .ir {
+      position: absolute;
+      top: 14px;
+      right: 14px;
+      color: var(--texto-suave);
+      font-size: 20px;
+      line-height: 1;
+    }
+
+    .resumen .flecha span {
+      display: block;
+      animation: flecha-sube 2s ease-in-out infinite;
+    }
+
+    .resumen.gastos .flecha span {
+      animation-name: flecha-baja;
+    }
+
+    .resumen.ingresos .flecha {
+      animation: brillo-verde 2s ease-in-out infinite;
+    }
+
+    .resumen.gastos .flecha {
+      animation: brillo-rojo 2s ease-in-out infinite;
+    }
+
+    .resumen .flecha {
+      overflow: hidden;
+    }
+
+    @keyframes flecha-sube {
+      0% { transform: translateY(12px); opacity: 0; }
+      25%, 70% { transform: translateY(0); opacity: 1; }
+      100% { transform: translateY(-12px); opacity: 0; }
+    }
+
+    @keyframes flecha-baja {
+      0% { transform: translateY(-12px); opacity: 0; }
+      25%, 70% { transform: translateY(0); opacity: 1; }
+      100% { transform: translateY(12px); opacity: 0; }
+    }
+
+    @keyframes brillo-verde {
+      0%, 100% { box-shadow: 0 0 0 rgba(47, 214, 123, 0); }
+      50% { box-shadow: 0 0 18px rgba(47, 214, 123, 0.55); }
+    }
+
+    @keyframes brillo-rojo {
+      0%, 100% { box-shadow: 0 0 0 rgba(255, 77, 106, 0); }
+      50% { box-shadow: 0 0 18px rgba(255, 77, 106, 0.55); }
+    }
+
+    /* Al cambiar de mes, el contenido entra desde el lado */
+    .cambia-mes-siguiente {
+      animation: entra-derecha 0.28s cubic-bezier(0.2, 0.9, 0.3, 1);
+    }
+
+    .cambia-mes-anterior {
+      animation: entra-izquierda 0.28s cubic-bezier(0.2, 0.9, 0.3, 1);
+    }
+
+    @keyframes entra-derecha {
+      from { opacity: 0; transform: translateX(32px); }
+    }
+
+    @keyframes entra-izquierda {
+      from { opacity: 0; transform: translateX(-32px); }
+    }
+
+    /* Deslizar un movimiento a la izquierda para borrarlo */
+    .movimiento.deslizable {
+      display: block;
+      position: relative;
+      padding: 0;
+      cursor: default;
+    }
+
+    .deslizable .contenido-fila {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 0;
+      background-color: var(--tarjeta);
+      cursor: pointer;
+      transition: transform 0.28s cubic-bezier(0.2, 0.9, 0.3, 1);
+    }
+
+    .deslizable.arrastrando .contenido-fila,
+    .deslizable.arrastrando .boton-borrar-fila {
+      transition: none;
+    }
+
+    .boton-borrar-fila {
+      position: absolute;
+      top: 1px;
+      bottom: 1px;
+      right: 0;
+      width: 88px;
+      border: none;
+      border-radius: 12px;
+      background-color: var(--rojo);
+      color: white;
+      font-size: 14px;
+      font-weight: 700;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      cursor: pointer;
+      transition: width 0.28s cubic-bezier(0.2, 0.9, 0.3, 1);
+    }
+
+    .boton-borrar-fila span {
+      font-size: 18px;
+    }
+
+    /* Interruptor invisible: en el iPhone, tocarlo produce una vibración suave */
+    .vibrador {
+      position: fixed;
+      left: -200px;
+      top: 0;
+      width: 1px;
+      height: 1px;
+      opacity: 0;
+      pointer-events: none;
+    }
+
     /* Pantallas muy estrechas (iPhone SE, mini…) */
     @media (max-width: 359px) {
       .cabecera h1 { font-size: 28px; }
@@ -1565,6 +1897,8 @@
         <button id="mes-siguiente" aria-label="Mes siguiente">›</button>
       </div>
 
+      <!-- Todo lo que depende del mes (se puede deslizar para cambiarlo) -->
+      <div id="contenido-mes">
       <!-- Peggy, la mascota: su cara cambia según cómo vas este mes -->
       <div class="tarjeta tarjeta-mascota">
         <svg class="mascota" id="mascota" data-humor="neutral" viewBox="0 0 140 124" role="img" aria-label="Peggy, la huchita">
@@ -1796,13 +2130,15 @@
       </div>
 
       <div class="dos-columnas">
-        <div class="tarjeta resumen ingresos">
-          <div class="flecha">↓</div>
+        <div class="tarjeta resumen ingresos" id="tarjeta-ingresos" role="button" tabindex="0" aria-label="Ver los ingresos del mes">
+          <div class="flecha"><span>↑</span></div>
+          <span class="ir">›</span>
           <div class="etiqueta">Ingresos</div>
           <div class="numero" id="ingresos-mes">0,00 €</div>
         </div>
-        <div class="tarjeta resumen gastos">
-          <div class="flecha">↑</div>
+        <div class="tarjeta resumen gastos" id="tarjeta-gastos" role="button" tabindex="0" aria-label="Ver los gastos del mes">
+          <div class="flecha"><span>↓</span></div>
+          <span class="ir">›</span>
           <div class="etiqueta">Gastos</div>
           <div class="numero" id="gastos-mes">0,00 €</div>
         </div>
@@ -1814,9 +2150,10 @@
       <div class="tarjeta">
         <div class="donut-caja">
           <svg class="donut" id="donut" viewBox="0 0 120 120" role="img" aria-label="Gráfico circular de gastos por categoría"></svg>
-          <div class="donut-centro">
-            <div class="donut-valor" id="donut-valor"></div>
+          <div class="donut-centro" id="donut-centro">
             <div class="donut-texto" id="donut-texto"></div>
+            <div class="donut-valor" id="donut-valor"></div>
+            <div class="donut-porcentaje" id="donut-porcentaje"></div>
           </div>
         </div>
         <ul class="leyenda" id="leyenda-categorias"></ul>
@@ -1830,8 +2167,9 @@
           <span style="--color: var(--verde)">Ingresos</span>
           <span style="--color: var(--rojo)">Gastos</span>
         </div>
-        <svg id="grafico-barras" viewBox="0 0 320 172" role="img" aria-label="Ingresos y gastos de los últimos 6 meses"></svg>
-        <div class="pista">Toca un mes para ver su resumen arriba</div>
+        <svg id="grafico-barras" data-no-deslizar viewBox="0 0 320 172" role="img" aria-label="Ingresos y gastos de los últimos 6 meses"></svg>
+        <div class="burbuja-barras" id="burbuja-barras" aria-live="polite"></div>
+        <div class="pista">Toca o desliza el dedo sobre las barras</div>
       </div>
 
       <div class="titulo-seccion">
@@ -1840,6 +2178,7 @@
       </div>
       <div class="tarjeta" style="padding: 0">
         <ul class="lista" id="lista-recientes"></ul>
+      </div>
       </div>
     </section>
 
@@ -2181,6 +2520,10 @@
     <button class="boton-secundario peligro" id="boton-borrar-categoria">Borrar categoría</button>
   </div>
 
+  <!-- Interruptor invisible para la vibración en iPhone -->
+  <input type="checkbox" switch class="vibrador" id="vibrador" tabindex="-1" aria-hidden="true">
+  <label for="vibrador" class="vibrador" id="vibrador-etiqueta" aria-hidden="true"></label>
+
   <!-- Aviso flotante ("Guardado", "Borrado"…) -->
   <div id="aviso" role="status" aria-live="polite"></div>
 
@@ -2431,12 +2774,83 @@
     }
 
     let temporizadorAviso;
-    function mostrarAviso(texto) {
+    // accion (opcional): { texto: "Deshacer", hacer: function () {…} }
+    function mostrarAviso(texto, accion) {
       const aviso = $("aviso");
       aviso.textContent = texto;
+      aviso.classList.toggle("con-accion", Boolean(accion));
+      if (accion) {
+        const boton = el("button", "accion-aviso", accion.texto);
+        boton.addEventListener("click", function () {
+          aviso.classList.remove("visible");
+          accion.hacer();
+        });
+        aviso.appendChild(boton);
+      }
       aviso.classList.add("visible");
       clearTimeout(temporizadorAviso);
-      temporizadorAviso = setTimeout(function () { aviso.classList.remove("visible"); }, 2200);
+      temporizadorAviso = setTimeout(function () { aviso.classList.remove("visible"); }, accion ? 4500 : 2200);
+    }
+
+    function movimientoReducido() {
+      return window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+    }
+
+    // Vibración suave. Android la permite directamente; en iPhone (iOS 18 o más),
+    // tocar un interruptor nativo produce un pequeño "toc". Si no se puede, no pasa nada.
+    function vibrar() {
+      try {
+        if (navigator.vibrate) {
+          navigator.vibrate(12);
+        } else {
+          $("vibrador-etiqueta").click();
+        }
+      } catch (error) {
+        // sin vibración
+      }
+    }
+
+    // Números que suben contando hasta su valor
+    const contadores = new WeakMap();
+    function contarHasta(elemento, valor, desdeCero) {
+      const anterior = contadores.get(elemento);
+      if (anterior && anterior.fotograma) cancelAnimationFrame(anterior.fotograma);
+      const desde = desdeCero ? 0 : (anterior ? anterior.valor : 0);
+      const estado = { valor: valor, fotograma: null };
+      contadores.set(elemento, estado);
+      if (desde === valor || movimientoReducido()) {
+        elemento.textContent = dinero(valor);
+        return;
+      }
+      const duracion = desdeCero ? 800 : 450;
+      const inicio = performance.now();
+      function paso(ahora) {
+        const t = Math.min(1, (ahora - inicio) / duracion);
+        const suave = 1 - Math.pow(1 - t, 3); // rápido al principio, frena al final
+        elemento.textContent = dinero(Math.round((desde + (valor - desde) * suave) * 100) / 100);
+        if (t < 1) estado.fotograma = requestAnimationFrame(paso);
+      }
+      elemento.textContent = dinero(desde);
+      estado.fotograma = requestAnimationFrame(paso);
+    }
+
+    // Ejecuta algo cuando un elemento aparece en pantalla (al hacer scroll)
+    const observadores = new Map();
+    function alAparecer(elemento, accion) {
+      if (observadores.has(elemento)) observadores.get(elemento).disconnect();
+      if (!window.IntersectionObserver) {
+        accion();
+        return;
+      }
+      const observador = new IntersectionObserver(function (entradas) {
+        if (entradas.some(function (e) { return e.isIntersecting; })) {
+          observador.disconnect();
+          observadores.delete(elemento);
+          accion();
+        }
+      }, { threshold: 0.3 });
+      observadores.set(elemento, observador);
+      observador.observe(elemento);
     }
 
     // ============================================================
@@ -2475,13 +2889,15 @@
     // 5. PINTAR en pantalla
     // ============================================================
 
-    // Una fila de la lista (sirve en Inicio y en Movimientos)
-    function filaMovimiento(m, mostrarFecha) {
+    // Una fila de la lista (sirve en Inicio y en Movimientos).
+    // Si es "deslizable", se puede arrastrar a la izquierda para borrarla.
+    function filaMovimiento(m, mostrarFecha, deslizable) {
       const categoria = buscarCategoria(m.categoria, m.tipo);
-      const fila = el("li", "movimiento");
+      const fila = el("li", "movimiento" + (deslizable ? " deslizable" : ""));
       fila.dataset.id = m.id;
-      fila.setAttribute("role", "button");
-      fila.tabIndex = 0;
+      const contenido = deslizable ? el("div", "contenido-fila") : fila;
+      contenido.setAttribute("role", "button");
+      contenido.tabIndex = 0;
 
       const info = el("div", "info");
       const titulo = el("div", "titulo", m.nota || categoria.nombre);
@@ -2493,15 +2909,140 @@
       if (detalles.length) info.appendChild(el("div", "subtitulo", detalles.join(" · ")));
 
       const signo = m.tipo === "ingreso" ? "+" : "−";
-      fila.appendChild(el("div", "icono-categoria", categoria.emoji));
-      fila.appendChild(info);
-      fila.appendChild(el("div", "importe " + m.tipo, signo + dinero(m.cantidad)));
+      contenido.appendChild(el("div", "icono-categoria", categoria.emoji));
+      contenido.appendChild(info);
+      contenido.appendChild(el("div", "importe " + m.tipo, signo + dinero(m.cantidad)));
 
-      fila.addEventListener("click", function () { abrirFormulario(m); });
-      fila.addEventListener("keydown", function (evento) {
+      contenido.addEventListener("click", function () {
+        // Si la fila estaba abierta (enseñando "Borrar"), tocarla la cierra
+        if (fila.classList.contains("abierta")) {
+          cerrarFilaAbierta();
+          return;
+        }
+        abrirFormulario(m);
+      });
+      contenido.addEventListener("keydown", function (evento) {
         if (evento.key === "Enter") abrirFormulario(m);
       });
+
+      if (deslizable) {
+        const borrar = el("button", "boton-borrar-fila");
+        borrar.type = "button";
+        borrar.tabIndex = -1;
+        borrar.setAttribute("aria-label", "Borrar movimiento");
+        borrar.appendChild(el("span", "", "🗑️"));
+        borrar.appendChild(document.createTextNode("Borrar"));
+        borrar.addEventListener("click", function () { borrarConDeshacer(m.id); });
+        fila.appendChild(borrar);
+        fila.appendChild(contenido);
+        activarDeslizar(fila, contenido, borrar, m.id);
+      }
       return fila;
+    }
+
+    // ---------- Deslizar para borrar (como en el iPhone) ----------
+    const ANCHO_BORRAR = 88;
+    let filaAbierta = null;
+
+    function cerrarFilaAbierta() {
+      if (!filaAbierta) return;
+      filaAbierta.classList.remove("abierta");
+      filaAbierta.querySelector(".contenido-fila").style.transform = "";
+      filaAbierta.querySelector(".boton-borrar-fila").style.width = "";
+      filaAbierta = null;
+    }
+
+    function activarDeslizar(fila, contenido, borrar, id) {
+      let x0 = 0, y0 = 0, base = 0, desplazado = 0, modo = null;
+
+      contenido.addEventListener("touchstart", function (evento) {
+        const toque = evento.touches[0];
+        x0 = toque.clientX;
+        y0 = toque.clientY;
+        modo = null;
+        desplazado = 0;
+        base = fila.classList.contains("abierta") ? -ANCHO_BORRAR : 0;
+        if (filaAbierta && filaAbierta !== fila) cerrarFilaAbierta();
+      }, { passive: true });
+
+      contenido.addEventListener("touchmove", function (evento) {
+        const toque = evento.touches[0];
+        const mx = toque.clientX - x0;
+        const my = toque.clientY - y0;
+        // Decidimos si es un gesto horizontal (borrar) o vertical (scroll)
+        if (!modo) {
+          if (Math.abs(mx) < 8 && Math.abs(my) < 8) return;
+          modo = Math.abs(mx) > Math.abs(my) ? "horizontal" : "vertical";
+          if (modo === "horizontal") fila.classList.add("arrastrando");
+        }
+        if (modo !== "horizontal") return;
+        evento.preventDefault();
+        desplazado = Math.min(0, base + mx);
+        contenido.style.transform = "translateX(" + desplazado + "px)";
+        borrar.style.width = Math.max(ANCHO_BORRAR, -desplazado) + "px";
+        // Si arrastras más del 60 %, al soltar se borra directamente
+        const borraTodo = -desplazado > fila.offsetWidth * 0.6;
+        if (borraTodo !== fila.classList.contains("borra-todo")) {
+          fila.classList.toggle("borra-todo", borraTodo);
+          if (borraTodo && navigator.vibrate) navigator.vibrate(8);
+        }
+      }, { passive: false });
+
+      function soltar() {
+        if (modo !== "horizontal") return;
+        fila.classList.remove("arrastrando");
+        if (fila.classList.contains("borra-todo")) {
+          contenido.style.transform = "translateX(-100%)";
+          borrar.style.width = "100%";
+          borrarConDeshacer(id);
+        } else if (-desplazado > ANCHO_BORRAR / 2) {
+          contenido.style.transform = "translateX(" + -ANCHO_BORRAR + "px)";
+          borrar.style.width = "";
+          fila.classList.add("abierta");
+          filaAbierta = fila;
+        } else {
+          contenido.style.transform = "";
+          borrar.style.width = "";
+          fila.classList.remove("abierta");
+          if (filaAbierta === fila) filaAbierta = null;
+        }
+        modo = null;
+      }
+      contenido.addEventListener("touchend", soltar);
+      contenido.addEventListener("touchcancel", soltar);
+    }
+
+    // Borra sin preguntar, pero deja deshacerlo durante unos segundos
+    function borrarConDeshacer(id) {
+      const posicion = datos.movimientos.findIndex(function (m) { return m.id === id; });
+      if (posicion < 0) return;
+      const quitado = datos.movimientos[posicion];
+      if (filaAbierta && filaAbierta.dataset.id === id) filaAbierta = null;
+      vibrar();
+
+      const quitar = function () {
+        datos.movimientos = datos.movimientos.filter(function (m) { return m.id !== id; });
+        guardarDatos(datos);
+        pintarTodo();
+        mostrarAviso("🗑️ Movimiento borrado", {
+          texto: "Deshacer",
+          hacer: function () {
+            datos.movimientos.splice(Math.min(posicion, datos.movimientos.length), 0, quitado);
+            guardarDatos(datos);
+            pintarTodo();
+            const fila = document.querySelector('.movimiento[data-id="' + id + '"]');
+            if (fila) fila.classList.add("nuevo");
+            mostrarAviso("↩️ Movimiento recuperado");
+          }
+        });
+      };
+      const fila = document.querySelector('.movimiento[data-id="' + id + '"]');
+      if (fila) {
+        fila.classList.add("saliendo");
+        setTimeout(quitar, 280);
+      } else {
+        quitar();
+      }
     }
 
     function mensajeVacio(emoji, texto) {
@@ -2517,9 +3058,10 @@
       const delMes = datos.movimientos.filter(function (m) { return m.fecha.startsWith(mesInicio); });
       const ingresos = sumar(delMes, "ingreso");
       const gastos = sumar(delMes, "gasto");
-      $("ingresos-mes").textContent = dinero(ingresos);
-      $("gastos-mes").textContent = dinero(gastos);
-      $("ahorro-mes").textContent = dinero(ingresos - gastos);
+      // Los números suben contando (desde 0 al abrir, desde el valor anterior al cambiar)
+      contarHasta($("ingresos-mes"), ingresos, animarGraficos);
+      contarHasta($("gastos-mes"), gastos, animarGraficos);
+      contarHasta($("ahorro-mes"), Math.round((ingresos - gastos) * 100) / 100, animarGraficos);
 
       const lista = $("lista-recientes");
       lista.innerHTML = "";
@@ -2664,7 +3206,7 @@
       void salto.getBoundingClientRect(); // reinicia la animación
       salto.classList.add("saltando");
       mascota.indice++;
-      pintarInicio();
+      pintarMascota(datos.movimientos.filter(function (m) { return m.fecha.startsWith(mesInicio); }));
       if (mascota.humor === "celebrando") confetiDesdeMascota();
     }
 
@@ -2769,43 +3311,54 @@
 
       const grafico = $("donut");
       grafico.innerHTML = "";
-      grafico.classList.toggle("con-eleccion", categoriaElegida !== null);
       const radio = 48;
       const vuelta = 2 * Math.PI * radio;
       grafico.appendChild(dibujo("circle", { cx: 60, cy: 60, r: radio, fill: "none", stroke: "#1e1e24", "stroke-width": 16 }));
+      const giro = dibujo("g", { class: "giro-donut" });
+      grafico.appendChild(giro);
 
       let recorrido = 0;
+      const arcos = [];
       for (const p of porciones) {
         const largo = p.total / total * vuelta;
         // Un pequeño hueco entre porciones para distinguirlas
         const visible = porciones.length > 1 ? Math.max(largo - 1.5, 0.6) : vuelta;
-        const arco = dibujo("circle", {
-          cx: 60, cy: 60, r: radio, fill: "none", stroke: p.color, "stroke-width": 16,
-          transform: "rotate(-90 60 60)",
-          "stroke-dasharray": (animarGraficos ? 0 : visible) + " " + vuelta,
-          "stroke-dashoffset": -recorrido,
-          class: "segmento-donut" + (p.clave === categoriaElegida ? " elegido" : "")
-        });
+        // Hacia dónde "sale" el trozo al elegirlo (el centro de su arco)
+        const angulo = (recorrido + largo / 2) / vuelta * 2 * Math.PI - Math.PI / 2;
+        p.dx = porciones.length > 1 ? Math.cos(angulo) * 4 : 0;
+        p.dy = porciones.length > 1 ? Math.sin(angulo) * 4 : 0;
+
+        const porcion = dibujo("g", { class: "porcion" });
+        porcion.dataset.clave = p.clave;
+        const comunes = {
+          cx: 60, cy: 60, r: radio, fill: "none", stroke: p.color,
+          transform: "rotate(-90 60 60)", "stroke-dashoffset": -recorrido
+        };
+        porcion.appendChild(dibujo("circle", Object.assign({}, comunes, {
+          "stroke-width": 28, "stroke-dasharray": visible + " " + vuelta, class: "halo"
+        })));
+        const arco = dibujo("circle", Object.assign({}, comunes, {
+          "stroke-width": 16, "stroke-dasharray": (animarGraficos ? 0 : visible) + " " + vuelta, class: "segmento-donut"
+        }));
         arco.appendChild(dibujo("title", {})).textContent = p.nombre + ": " + dinero(p.total);
-        arco.addEventListener("click", function () { elegirCategoriaGrafico(p.clave); });
-        grafico.appendChild(arco);
-        if (animarGraficos) {
-          // Dos fotogramas después, el arco crece hasta su tamaño real
-          requestAnimationFrame(function () {
-            requestAnimationFrame(function () { arco.setAttribute("stroke-dasharray", visible + " " + vuelta); });
-          });
-        }
+        porcion.appendChild(arco);
+        porcion.addEventListener("click", function () { elegirCategoriaGrafico(p.clave); });
+        giro.appendChild(porcion);
+        arcos.push({ arco: arco, visible: visible });
         recorrido += largo;
       }
+      donutActual = { porciones: porciones, total: total };
 
-      // Texto del centro
-      const elegida = porciones.find(function (p) { return p.clave === categoriaElegida; });
-      if (elegida) {
-        $("donut-valor").textContent = dinero(elegida.total);
-        $("donut-texto").textContent = elegida.emoji + " " + elegida.nombre + " · " + formatoPorcentaje.format(elegida.total / total);
-      } else {
-        $("donut-valor").textContent = dinero(total);
-        $("donut-texto").textContent = total > 0 ? "gastado este mes" : "sin gastos";
+      // Al aparecer en pantalla, el gráfico gira mientras crecen los trozos
+      if (animarGraficos && arcos.length) {
+        alAparecer(grafico, function () {
+          giro.classList.add("girando");
+          requestAnimationFrame(function () {
+            requestAnimationFrame(function () {
+              for (const a of arcos) a.arco.setAttribute("stroke-dasharray", a.visible + " " + vuelta);
+            });
+          });
+        });
       }
 
       // Leyenda: también es la tabla con los números exactos
@@ -2818,7 +3371,9 @@
         leyenda.appendChild(vacio);
       }
       for (const p of porciones) {
-        const fila = el("li", categoriaElegida && p.clave !== categoriaElegida ? "atenuado" : "");
+        const fila = el("li");
+        fila.dataset.clave = p.clave;
+        fila.setAttribute("role", "button");
         const punto = el("span", "punto");
         punto.style.backgroundColor = p.color;
         fila.appendChild(punto);
@@ -2828,11 +3383,52 @@
         fila.addEventListener("click", function () { elegirCategoriaGrafico(p.clave); });
         leyenda.appendChild(fila);
       }
+      actualizarDonut(false);
+    }
+
+    let donutActual = { porciones: [], total: 0 };
+
+    // Marca el trozo elegido (se separa, crece y brilla) sin redibujar el gráfico
+    function actualizarDonut(saltar) {
+      const porciones = donutActual.porciones;
+      const total = donutActual.total;
+      const elegida = porciones.find(function (p) { return p.clave === categoriaElegida; });
+      $("donut").classList.toggle("con-eleccion", Boolean(elegida));
+      document.querySelectorAll("#donut .porcion").forEach(function (g) {
+        const p = porciones.find(function (x) { return x.clave === g.dataset.clave; });
+        const esta = Boolean(elegida) && p === elegida;
+        g.classList.toggle("elegido", esta);
+        g.style.transform = esta ? "translate(" + p.dx + "px, " + p.dy + "px)" : "";
+      });
+      document.querySelectorAll("#leyenda-categorias li[data-clave]").forEach(function (fila) {
+        fila.classList.toggle("atenuado", Boolean(elegida) && fila.dataset.clave !== categoriaElegida);
+      });
+
+      if (elegida) {
+        $("donut-texto").textContent = elegida.emoji + " " + elegida.nombre;
+        $("donut-valor").textContent = dinero(elegida.total);
+        $("donut-porcentaje").textContent = formatoPorcentaje.format(elegida.total / total) + " del total";
+      } else {
+        $("donut-texto").textContent = total > 0 ? "Gastado" : "";
+        $("donut-valor").textContent = dinero(total);
+        $("donut-porcentaje").textContent = total > 0 ? "este mes" : "sin gastos";
+      }
+      if (saltar && !movimientoReducido()) {
+        const centro = $("donut-centro");
+        centro.classList.remove("salta");
+        void centro.offsetWidth; // reinicia la animación
+        centro.classList.add("salta");
+      }
     }
 
     function elegirCategoriaGrafico(clave) {
       categoriaElegida = categoriaElegida === clave ? null : clave;
-      pintarInicio();
+      if (!grupoExiste(clave)) categoriaElegida = null;
+      actualizarDonut(true);
+    }
+
+    function grupoExiste(clave) {
+      return donutActual.porciones.some(function (p) { return p.clave === clave; });
     }
 
     // Redondea el máximo del eje a un número "bonito" (100, 200, 250, 500, 1000…)
@@ -2861,7 +3457,16 @@
 
       const grafico = $("grafico-barras");
       grafico.innerHTML = "";
-      grafico.classList.toggle("animar", animarGraficos);
+      esconderBurbuja(true);
+      grafico.classList.remove("animar");
+      grafico.classList.toggle("esperando", animarGraficos);
+      if (animarGraficos) {
+        // Las barras crecen cuando el gráfico aparece en pantalla
+        alAparecer(grafico, function () {
+          grafico.classList.remove("esperando");
+          grafico.classList.add("animar");
+        });
+      }
       const izquierda = 40, derecha = 318, arriba = 10, base = 140;
       const alto = base - arriba;
       const anchoMes = (derecha - izquierda) / 6;
@@ -2877,7 +3482,7 @@
       });
 
       // Barra con las esquinas de arriba redondeadas, apoyada en la base
-      function barra(x, valor, color) {
+      function barra(x, valor, color, retraso) {
         const h = valor / maximo * alto;
         if (h <= 0) return null;
         const r = Math.min(4, h, anchoBarra / 2);
@@ -2886,24 +3491,23 @@
           d: "M" + x + " " + base + "V" + (y + r) + "Q" + x + " " + y + " " + (x + r) + " " + y +
              "H" + (x + anchoBarra - r) + "Q" + (x + anchoBarra) + " " + y + " " + (x + anchoBarra) + " " + (y + r) +
              "V" + base + "Z",
-          fill: color, class: "barra"
+          fill: color, class: "barra", style: "animation-delay: " + retraso + "ms"
         });
       }
 
       valores.forEach(function (v, i) {
         const x = izquierda + i * anchoMes;
         const elegido = v.clave === mesInicio;
-        const columna = dibujo("g", { class: "columna-mes" });
+        const columna = dibujo("g", { class: "columna-mes" + (elegido ? " elegido" : "") });
         columna.appendChild(dibujo("title", {})).textContent =
           nombreDelMes(v.clave) + ": ingresos " + dinero(v.ingresos) + ", gastos " + dinero(v.gastos);
         // Zona táctil: toda la columna, más grande que las barras
         columna.appendChild(dibujo("rect", {
-          x: x + 1, y: 0, width: anchoMes - 2, height: 170, rx: 10,
-          fill: elegido ? "rgba(255,255,255,0.06)" : "transparent"
+          x: x + 1, y: 0, width: anchoMes - 2, height: 170, rx: 10, class: "fondo"
         }));
         const inicio = x + (anchoMes - (anchoBarra * 2 + hueco)) / 2;
-        const barraIngresos = barra(inicio, v.ingresos, "#2fd67b");
-        const barraGastos = barra(inicio + anchoBarra + hueco, v.gastos, "#ff4d6a");
+        const barraIngresos = barra(inicio, v.ingresos, "#2fd67b", i * 50);
+        const barraGastos = barra(inicio + anchoBarra + hueco, v.gastos, "#ff4d6a", i * 50 + 25);
         if (barraIngresos) columna.appendChild(barraIngresos);
         if (barraGastos) columna.appendChild(barraGastos);
         const [anio, mes] = v.clave.split("-").map(Number);
@@ -2913,13 +3517,99 @@
         });
         etiqueta.textContent = new Date(anio, mes - 1, 1).toLocaleDateString("es-ES", { month: "short" }).replace(".", "");
         columna.appendChild(etiqueta);
-        columna.addEventListener("click", function () {
-          mesInicio = v.clave;
-          pintarInicio();
-          window.scrollTo({ top: 0, behavior: "smooth" });
-        });
         grafico.appendChild(columna);
       });
+      barrasActual = { valores: valores, izquierda: izquierda, anchoMes: anchoMes };
+    }
+
+    // ---------- Burbuja de las barras ----------
+    let barrasActual = { valores: [], izquierda: 40, anchoMes: 46 };
+    let burbujaIndice = -1;
+    let temporizadorBurbuja;
+
+    function indiceBarra(clientX) {
+      const caja = $("grafico-barras").getBoundingClientRect();
+      const x = (clientX - caja.left) / caja.width * 320;
+      const i = Math.floor((x - barrasActual.izquierda) / barrasActual.anchoMes);
+      return Math.max(0, Math.min(barrasActual.valores.length - 1, i));
+    }
+
+    function mostrarBurbuja(i) {
+      clearTimeout(temporizadorBurbuja);
+      const burbuja = $("burbuja-barras");
+      if (i === burbujaIndice && burbuja.classList.contains("visible")) return;
+      burbujaIndice = i;
+      const v = barrasActual.valores[i];
+      if (!v) return;
+      document.querySelectorAll("#grafico-barras .columna-mes").forEach(function (columna, j) {
+        columna.classList.toggle("tocada", j === i);
+      });
+
+      burbuja.innerHTML = "";
+      burbuja.appendChild(el("div", "mes", nombreDelMes(v.clave)));
+      function linea(texto, valor, color, clase) {
+        const fila = el("div", "linea" + (clase ? " " + clase : ""));
+        const nombre = el("span");
+        if (color) {
+          const punto = el("span", "punto");
+          punto.style.setProperty("--color", color);
+          nombre.appendChild(punto);
+        }
+        nombre.appendChild(document.createTextNode(texto));
+        fila.appendChild(nombre);
+        fila.appendChild(el("strong", "", valor));
+        burbuja.appendChild(fila);
+      }
+      const ahorro = Math.round((v.ingresos - v.gastos) * 100) / 100;
+      linea("Ingresos", dinero(v.ingresos), "var(--verde)");
+      linea("Gastos", dinero(v.gastos), "var(--rojo)");
+      linea(ahorro >= 0 ? "Ahorro" : "Déficit", dinero(ahorro), null, "ahorro");
+      burbuja.lastChild.lastChild.style.color = ahorro >= 0 ? "var(--verde)" : "var(--rojo)";
+      if (v.clave !== mesInicio) {
+        const ver = el("button", "ver-mes", "Ver este mes ›");
+        ver.type = "button";
+        ver.addEventListener("click", function () {
+          const salto = v.clave > mesInicio ? 1 : -1;
+          mesInicio = v.clave;
+          esconderBurbuja(true);
+          window.scrollTo({ top: 0, behavior: movimientoReducido() ? "auto" : "smooth" });
+          pintarTodo();
+          animarCambioMes(salto);
+        });
+        burbuja.appendChild(ver);
+      }
+
+      // Colocarla encima de su columna, sin salirse de la tarjeta
+      const tarjeta = $("tarjeta-barras").getBoundingClientRect();
+      const grafico = $("grafico-barras").getBoundingClientRect();
+      const centro = grafico.left - tarjeta.left +
+        (barrasActual.izquierda + (i + 0.5) * barrasActual.anchoMes) / 320 * grafico.width;
+      const ancho = burbuja.offsetWidth;
+      const izquierda = Math.max(8, Math.min(tarjeta.width - ancho - 8, centro - ancho / 2));
+      burbuja.style.left = izquierda + "px";
+      burbuja.style.top = (grafico.top - tarjeta.top + 30 - burbuja.offsetHeight) + "px";
+      burbuja.style.setProperty("--flecha", Math.max(14, Math.min(ancho - 14, centro - izquierda)) + "px");
+      burbuja.classList.add("visible");
+    }
+
+    function esconderBurbuja(yaMismo) {
+      clearTimeout(temporizadorBurbuja);
+      const quitar = function () {
+        $("burbuja-barras").classList.remove("visible");
+        burbujaIndice = -1;
+        document.querySelectorAll("#grafico-barras .columna-mes.tocada").forEach(function (c) { c.classList.remove("tocada"); });
+      };
+      if (yaMismo) quitar();
+      else temporizadorBurbuja = setTimeout(quitar, 3500);
+    }
+
+    // Al cambiar de mes, el contenido entra deslizándose desde el lado
+    function animarCambioMes(salto) {
+      if (pantallaActual !== "inicio" || movimientoReducido()) return;
+      const contenido = $("contenido-mes");
+      contenido.classList.remove("cambia-mes-siguiente", "cambia-mes-anterior");
+      void contenido.offsetWidth; // reinicia la animación
+      contenido.classList.add(salto > 0 ? "cambia-mes-siguiente" : "cambia-mes-anterior");
     }
 
     // "2026-12" y 2 → "2026-10"
@@ -3010,7 +3700,7 @@
           tarjeta.appendChild(lista);
           contenedor.appendChild(tarjeta);
         }
-        lista.appendChild(filaMovimiento(m, false));
+        lista.appendChild(filaMovimiento(m, false, true));
       }
     }
 
@@ -3147,6 +3837,7 @@
 
       const fila = document.querySelector('.movimiento[data-id="' + movimiento.id + '"]');
       if (fila) fila.classList.add("nuevo");
+      if (!formulario.id) vibrar();
       mostrarAviso(formulario.id ? "✓ Cambios guardados" : "✓ Movimiento añadido");
     }
 
@@ -3981,6 +4672,7 @@
       const [anio, mes] = mesInicio.split("-").map(Number);
       mesInicio = claveMes(new Date(anio, mes - 1 + salto, 1));
       pintarTodo();
+      animarCambioMes(salto);
     }
     $("mes-anterior").addEventListener("click", function () { cambiarMesInicio(-1); });
     $("mes-siguiente").addEventListener("click", function () { cambiarMesInicio(1); });
@@ -4030,6 +4722,75 @@
 
     $("boton-nuevo-objetivo").addEventListener("click", function () { abrirEditorObjetivo(null); });
     $("mascota").addEventListener("click", tocarMascota);
+
+    // En iPhone, :active (hundir los botones) solo funciona si hay algún "touchstart"
+    document.addEventListener("touchstart", function () {}, { passive: true });
+
+    // Tarjetas de Ingresos y Gastos → Movimientos ya filtrado
+    function verMovimientosDe(tipo) {
+      Object.assign(filtros, { texto: "", tipo: tipo, mes: mesInicio, categoria: "todas" });
+      $("buscar").value = "";
+      irA("movimientos");
+    }
+    [["tarjeta-ingresos", "ingreso"], ["tarjeta-gastos", "gasto"]].forEach(function (par) {
+      $(par[0]).addEventListener("click", function () { verMovimientosDe(par[1]); });
+      $(par[0]).addEventListener("keydown", function (evento) {
+        if (evento.key === "Enter") verMovimientosDe(par[1]);
+      });
+    });
+
+    // Burbuja de las barras: tocar o deslizar el dedo
+    (function () {
+      const grafico = $("grafico-barras");
+      let siguiendo = false;
+      grafico.addEventListener("pointerdown", function (evento) {
+        siguiendo = true;
+        try { grafico.setPointerCapture(evento.pointerId); } catch (error) { /* no pasa nada */ }
+        mostrarBurbuja(indiceBarra(evento.clientX));
+      });
+      grafico.addEventListener("pointermove", function (evento) {
+        if (siguiendo || evento.pointerType === "mouse") mostrarBurbuja(indiceBarra(evento.clientX));
+      });
+      ["pointerup", "pointercancel"].forEach(function (tipo) {
+        grafico.addEventListener(tipo, function () {
+          siguiendo = false;
+          esconderBurbuja(false);
+        });
+      });
+      grafico.addEventListener("pointerleave", function (evento) {
+        if (evento.pointerType === "mouse") esconderBurbuja(false);
+      });
+      $("burbuja-barras").addEventListener("pointerenter", function () { clearTimeout(temporizadorBurbuja); });
+    })();
+
+    // Deslizar a izquierda o derecha en Inicio para cambiar de mes
+    (function () {
+      let inicio = null;
+      const zona = $("pantalla-inicio");
+      zona.addEventListener("touchstart", function (evento) {
+        if (evento.touches.length !== 1 || evento.target.closest("[data-no-deslizar]")) {
+          inicio = null;
+          return;
+        }
+        const toque = evento.touches[0];
+        inicio = { x: toque.clientX, y: toque.clientY, momento: Date.now() };
+      }, { passive: true });
+      zona.addEventListener("touchend", function (evento) {
+        if (!inicio) return;
+        const toque = evento.changedTouches[0];
+        const dx = toque.clientX - inicio.x;
+        const dy = toque.clientY - inicio.y;
+        if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5 && Date.now() - inicio.momento < 700) {
+          cambiarMesInicio(dx < 0 ? 1 : -1);
+        }
+        inicio = null;
+      }, { passive: true });
+    })();
+
+    // Tocar fuera de una fila abierta la cierra
+    document.addEventListener("touchstart", function (evento) {
+      if (filaAbierta && !filaAbierta.contains(evento.target)) cerrarFilaAbierta();
+    }, { passive: true });
     $("campo-emoji-objetivo").addEventListener("input", pintarSugerenciasObjetivo);
     $("boton-guardar-objetivo").addEventListener("click", guardarObjetivo);
     $("boton-borrar-objetivo").addEventListener("click", borrarObjetivo);
