@@ -101,6 +101,21 @@
       border: 1px solid var(--borde);
       border-radius: 12px;
       color-scheme: dark; /* calendario y desplegables en modo oscuro */
+      height: 50px; /* misma altura para todas las casillas */
+    }
+
+    /* En el iPhone la casilla de fecha tiene un ancho mínimo propio y se sale
+       de su columna: le quitamos el estilo nativo para que respete el 100% */
+    input[type="date"] {
+      -webkit-appearance: none;
+      appearance: none;
+      min-width: 0;
+      display: block;
+      text-align: left;
+    }
+
+    input[type="date"]::-webkit-date-and-time-value {
+      text-align: left;
     }
 
     input:focus,
@@ -117,6 +132,14 @@
     .fila > div {
       flex: 1;
       min-width: 0;
+    }
+
+    /* En móviles muy estrechos, Categoría y Fecha van una debajo de otra */
+    @media (max-width: 359px) {
+      .fila {
+        flex-direction: column;
+        gap: 0;
+      }
     }
 
     #boton-anadir {
