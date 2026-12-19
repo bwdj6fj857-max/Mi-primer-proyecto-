@@ -12,7 +12,8 @@
      9. Situaciones
     10. Modo escuchar
     11. Celebraciones
-    12. Arranque
+    12. Sonidos difíciles y «¿Cuál has oído?»
+    13. Arranque
    ===================================================================== */
 "use strict";
 
@@ -567,28 +568,85 @@
 
   /* ================== 5. AUDIO ================== */
 
+  // Ajustes pequeños (voz, velocidad, «solo escuchar»): clave propia que empieza por ingles_
+  const CLAVE_AJUSTES = "ingles_ajustes";
+  function leerAjustes() {
+    try { return JSON.parse(localStorage.getItem(CLAVE_AJUSTES)) || {}; } catch (e) { return {}; }
+  }
+  function guardarAjuste(clave, valor) {
+    const a = leerAjustes();
+    a[clave] = valor;
+    try { localStorage.setItem(CLAVE_AJUSTES, JSON.stringify(a)); } catch (e) { /* nada */ }
+  }
+
+  // Velocidad del inglés: [normal, despacio]
+  const VELOCIDADES = {
+    normal: { nombre: "Normal", base: 0.95, despacio: 0.65 },
+    poco: { nombre: "Un poco lenta", base: 0.82, despacio: 0.6 },
+    lenta: { nombre: "Lenta", base: 0.7, despacio: 0.55 }
+  };
+  const velocidadElegida = () => VELOCIDADES[leerAjustes().velocidad] ? leerAjustes().velocidad : "normal";
+
   const Voz = {
     hay: "speechSynthesis" in window && "SpeechSynthesisUtterance" in window,
     voz: null,
     vozEs: null,
+    inglesas: [],
     cargadas: false,
     sinIngles: false,
     ayudaMostrada: false
   };
+
+  // Voces de broma o de efectos (Apple y otras): nunca se eligen ni se muestran
+  const VOCES_BROMA = /^(albert|bad news|bahh|bells|boing|bubbles|cellos|good news|jester|organ|pipe organ|superstar|trinoids|whisper|wobble|zarvox|deranged|hysterical)\b/i;
+  // Voces antiguas o robóticas: se muestran, pero no se eligen por defecto
+  const VOCES_ROBOTICAS = /^(fred|junior|ralph|kathy|princess|eddy|flo|grandma|grandpa|reed|rocko|sandy|shelley)\b|eloquence|espeak/i;
+  const esBroma = (v) => VOCES_BROMA.test(v.name) || /speech\.synthesis\.voice\.(bahh|bells|boing|bubbles|cellos|deranged|hysterical|organ|trinoids|whisper|zarvox|albert|badnews|goodnews|jester|superstar|wobble)/i.test(v.voiceURI || "");
+
+  // La calidad no siempre se puede saber: se adivina por el nombre de la voz
+  function calidadVoz(v) {
+    const texto = (v.name || "") + " " + (v.voiceURI || "");
+    let puntos = 0;
+    if (/premium/i.test(texto)) puntos += 50;
+    if (/siri/i.test(texto)) puntos += 45;
+    if (/enhanced|mejorada|neural|natural/i.test(texto)) puntos += 40;
+    if (/^google/i.test(v.name || "")) puntos += 25;
+    if (/compact/i.test(texto)) puntos -= 15;
+    if (VOCES_ROBOTICAS.test(v.name || "") || VOCES_ROBOTICAS.test(v.voiceURI || "")) puntos -= 60;
+    return puntos;
+  }
+  function puntosVoz(v) {
+    let puntos = calidadVoz(v);
+    if (/GB/i.test(v.lang)) puntos += 10;
+    else if (/US/i.test(v.lang)) puntos += 6;
+    if (v.localService) puntos += 3;
+    if (v.default) puntos += 2;
+    return puntos;
+  }
+  const acentoVoz = (v) => /GB/i.test(v.lang) ? "Británica" : /US/i.test(v.lang) ? "Americana" : "Otro acento";
+  const nombreVoz = (v) => (v.name || "Voz").replace(/^(Microsoft|Google)\s+/i, "$1 ").trim();
 
   function elegirVoz() {
     if (!Voz.hay) return;
     const voces = speechSynthesis.getVoices();
     if (!voces.length) return;
     Voz.cargadas = true;
-    const ingles = voces.filter((v) => /^en[-_]/i.test(v.lang));
-    const primero = (lista) => lista.find((v) => v.localService) || lista[0];
-    Voz.voz = primero(ingles.filter((v) => /GB/i.test(v.lang))) ||
-      primero(ingles.filter((v) => /US/i.test(v.lang))) || primero(ingles) || null;
+    const vistas = new Set();
+    const ingles = voces.filter((v) => /^en[-_]/i.test(v.lang) && !esBroma(v))
+      .filter((v) => { const k = v.voiceURI || v.name + v.lang; if (vistas.has(k)) return false; vistas.add(k); return true; });
+    // Se muestran las británicas y americanas (si no hay, cualquier inglesa)
+    const gbUs = ingles.filter((v) => /GB|US/i.test(v.lang));
+    Voz.inglesas = (gbUs.length ? gbUs : ingles).slice().sort((a, b) => puntosVoz(b) - puntosVoz(a));
+    Voz.mejor = Voz.inglesas[0] || null;
+    const guardada = leerAjustes().voz;
+    Voz.voz = (guardada && Voz.inglesas.find((v) => (v.voiceURI || v.name) === guardada)) || Voz.mejor;
     Voz.sinIngles = !Voz.voz;
-    const espanol = voces.filter((v) => /^es[-_]/i.test(v.lang));
+    const primero = (lista) => lista.find((v) => v.localService) || lista[0];
+    const espanol = voces.filter((v) => /^es[-_]/i.test(v.lang) && !esBroma(v));
     Voz.vozEs = primero(espanol.filter((v) => /^es[-_]ES/i.test(v.lang))) || primero(espanol) || null;
     pintarAvisos();
+    const zona = document.getElementById("zona-voz");
+    if (zona) pintarZonaVoz(zona);
   }
   if (Voz.hay) {
     elegirVoz();
@@ -607,11 +665,12 @@
   const duracionEstimada = (texto, velocidad) => 700 + texto.length * 75 / velocidad;
 
   // Habla. Siempre se empieza desde un toque (el iPhone lo exige).
-  // opciones: { idioma: "es", alTerminar: función, silencioso: true }
+  // opciones: { idioma: "es", alTerminar: función, silencioso: true, voz: una voz concreta }
   function hablar(texto, despacio, opciones) {
     const o = opciones || {};
     const espanol = o.idioma === "es";
-    const velocidad = despacio ? 0.65 : espanol ? 1 : 0.95;
+    const ritmo = VELOCIDADES[velocidadElegida()];
+    const velocidad = espanol ? 1 : despacio ? ritmo.despacio : ritmo.base;
     const limpio = espanol ? espanolParaVoz(texto) : textoParaVoz(texto);
     let terminado = false;
     const terminar = () => {
@@ -626,7 +685,7 @@
     }
     try {
       const u = new SpeechSynthesisUtterance(limpio);
-      const voz = espanol ? Voz.vozEs : Voz.voz;
+      const voz = espanol ? Voz.vozEs : (o.voz || Voz.voz);
       if (voz) { u.voice = voz; u.lang = voz.lang; } else { u.lang = espanol ? "es-ES" : "en-GB"; }
       u.rate = velocidad;
       let empezo = false;
@@ -891,7 +950,15 @@
         h("button", { class: "tarjeta acceso", type: "button", onclick: () => abrirModoEscuchar() },
           h("span", { class: "acceso-emoji", "aria-hidden": "true", text: "🎧" }),
           h("span", { class: "acceso-titulo", text: "Modo escuchar" }),
-          h("span", { class: "acceso-texto", text: "Escucha y repite" }))
+          h("span", { class: "acceso-texto", text: "Escucha y repite" })),
+        h("button", { class: "tarjeta acceso", type: "button", onclick: () => abrirSonidos() },
+          h("span", { class: "acceso-emoji", "aria-hidden": "true", text: "👄" }),
+          h("span", { class: "acceso-titulo", text: "Sonidos difíciles" }),
+          h("span", { class: "acceso-texto", text: SONIDOS.length + " sonidos para hispanohablantes" })),
+        h("button", { class: "tarjeta acceso", type: "button", onclick: () => abrirCualHasOido() },
+          h("span", { class: "acceso-emoji", "aria-hidden": "true", text: "👂" }),
+          h("span", { class: "acceso-titulo", text: "¿Cuál has oído?" }),
+          h("span", { class: "acceso-texto", text: "Distingue palabras parecidas" }))
       ),
       h("button", { class: "tarjeta atajo", type: "button", onclick: () => { irA("curso"); setTimeout(() => irASemana(4), 0); } },
         h("span", { class: "atajo-etiqueta", text: "Atajo" }),
@@ -918,6 +985,12 @@
       h("header", { class: "cabecera" },
         h("h1", { text: "Curso" }),
         h("p", { class: "subtitulo", text: "28 días de A2 a B1. Todos abiertos: empieza por donde quieras." })
+      ),
+      h("button", { class: "tarjeta atajo", type: "button", onclick: () => abrirSonidos() },
+        h("span", { class: "atajo-etiqueta", text: "Pronunciación" }),
+        h("span", { class: "atajo-titulo", text: "👄 Sonidos difíciles" }),
+        h("span", { class: "atajo-texto", text: "th, h, v y b, i larga, -s, -ed y la s del principio" }),
+        h("span", { class: "atajo-flecha", "aria-hidden": "true", text: "›" })
       ),
       ...CURSO.semanas.map((s) => h("section", { class: "semana", id: "semana-" + s.numero },
         h("h2", { class: "semana-titulo" },
@@ -1131,6 +1204,7 @@
         dificiles.length ? h("button", { class: "boton secundario ancho espacio-arriba", type: "button", onclick: () => abrirModoEscuchar({ tipo: "dificiles" }) },
           h("span", { "aria-hidden": "true", text: "🎧" }), "Escuchar mis difíciles") : null
       ),
+      h("section", { class: "tarjeta", id: "zona-voz", "aria-label": "Voz en inglés" }),
       h("section", { class: "tarjeta" },
         h("h2", { class: "seccion-titulo", text: "Copia de seguridad" }),
         h("p", { class: "nota", text: "Guarda el texto en Notas o envíatelo. Con él puedes recuperar tu progreso en otro móvil o si se borra." }),
@@ -1142,6 +1216,74 @@
         h("button", { class: "boton secundario ancho", type: "button", onclick: recuperarProgreso }, "Recuperarlo")
       ),
       h("p", { class: "nota pie", text: "Tu progreso se guarda solo en este móvil. Sin cuentas, sin anuncios, sin pagos." })
+    );
+    pintarZonaVoz($("#zona-voz"));
+  }
+
+  // ----- Voz en inglés y velocidad (en Progreso) -----
+  const FRASE_PRUEBA = { en: "Hello! I'm from Spain. Nice to meet you.", pron: "jelóu! áim from spéin. náis tu miit iu", es: "¡Hola! Soy de España. Encantado de conocerte." };
+
+  function pintarZonaVoz(zona) {
+    const elegida = velocidadElegida();
+    const guardada = leerAjustes().voz || "";
+    const clave = (v) => v.voiceURI || v.name;
+    const filaVoz = (v, auto) => {
+      const marcada = auto ? !guardada || !Voz.inglesas.some((x) => clave(x) === guardada) : clave(v) === guardada;
+      const alta = v && calidadVoz(v) >= 35;
+      return h("li", { class: "fila-voz" + (marcada ? " marcada" : "") },
+        h("label", { class: "voz-elegir" },
+          h("input", {
+            type: "radio", name: "voz-ingles", value: auto ? "" : clave(v), checked: marcada,
+            onchange: () => {
+              guardarAjuste("voz", auto ? "" : clave(v));
+              elegirVoz();
+              hablar(FRASE_PRUEBA.en, false);
+            }
+          }),
+          h("span", { class: "voz-textos" },
+            h("span", { class: "voz-nombre", text: auto ? "Automática" : nombreVoz(v) }),
+            h("span", { class: "voz-detalle", text: auto
+              ? (v ? "La mejor que hay: " + nombreVoz(v) : "Elige sola la mejor")
+              : acentoVoz(v) + (alta ? " · alta calidad" : "") + (v.localService === false ? " · necesita internet" : "") }))
+        ),
+        v ? h("button", {
+          class: "boton pequeno", type: "button", "aria-label": "Probar " + (auto ? "voz automática" : nombreVoz(v)),
+          onclick: () => hablar(FRASE_PRUEBA.en, false, { voz: v })
+        }, h("span", { class: "icono", svg: ICONOS.altavoz }), "Probar") : null
+      );
+    };
+    const grupos = [["Británicas", (v) => /GB/i.test(v.lang)], ["Americanas", (v) => /US/i.test(v.lang)], ["Otros acentos", (v) => !/GB|US/i.test(v.lang)]]
+      .map(([nombre, filtro]) => [nombre, Voz.inglesas.filter(filtro)]).filter(([, lista]) => lista.length);
+
+    zona.replaceChildren(
+      h("h2", { class: "seccion-titulo", text: "Voz en inglés" }),
+      h("div", { class: "frase-prueba" },
+        h("p", { class: "en", lang: "en", text: FRASE_PRUEBA.en }),
+        h("p", { class: "pron" }, h("span", { class: "etiqueta-pron", text: "Se dice " }), FRASE_PRUEBA.pron),
+        h("p", { class: "es", text: FRASE_PRUEBA.es })),
+      h("h3", { class: "sub-titulo", text: "Velocidad" }),
+      h("div", { class: "segmentos", role: "group", "aria-label": "Velocidad del inglés" },
+        Object.entries(VELOCIDADES).map(([id, vel]) => h("button", {
+          class: "segmento" + (id === elegida ? " activo" : ""), type: "button", "aria-pressed": id === elegida ? "true" : "false",
+          onclick: () => { guardarAjuste("velocidad", id); pintarZonaVoz(zona); hablar(FRASE_PRUEBA.en, false); }
+        }, vel.nombre))),
+      h("p", { class: "nota", text: "El botón «Despacio» de cada frase va siempre un poco más lento que esto." }),
+      h("h3", { class: "sub-titulo", text: "Voz" }),
+      !Voz.hay
+        ? h("p", { class: "nota", text: "Este navegador no tiene voces. La app funciona igual, sin audio." })
+        : !Voz.cargadas
+          ? h("p", { class: "nota", text: "Cargando las voces del móvil… Si no aparecen, toca «Probar» o vuelve a entrar." },
+            h("button", { class: "boton pequeno espacio-arriba", type: "button", onclick: () => { hablar(FRASE_PRUEBA.en, false); setTimeout(elegirVoz, 600); } },
+              h("span", { class: "icono", svg: ICONOS.altavoz }), "Probar"))
+          : !Voz.inglesas.length
+            ? h("p", { class: "nota", text: "Este móvil no tiene voces en inglés. En el iPhone: Ajustes > Accesibilidad > Contenido leído > Voces > Inglés." })
+            : h("div", {},
+              h("ul", { class: "lista-voces" }, filaVoz(Voz.mejor, true)),
+              ...grupos.map(([nombre, lista]) => h("div", {},
+                h("p", { class: "sobretitulo grupo-voces", text: nombre + " (" + lista.length + ")" }),
+                h("ul", { class: "lista-voces" }, lista.map((v) => filaVoz(v, false)))))
+            ),
+      Voz.hay ? h("p", { class: "nota", text: "Las voces «mejorada» o «premium» suenan mucho más naturales. En el iPhone se descargan gratis en Ajustes > Accesibilidad > Contenido leído > Voces > Inglés." }) : null
     );
   }
 
@@ -1817,16 +1959,6 @@
   }));
   const situacionesHechas = () => SITUACIONES.filter((s) => P.situaciones && P.situaciones[s.id]).length;
 
-  // Ajustes pequeños de esta sección (clave propia que empieza por ingles_)
-  const CLAVE_AJUSTES = "ingles_ajustes";
-  function leerAjustes() {
-    try { return JSON.parse(localStorage.getItem(CLAVE_AJUSTES)) || {}; } catch (e) { return {}; }
-  }
-  function guardarAjuste(clave, valor) {
-    const a = leerAjustes();
-    a[clave] = valor;
-    try { localStorage.setItem(CLAVE_AJUSTES, JSON.stringify(a)); } catch (e) { /* nada */ }
-  }
 
   function pintarSituaciones() {
     const v = $("#vista-situaciones");
@@ -2165,7 +2297,163 @@
     requestAnimationFrame(dibujar);
   }
 
-  /* ================== 12. ARRANQUE ================== */
+  /* ================== 12. SONIDOS DIFÍCILES ================== */
+
+  const leerLinea = (texto) => { const [en, pron, es] = texto.split("|").map((x) => x.trim()); return { en, pron, es }; };
+  const SONIDOS = (window.CURSO_SONIDOS || []).map((s) => Object.assign({}, s, {
+    ejemplo: leerLinea(s.ejemplo), ejemplos: s.ejemplos.map(leerLinea)
+  }));
+  const PAREJAS = (window.CURSO_PAREJAS || []).map((p) => ({ sonido: p.sonido, a: leerLinea(p.a), b: leerLinea(p.b) }));
+  const CLAVES_EXTRA = { numeros: "-teen lleva la fuerza al final y suena larga (thirTEEN). -ty la lleva al principio (THIRty)." };
+  const claveSonido = (id) => { const s = SONIDOS.find((x) => x.id === id); return s ? s.clave : CLAVES_EXTRA[id] || ""; };
+
+  function abrirSonidos() {
+    pedirGuardadoPersistente();
+    abrirPantalla(pintarSonidos);
+  }
+
+  function pintarSonidos() {
+    return h("div", { class: "pagina" },
+      cabecera("Sonidos difíciles", cerrarPantalla, "Volver"),
+      h("p", { class: "nota", text: "Los sonidos que más cuestan a quien habla español. En cada uno verás cómo poner la boca y 5 ejemplos para escuchar y repetir." }),
+      h("ul", { class: "lista-dias" }, SONIDOS.map((s) => h("li", {},
+        h("button", { class: "fila-dia", type: "button", onclick: () => abrirPantalla(() => pintarSonido(s)) },
+          h("span", { class: "dia-num emoji", "aria-hidden": "true", text: "👄" }),
+          h("span", { class: "dia-textos" },
+            h("span", { class: "dia-nombre", text: s.titulo }),
+            h("span", { class: "dia-detalle" }, h("span", { lang: "en", text: s.ejemplo.en }), " · se dice " + s.ejemplo.pron + " · " + s.ejemplo.es)),
+          h("span", { class: "flecha", "aria-hidden": "true", text: "›" }))))),
+      h("button", { class: "boton primario grande ancho espacio-arriba", type: "button", onclick: () => abrirCualHasOido() },
+        "👂 Practicar: ¿Cuál has oído?")
+    );
+  }
+
+  function pintarSonido(s) {
+    const parejas = PAREJAS.filter((p) => p.sonido === s.id);
+    return h("div", { class: "pagina" },
+      cabecera("Sonidos difíciles", cerrarPantalla, "Volver a los sonidos"),
+      h("h2", { class: "titulo-dia", text: s.titulo }),
+      h("section", { class: "regla" },
+        h("p", { class: "sobretitulo", text: "Cómo poner la boca" }),
+        h("p", { text: s.boca })),
+      h("p", { class: "sobretitulo", text: "5 ejemplos · escucha y repite en voz alta" }),
+      h("ul", { class: "lista-fichas" }, s.ejemplos.map((e) => h("li", {}, fichaElemento(e)))),
+      parejas.length ? h("button", {
+        class: "boton primario grande ancho espacio-arriba", type: "button",
+        onclick: () => abrirCualHasOido(s.id)
+      }, "👂 Practicar este sonido") : null
+    );
+  }
+
+  // ----- «¿Cuál has oído?»: suena una de dos palabras parecidas -----
+  let C = null;
+  function abrirCualHasOido(sonido) {
+    pedirGuardadoPersistente();
+    const base = sonido ? PAREJAS.filter((p) => p.sonido === sonido) : PAREJAS;
+    const rondas = [];
+    // 10 rondas: si hay pocas parejas, se repiten en otro orden
+    while (rondas.length < 10) rondas.push(...mezclar(base));
+    C = {
+      sonido, i: 0, aciertos: 0, elegida: null,
+      rondas: rondas.slice(0, 10).map((p) => {
+        const orden = Math.random() < 0.5 ? [p.a, p.b] : [p.b, p.a];
+        return { pareja: p, opciones: orden, oida: Math.random() < 0.5 ? p.a : p.b };
+      })
+    };
+    abrirPantalla(pintarCual);
+    // Se abre con un toque: ya puede sonar
+    if (audioUsable()) sonarCual(false);
+  }
+  const sonarCual = (despacio) => { if (C && C.i < C.rondas.length) hablar(C.rondas[C.i].oida.en, despacio); };
+  function repintarCual() { repintarPantalla(pintarCual()); }
+
+  function pintarCual() {
+    const salir = () => { C = null; if (Voz.hay) speechSynthesis.cancel(); cerrarPantalla(); };
+    const titulo = C.sonido ? SONIDOS.find((s) => s.id === C.sonido).titulo : "Todos los sonidos";
+    const pagina = h("div", { class: "pagina cual" }, cabecera("¿Cuál has oído?", salir, "Salir del ejercicio"));
+    if (!audioUsable()) {
+      pagina.append(h("p", { class: "nota tarjeta", text: "Este ejercicio necesita una voz en inglés y este móvil no la tiene. En el iPhone: Ajustes > Accesibilidad > Contenido leído > Voces > Inglés." }));
+      return pagina;
+    }
+    if (C.i >= C.rondas.length) {
+      const perfecto = C.aciertos === C.rondas.length;
+      if (C.aciertos >= C.rondas.length - 1) setTimeout(lanzarConfeti, 60);
+      pagina.append(h("div", { class: "tarjeta fin-dialogo" },
+        perfecto ? h("span", { class: "resumen-fiesta", "aria-hidden": "true", text: "🎉" }) : null,
+        h("p", { class: "correccion-titulo" }, h("span", { class: "marca", svg: ICONOS.bien }), perfecto ? "¡Oído perfecto!" : "Ronda terminada"),
+        h("p", { class: "racha-num" }, h("strong", { text: C.aciertos + " de " + C.rondas.length }), " acertadas"),
+        h("p", { class: "nota", text: C.aciertos >= 8 ? "Tu oído distingue muy bien estos sonidos." : "Es normal al principio: el oído se entrena con práctica. Repite otra ronda mañana." }),
+        h("div", { class: "acciones" },
+          h("button", { class: "boton primario grande ancho", type: "button", onclick: () => { const s = C.sonido; pila.pop(); abrirCualHasOido(s); } }, "Otra ronda"),
+          h("button", { class: "boton texto ancho", type: "button", onclick: salir }, "Volver"))
+      ));
+      return pagina;
+    }
+    const r = C.rondas[C.i];
+    const respondido = C.elegida !== null;
+    pagina.append(
+      h("p", { class: "sobretitulo", text: titulo + " · " + (C.i + 1) + " de " + C.rondas.length }),
+      h("div", { class: "barra-avance", role: "progressbar", "aria-label": "Avance", "aria-valuemin": "0", "aria-valuemax": String(C.rondas.length), "aria-valuenow": String(C.i) },
+        h("span", { style: "width:" + (C.i / C.rondas.length * 100) + "%" })),
+      h("div", { class: "tarjeta escucha-cual" },
+        h("p", { class: "enunciado", text: "Escucha y elige la palabra que suena." }),
+        h("div", { class: "audio audio-grande" },
+          h("button", { class: "boton-audio", type: "button", "aria-label": "Escuchar otra vez", onclick: () => sonarCual(false) },
+            h("span", { class: "icono", svg: ICONOS.altavoz }), h("span", { text: "Escuchar" })),
+          h("button", { class: "boton-audio", type: "button", "aria-label": "Escuchar despacio", onclick: () => sonarCual(true) },
+            h("span", { class: "icono", svg: ICONOS.lento }), h("span", { text: "Despacio" })))
+      )
+    );
+    const opciones = h("div", { class: "opciones dos" + (respondido ? " respondido" : "") });
+    for (const o of r.opciones) {
+      const buena = o === r.oida;
+      const elegida = C.elegida === o;
+      opciones.append(h("button", {
+        class: "opcion opcion-cual" + (respondido && buena ? " correcta" : "") + (respondido && elegida && !buena ? " incorrecta" : ""),
+        type: "button", disabled: respondido, lang: "en",
+        onclick: () => elegirCual(o)
+      },
+        respondido && (buena || elegida) ? h("span", { class: "marca", svg: buena ? ICONOS.bien : ICONOS.mal, "aria-label": buena ? "La que sonaba" : "Tu respuesta" }) : null,
+        h("span", { class: "opcion-texto", text: o.en }),
+        h("span", { class: "opcion-pron", text: "se dice " + o.pron }),
+        h("span", { class: "opcion-significado", text: o.es })
+      ));
+    }
+    pagina.append(opciones);
+    if (respondido) {
+      const acierto = C.elegida === r.oida;
+      const [a, b] = r.opciones;
+      pagina.append(h("div", { class: "correccion " + (acierto ? "bien celebra" : "mal"), role: "status" },
+        h("p", { class: "correccion-titulo" }, h("span", { class: "marca", svg: acierto ? ICONOS.bien : ICONOS.mal }),
+          acierto ? "¡Bien oído!" : "Sonaba otra"),
+        h("p", {}, "Sonaba ", h("strong", { lang: "en", text: r.oida.en }), " (se dice " + r.oida.pron + "): " + r.oida.es + "."),
+        h("p", { class: "explicacion" }, h("strong", { text: "Truco: " }), claveSonido(r.pareja.sonido)),
+        h("div", { class: "comparar" },
+          h("button", { class: "boton pequeno", type: "button", onclick: () => hablar(a.en, true) },
+            h("span", { class: "icono", svg: ICONOS.altavoz }), h("span", { lang: "en", text: a.en })),
+          h("button", { class: "boton pequeno", type: "button", onclick: () => hablar(b.en, true) },
+            h("span", { class: "icono", svg: ICONOS.altavoz }), h("span", { lang: "en", text: b.en }))),
+        h("button", {
+          class: "boton primario grande ancho", type: "button",
+          onclick: () => { C.i++; C.elegida = null; repintarCual(); sonarCual(false); }
+        }, C.i + 1 < C.rondas.length ? "Siguiente" : "Ver resultado")
+      ));
+    }
+    return pagina;
+  }
+
+  function elegirCual(opcion) {
+    if (!C || C.elegida) return;
+    C.elegida = opcion;
+    if (opcion === C.rondas[C.i].oida) C.aciertos++;
+    contarRespuesta(hoy());
+    guardar();
+    repintarCual();
+    const zona = $("#pantalla .correccion");
+    if (zona) zona.scrollIntoView({ block: "nearest" });
+  }
+
+  /* ================== 13. ARRANQUE ================== */
 
   function arrancar() {
     // Comprobación del contenido: debe coincidir con los totales del encargo
@@ -2176,7 +2464,7 @@
 
     document.querySelectorAll("#barra [data-vista]").forEach((b) => {
       b.addEventListener("click", () => {
-        if (pila.length) { detenerEscucha(); pila.length = 0; S = null; D = null; SIT = null; E = null; mostrarPantalla(); }
+        if (pila.length) { detenerEscucha(); pila.length = 0; S = null; D = null; SIT = null; E = null; C = null; mostrarPantalla(); }
         irA(b.dataset.vista);
       });
     });
@@ -2198,6 +2486,7 @@
     CURSO, TARJETAS, DIAS, normalizarIngles, esCorrecta, respuestasValidas, opcionesFalsas, seConfunden,
     responder, pendientes, rachaVisible, exportar, leerCopia, hoy, sumarDias, partirEnBloques,
     explicarError, patronPista, SITUACIONES, DIBUJOS, espanolParaVoz,
+    SONIDOS, PAREJAS, calidadVoz, puntosVoz, esBroma, Voz, VELOCIDADES,
     progreso: () => P
   };
 
