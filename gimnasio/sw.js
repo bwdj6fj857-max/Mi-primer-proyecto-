@@ -5,7 +5,7 @@
    - Fotos: se guardan al instalar y se sirven desde la copia (no cambian).
    - Si cambias archivos, sube la versión para renovar la copia.
    ===================================================================== */
-const VERSION = "gym-v1";
+const VERSION = "gym-v2";
 
 const ARCHIVOS = [
   "./",
