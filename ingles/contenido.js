@@ -1,0 +1,620 @@
+// =====================================================================
+// CONTENIDO DEL CURSO
+// Copiado tal cual de la parte 3 del encargo.
+//
+// Formato de cada línea:   inglés | pronunciación | significado
+// En los diálogos:         A > inglés | pronunciación | significado
+// "Regla:" es la explicación del día y "Diálogo:" el título del diálogo.
+//
+// Para añadir contenido nuevo, basta con escribir más líneas
+// con este mismo formato. La app las lee al arrancar.
+// =====================================================================
+
+// Totales que debe dar el contenido (la app los comprueba al arrancar)
+window.CURSO_TOTALES = {
+  dias: 29,            // 28 días y 1 extra
+  lineas: 468,         // líneas de vocabulario y frases
+  tarjetas: 463,       // tarjetas distintas al unir las repetidas
+  dialogos: 4,
+  intervenciones: 31
+};
+
+window.CURSO_TEXTO = `
+## SEMANA 1 · Saludos y presentarte
+
+### DÍA 1 · Saludar y presentarte
+Regla: Para presentarte basta con "My name is..." o "I'm..." y tu nombre.
+Hello | jelóu | Hola
+Hi | jái | Hola (informal)
+Good morning | gud mórning | Buenos días
+Good afternoon | gud afternún | Buenas tardes
+Good evening | gud ívning | Buenas tardes-noches
+My name is... | mái néim is | Me llamo...
+Nice to meet you | náis tu mít yu | Encantado de conocerte
+How are you? | jáu ar yu | ¿Cómo estás?
+I'm fine, thank you | áim fáin zénk yu | Estoy bien, gracias
+Goodbye | gudbái | Adiós
+
+### DÍA 2 · El verbo to be (ser/estar)
+Regla: En inglés el sujeto no se puede omitir. Usa he/she para personas e it para cosas, animales, el clima y la hora.
+I am | ái am | yo soy / estoy
+You are | yu ar | tú eres / estás
+He is | ji is | él es / está
+She is | shi is | ella es / está
+It is | it is | eso es / está (cosas, animales, clima, hora)
+We are | uí ar | nosotros somos / estamos
+They are | déi ar | ellos son / están
+I'm | áim | yo soy / estoy (forma corta)
+You're | yur | tú eres / estás (forma corta)
+He's | jis | él es / está (forma corta)
+She's | shis | ella es / está (forma corta)
+It's | its | eso es / está (forma corta)
+We're | uír | nosotros somos / estamos (forma corta)
+They're | déir | ellos son / están (forma corta)
+It is cold | it is cóuld | Hace frío
+It is a phone | it is a fóun | Es un teléfono
+It's 9 o'clock | its náin oclók | Son las 9
+I am from Spain | ái am from spéin | Soy de España
+I am happy | ái am jápi | Estoy feliz
+
+### DÍA 3 · De dónde eres y qué haces
+Regla: "What do you do?" pregunta por tu trabajo, no por lo que estás haciendo ahora.
+Where are you from? | uér ar yu from | ¿De dónde eres?
+I'm from Spain | áim from spéin | Soy de España
+I live in Mallorca | ái liv in mayórka | Vivo en Mallorca
+What do you do? | uót du yu du | ¿A qué te dedicas?
+I'm looking for a job | áim lúking for a yob | Estoy buscando trabajo
+I work at a hotel | ái uérk at a joutél | Trabajo en un hotel
+How old are you? | jáu óuld ar yu | ¿Cuántos años tienes?
+
+### DÍA 4 · Números del 1 al 20 y tu edad
+Regla: La edad se dice con "to be", no con "tener": I am twenty-five.
+one | uán | 1
+two | tu | 2
+three | zrí | 3
+four | for | 4
+five | fáiv | 5
+six | sics | 6
+seven | séven | 7
+eight | éit | 8
+nine | náin | 9
+ten | ten | 10
+eleven | iléven | 11
+twelve | tuélv | 12
+thirteen | zertín | 13
+fourteen | fortín | 14
+fifteen | fiftín | 15
+sixteen | sikstín | 16
+seventeen | seventín | 17
+eighteen | eitín | 18
+nineteen | naintín | 19
+twenty | tuénti | 20
+I am twenty-five | ái am tuénti fáiv | Tengo 25 años
+
+### DÍA 5 · To be: negativo y preguntas
+Regla: Para negar, añade "not" después del verbo. Para preguntar, pon el verbo delante: Are you tired?
+I am not | ái am not | yo no soy / estoy
+I'm not | áim not | yo no soy / estoy (forma corta)
+You are not | yu ar not | tú no eres / estás
+You aren't | yu ánt | tú no eres / estás (forma corta)
+He is not | ji is not | él no es / está
+He isn't | ji ísnt | él no es / está (forma corta)
+She is not | shi is not | ella no es / está
+She isn't | shi ísnt | ella no es / está (forma corta)
+It is not | it is not | eso no es / está
+It isn't | it ísnt | eso no es / está (forma corta)
+We are not | uí ar not | nosotros no somos / estamos
+We aren't | uí ánt | nosotros no somos / estamos (forma corta)
+They are not | déi ar not | ellos no son / están
+They aren't | déi ánt | ellos no son / están (forma corta)
+Am I late? | am ái léit | ¿Llego tarde?
+Are you tired? | ar yu táiard | ¿Estás cansado?
+Is she your friend? | is shi yor frend | ¿Es tu amiga?
+Is it cold? | is it cóuld | ¿Hace frío?
+Yes, I am | yes ái am | Sí (lo soy / lo estoy)
+No, I'm not | nóu áim not | No (no lo soy / no lo estoy)
+Yes, it is | yes it is | Sí (lo es / lo está)
+No, it isn't | nóu it ísnt | No (no lo es / no lo está)
+Are you from France? | ar yu from frans | ¿Eres de Francia?
+Is it Monday? | is it mándei | ¿Es lunes?
+Are you hungry? | ar yu jángri | ¿Tienes hambre?
+
+### DÍA 6 · Países y nacionalidades
+Regla: Los países y las nacionalidades se escriben siempre con mayúscula.
+Spain | spéin | España
+Spanish | spánish | español / española
+England | íngland | Inglaterra
+English | ínglish | inglés / inglesa
+France | frans | Francia
+French | french | francés / francesa
+Italy | ítali | Italia
+Italian | itálian | italiano / italiana
+Germany | yérmani | Alemania
+German | yérman | alemán / alemana
+Mexico | mécsico | México
+Mexican | mécsican | mexicano / mexicana
+Colombia | colámbia | Colombia
+Colombian | colámbian | colombiano / colombiana
+Argentina | aryentína | Argentina
+Argentinian | aryentínian | argentino / argentina
+the United States | di yunáitid stéits | Estados Unidos
+American | américan | estadounidense
+I am Spanish | ái am spánish | Soy español
+She is from Italy | shi is from ítali | Ella es de Italia
+She is Italian | shi is itálian | Ella es italiana
+They are from Mexico | déi ar from mécsico | Ellos son de México
+They are Mexican | déi ar mécsican | Ellos son mexicanos
+
+### DÍA 7 · Repaso de la semana 1
+Regla: Haz los dos papeles en voz alta.
+Diálogo: Conocer a alguien
+A > Hello! My name is Anna. What is your name? | jelóu! mái néim is ána. uót is yor néim | ¡Hola! Me llamo Anna. ¿Cómo te llamas?
+B > Hi, Anna. I'm Raúl. Nice to meet you. | jái, ána. áim raúl. náis tu mít yu | Hola, Anna. Soy Raúl. Encantado de conocerte.
+A > Where are you from? | uér ar yu from | ¿De dónde eres?
+B > I'm from Spain. I live in Mallorca. And you? | áim from spéin. ái liv in mayórka. and yu | Soy de España. Vivo en Mallorca. ¿Y tú?
+A > I'm from England. I'm twenty-eight. | áim from íngland. áim tuénti éit | Soy de Inglaterra. Tengo 28 años.
+B > Is it cold in England? | is it cóuld in íngland | ¿Hace frío en Inglaterra?
+A > Yes, it is! | yes it is | ¡Sí!
+
+## SEMANA 2 · El día a día
+
+### DÍA 8 · Presente simple: I / you / we / they
+Regla: Con I, you, we y they el verbo va tal cual, sin cambios.
+work | uérk | trabajar
+live | liv | vivir
+eat | it | comer
+drink | drink | beber
+sleep | slip | dormir
+study | stádi | estudiar
+speak | spik | hablar
+like | láik | gustar
+want | uónt | querer
+have | jav | tener
+need | nid | necesitar
+know | nóu | saber / conocer
+I work every day | ái uérk évri déi | Trabajo todos los días
+You speak English | yu spik ínglish | Hablas inglés
+We eat at home | uí it at jóum | Comemos en casa
+They live in Spain | déi liv in spéin | Ellos viven en España
+I want a coffee | ái uónt a cófi | Quiero un café
+I need water | ái nid uóter | Necesito agua
+I study English every day | ái stádi ínglish évri déi | Estudio inglés todos los días
+
+### DÍA 9 · Presente simple: he / she / it
+Regla: Con he, she e it el verbo lleva -s. Cambian un poco: have → has, go → goes, do → does, study → studies, watch → watches.
+he works | ji uérks | él trabaja
+she lives | shi livs | ella vive
+it eats | it its | eso come (por ejemplo, un animal)
+has | jas | tiene
+goes | góus | va
+does | das | hace
+studies | stádis | estudia
+watches | uótchis | mira
+She has a car | shi jas a car | Ella tiene un coche
+He goes to work | ji góus tu uérk | Él va al trabajo
+It rains a lot | it réins a lot | Llueve mucho
+It works | it uérks | Funciona
+It costs ten euros | it costs ten yúros | Cuesta diez euros
+It looks good | it luks gud | Se ve bien / parece bueno
+It takes one hour | it téiks uán áuer | Tarda una hora
+It opens at nine | it óupens at náin | Abre a las nueve
+It closes at ten | it clóuses at ten | Cierra a las diez
+It has a big garden | it jas a big gárden | Tiene un jardín grande
+
+### DÍA 10 · La hora
+Regla: La hora siempre lleva "it": It's 5 o'clock. Nunca "Is 5 o'clock". "Past" es y, "to" es menos.
+What time is it? | uót táim is it | ¿Qué hora es?
+What's the time? | uóts da táim | ¿Qué hora es? (otra forma)
+It's seven o'clock | its séven oclók | Son las siete en punto
+It's five past ten | its fáiv past ten | Son las diez y cinco
+It's quarter past eight | its cuórter past éit | Son las ocho y cuarto
+It's half past seven | its jaf past séven | Son las siete y media
+It's twenty to six | its tuénti tu siks | Son las seis menos veinte
+It's quarter to nine | its cuórter tu náin | Son las nueve menos cuarto
+noon | nun | mediodía
+midnight | mídnait | medianoche
+a.m. | éi em | de la mañana
+p.m. | pi em | de la tarde / noche
+early | érli | temprano
+late | léit | tarde
+at 7:30 | at séven zérti | a las 7:30
+
+### DÍA 11 · Días de la semana y partes del día
+Regla: Con los días se usa "on": on Monday. Con las partes del día, "in the": in the morning. Pero se dice "at night".
+Monday | mándei | lunes
+Tuesday | tiúsdei | martes
+Wednesday | uénsdei | miércoles (la primera "d" no suena)
+Thursday | zérsdei | jueves
+Friday | fráidei | viernes
+Saturday | sáturdei | sábado
+Sunday | sándei | domingo
+weekend | uíkend | fin de semana
+today | tudéi | hoy
+tomorrow | tumórrou | mañana (el día siguiente)
+yesterday | yésterdei | ayer
+in the morning | in da mórning | por la mañana
+in the afternoon | in di afternún | por la tarde
+in the evening | in di ívning | por la tarde-noche
+at night | at náit | por la noche
+What day is it today? | uót déi is it tudéi | ¿Qué día es hoy?
+It's Friday | its fráidei | Es viernes
+Is it the weekend? | is it da uíkend | ¿Es fin de semana?
+I work on Monday | ái uérk on mándei | Trabajo el lunes
+She rests on Sunday | shi rests on sándei | Ella descansa el domingo
+On Saturday I sleep late | on sáturdei ái slip léit | El sábado duermo hasta tarde
+
+### DÍA 12 · Rutina diaria y frecuencia
+Regla: always, usually, often, sometimes y never van antes del verbo (I always have coffee), pero después de "to be" (I am never late).
+I wake up | ái uéik ap | me despierto
+I get up | ái guet ap | me levanto
+I take a shower | ái téik a sháuer | me ducho
+I have breakfast | ái jav brékfast | desayuno
+I go to work | ái góu tu uérk | voy al trabajo
+I have lunch | ái jav lanch | como (al mediodía)
+I come home | ái cam jóum | vuelvo a casa
+I have dinner | ái jav dínner | ceno
+I watch TV | ái uótch ti-ví | veo la tele
+I go to bed | ái góu tu bed | me acuesto
+always | ólueis | siempre
+usually | yúyuali | normalmente
+often | ófen | a menudo
+sometimes | sámtaims | a veces
+never | néver | nunca
+I always have coffee | ái ólueis jav cófi | Siempre tomo café
+I am never late | ái am néver léit | Nunca llego tarde
+It is always cold | it is ólueis cóuld | Siempre hace frío
+I usually get up at seven | ái yúyuali guet ap at séven | Normalmente me levanto a las siete
+She sometimes watches TV | shi sámtaims uótchis ti-ví | A veces ella ve la tele
+It never rains in summer | it néver réins in sámer | Nunca llueve en verano
+
+### DÍA 13 · Presente simple: negativo y preguntas
+Regla: Niega con don't (I, you, we, they) o doesn't (he, she, it). Pregunta con do o does delante. Después de doesn't y does, el verbo pierde la -s.
+I don't work | ái dóunt uérk | No trabajo
+You don't speak French | yu dóunt spik french | No hablas francés
+He doesn't work | ji dásent uérk | Él no trabaja
+She doesn't live here | shi dásent liv jíar | Ella no vive aquí
+It doesn't work | it dásent uérk | No funciona
+It doesn't rain here | it dásent réin jíar | Aquí no llueve
+Do you work here? | du yu uérk jíar | ¿Trabajas aquí?
+Do they live in Spain? | du déi liv in spéin | ¿Viven en España?
+Does she speak English? | das shi spik ínglish | ¿Habla ella inglés?
+Does it rain a lot? | das it réin a lot | ¿Llueve mucho?
+Does it work? | das it uérk | ¿Funciona?
+Yes, I do | yes ái du | Sí (respuesta a "Do you...?")
+No, I don't | nóu ái dóunt | No (respuesta a "Do you...?")
+Yes, she does | yes shi das | Sí (respuesta a "Does she...?")
+No, she doesn't | nóu shi dásent | No (respuesta a "Does she...?")
+Yes, it does | yes it das | Sí (respuesta a "Does it...?")
+No, it doesn't | nóu it dásent | No (respuesta a "Does it...?")
+What | uót | qué
+Where | uér | dónde
+When | uén | cuándo
+Who | ju | quién
+Why | uái | por qué
+How | jáu | cómo
+What time does it open? | uót táim das it óupen | ¿A qué hora abre?
+Where do you live? | uér du yu liv | ¿Dónde vives?
+
+### DÍA 14 · Repaso de la semana 2
+Regla: Haz los dos papeles en voz alta.
+Diálogo: La hora y el trabajo
+A > What time is it? | uót táim is it | ¿Qué hora es?
+B > It's half past seven. | its jaf past séven | Son las siete y media.
+A > Do you work today? | du yu uérk tudéi | ¿Trabajas hoy?
+B > Yes, I do. I work from nine to five. | yes ái du. ái uérk from náin tu fáiv | Sí. Trabajo de nueve a cinco.
+A > What day is it today? | uót déi is it tudéi | ¿Qué día es hoy?
+B > It's Tuesday. | its tiúsdei | Es martes.
+A > Does your phone work? | das yor fóun uérk | ¿Funciona tu móvil?
+B > No, it doesn't. It never works in the morning. | nóu it dásent. it néver uérks in da mórning | No. Nunca funciona por la mañana.
+
+### EXTRA · El poder de IT
+Regla: "It" es el sujeto de todo lo que no es una persona: cosas, animales, clima, hora, distancia y precio. En español no se dice nada; en inglés hay que ponerlo siempre.
+It's cold | its cóuld | Hace frío
+It's hot | its jot | Hace calor
+It's raining | its réining | Está lloviendo
+It's sunny | its sáni | Hace sol
+It's late | its léit | Es tarde
+It's early | its érli | Es temprano
+It's far | its far | Está lejos
+It's near | its níar | Está cerca
+It's expensive | its expénsiv | Es caro
+It's cheap | its chip | Es barato
+It's OK | its oukéi | Está bien
+It's a good idea | its a gud aidía | Es una buena idea
+It's my phone | its mái fóun | Es mi móvil
+It's important | its impórtant | Es importante
+It's possible | its pósibol | Es posible
+Is it far? | is it far | ¿Está lejos?
+How much is it? | jáu mach is it | ¿Cuánto cuesta?
+What is it? | uót is it | ¿Qué es?
+
+## SEMANA 3 · Gente y cosas
+
+### DÍA 15 · La familia
+Regla: En mother, father y brother la "th" se dice con la lengua entre los dientes, como una "d" suave. "Parents" son los padres, no los parientes.
+family | fámili | familia
+mother | máder | madre
+father | fáder | padre
+parents | pérents | padres (padre y madre)
+brother | bráder | hermano
+sister | síster | hermana
+son | san | hijo
+daughter | dóter | hija
+grandmother | gránmader | abuela
+grandfather | gránfader | abuelo
+uncle | ánkol | tío
+aunt | ant | tía
+cousin | cásin | primo / prima
+girlfriend | guérlfrend | novia
+boyfriend | bóifrend | novio
+friend | frend | amigo / amiga
+I have one brother | ái jav uán bráder | Tengo un hermano
+I live with my mother | ái liv uíz mái máder | Vivo con mi madre
+My friend is German | mái frend is yérman | Mi amigo es alemán / mi amiga es alemana
+Do you have any brothers or sisters? | du yu jav éni bráders or sísters | ¿Tienes hermanos?
+
+### DÍA 16 · Posesivos
+Regla: "its" sin apóstrofo es "su", de una cosa. "it's" con apóstrofo es "it is". Suenan igual. Para decir "de alguien" se añade 's: Anna's phone.
+my | mái | mi
+your | yor | tu / su (de usted)
+his | jis | su (de él)
+her | jer | su (de ella)
+its | its | su (de una cosa o un animal)
+our | áuer | nuestro / nuestra
+their | déar | su (de ellos)
+The shop is closed | da shop is clóusd | La tienda está cerrada
+Its door is red | its dor is red | Su puerta es roja
+Anna's phone | ánas fóun | el móvil de Anna
+My mother's house | mái máders jáus | la casa de mi madre
+Whose phone is it? | jus fóun is it | ¿De quién es el móvil?
+It's my brother's | its mái bráders | Es de mi hermano
+It's my bag | its mái bag | Es mi bolsa
+
+### DÍA 17 · Describir personas y lugares
+Regla: El adjetivo va antes del sustantivo y no cambia en plural: two big shops. "The" suena /da/ antes de consonante y /di/ antes de vocal.
+tall | tol | alto
+short | short | bajo / corto
+young | yang | joven
+old | óuld | viejo / mayor
+friendly | fréndli | simpático, amable
+nice | náis | majo, agradable
+funny | fáni | gracioso
+quiet | cuáiet | tranquilo, callado
+busy | bísi | ocupado / lleno de gente
+big | big | grande
+small | smol | pequeño
+new | niú | nuevo
+clean | clin | limpio
+dirty | dérti | sucio
+beautiful | biútiful | bonito, precioso
+tired | táiard | cansado
+hungry | jángri | con hambre
+a quiet street | a cuáiet strit | una calle tranquila
+two big shops | tu big shops | dos tiendas grandes
+the bar | da bar | el bar
+the airport | di érport | el aeropuerto
+She is very friendly | shi is véri fréndli | Ella es muy simpática
+It's a quiet street | its a cuáiet strit | Es una calle tranquila
+The bar is busy | da bar is bísi | El bar está lleno
+I'm tired and hungry | áim táiard and jángri | Estoy cansado y con hambre
+
+### DÍA 18 · There is / there are (hay)
+Regla: "There is" para una cosa y "there are" para varias. "There is a bar" es que existe un bar; "It is a bar" es que eso es un bar. "Some" va en frases afirmativas y "any" en preguntas y negativas.
+There is | déar is | hay (una cosa)
+There's | déars | hay (una cosa, forma corta)
+There are | déar ar | hay (varias cosas)
+Is there...? | is déar | ¿hay...? (una cosa)
+Are there...? | ar déar | ¿hay...? (varias cosas)
+There isn't | déar ísnt | no hay (una cosa)
+There aren't any | déar ánt éni | no hay ninguno
+a bar | a bar | un bar
+an apple | an ápol | una manzana
+an hour | an áuer | una hora (la "h" no suena)
+some | sam | algunos, algo de
+any | éni | algún, nada de
+There is a bar | déar is a bar | Hay un bar
+It is a bar | it is a bar | Eso es un bar
+There is a bank near here | déar is a bank níar jíar | Hay un banco cerca de aquí
+Is there a toilet? | is déar a tóilet | ¿Hay baño?
+There are some free tables | déar ar sam fri téibols | Hay algunas mesas libres
+There aren't any rooms | déar ánt éni rums | No hay habitaciones
+There is a bed | déar is a bed | Hay una cama
+There are two windows | déar ar tu uíndous | Hay dos ventanas
+
+### DÍA 19 · Plurales y this / that / these / those
+Regla: Plural normal con -s. Si acaba en s, sh, ch o x, con -es. Si acaba en consonante + y, con -ies. This y these son para lo cercano; that y those, para lo lejano.
+table | téibol | mesa
+tables | téibols | mesas
+glass | glas | vaso
+glasses | glásis | vasos
+box | box | caja
+boxes | bóxis | cajas
+city | síti | ciudad
+cities | sítis | ciudades
+man | man | hombre
+men | men | hombres
+woman | úman | mujer
+women | uímin | mujeres
+child | cháild | niño
+children | chíldren | niños
+person | pérson | persona
+people | pípol | personas, gente
+foot | fut | pie
+feet | fit | pies
+tooth | tuz | diente
+teeth | tiz | dientes
+this | dis | este, esta, esto (cerca)
+that | dat | ese, aquel, eso (lejos)
+these | díis | estos, estas (cerca)
+those | dóus | esos, aquellos (lejos)
+How much is this? | jáu mach is dis | ¿Cuánto cuesta esto?
+Can I see that one? | can ái si dat uán | ¿Puedo ver ese?
+These are new | díis ar niú | Estos son nuevos
+Those people are tourists | dóus pípol ar túrists | Esa gente son turistas
+
+### DÍA 20 · Can / can't
+Regla: Después de can, el verbo va sin "to" y sin -s: She can drive. Can sirve para "poder" y para "saber hacer".
+I can | ái can | puedo / sé
+I can't | ái cant | no puedo / no sé
+Can you...? | can yu | ¿puedes...? / ¿sabes...?
+She can drive | shi can dráiv | Ella sabe conducir
+cook | cuk | cocinar
+drive | dráiv | conducir
+help | jelp | ayudar
+carry | cárri | llevar, cargar
+start | start | empezar
+swim | suím | nadar
+I can speak Spanish and a little English | ái can spik spánish and a lítol ínglish | Hablo español y un poco de inglés
+I can work weekends | ái can uérk uíkends | Puedo trabajar los fines de semana
+I can start tomorrow | ái can start tumórrou | Puedo empezar mañana
+I can't drive | ái cant dráiv | No sé conducir
+Can I help you? | can ái jelp yu | ¿Le puedo ayudar?
+Can I pay by card? | can ái péi bái card | ¿Puedo pagar con tarjeta?
+
+### DÍA 21 · Repaso de la semana 3
+Regla: Haz los dos papeles en voz alta.
+Diálogo: Una entrevista sencilla
+A > Hello, can I help you? | jelóu, can ái jelp yu | Hola, ¿te puedo ayudar?
+B > Hi, I'm looking for a job. Is there a job here? | jái, áim lúking for a yob. is déar a yob jíar | Hola, busco trabajo. ¿Hay trabajo aquí?
+A > Yes, there is. Can you speak English? | yes déar is. can yu spik ínglish | Sí. ¿Hablas inglés?
+B > Yes, a little. I can speak Spanish too. | yes, a lítol. ái can spik spánish tu | Sí, un poco. También hablo español.
+A > Can you work weekends? | can yu uérk uíkends | ¿Puedes trabajar los fines de semana?
+B > Yes, I can. I can start tomorrow. | yes ái can. ái can start tumórrou | Sí. Puedo empezar mañana.
+A > Great. What's your phone number? | gréit. uóts yor fóun námber | Genial. ¿Cuál es tu número de teléfono?
+
+## SEMANA 4 · En la calle y en el trabajo
+
+### DÍA 22 · Números grandes y precios
+Regla: En los "-teen" la fuerza va al final (thirteen, 13) y en los "-ty" al principio (thirty, 30). Hundred no lleva -s: six hundred.
+thirty | zérti | 30
+forty | fórti | 40 (se escribe sin "u")
+fifty | fífti | 50
+sixty | síksti | 60
+seventy | séventi | 70
+eighty | éiti | 80
+ninety | náinti | 90
+one hundred | uán jándred | 100
+one thousand | uán záusand | 1.000
+twenty-five | tuénti fáiv | 25
+one hundred and fifty | uán jándred and fífti | 150
+six hundred | siks jándred | 600
+four euros fifty | for yúros fífti | 4,50 €
+twelve ninety-nine | tuélv náinti náin | 12,99 €
+That's eight euros, please | dats éit yúros, plis | Son ocho euros, por favor
+How much is it? | jáu mach is it | ¿Cuánto cuesta?
+How much are they? | jáu mach ar déi | ¿Cuánto cuestan? (varias cosas)
+
+### DÍA 23 · En el bar: atender y servir
+Regla: "Can I have...?" es la forma natural de pedir. "Dessert" es postre; "desert" es desierto.
+Hi, what can I get you? | jái, uót can ái guet yu | Hola, ¿qué te pongo?
+Table for two? | téibol for tu | ¿Mesa para dos?
+Are you ready to order? | ar yu rédi tu órder | ¿Están listos para pedir?
+Anything else? | énizing els | ¿Algo más?
+Still or sparkling? | stil or spárkling | ¿Agua sin gas o con gas?
+Here you are | jíar yu ar | Aquí tiene
+Enjoy your meal | enyói yor mil | Que aproveche
+I'll be right back | áil bi ráit bak | Ahora vuelvo
+Can I have a beer, please? | can ái jav a bíar, plis | ¿Me pone una cerveza, por favor?
+The bill, please | da bil, plis | La cuenta, por favor
+The check, please | da chek, plis | La cuenta, por favor (Estados Unidos)
+menu | méniu | carta
+glass | glas | vaso, copa
+bottle | bótol | botella
+waiter | uéiter | camarero
+waitress | uéitres | camarera
+tip | tip | propina
+starter | stárter | entrante
+main course | méin cors | plato principal
+dessert | disért | postre
+desert | désert | desierto
+
+### DÍA 24 · En la tienda: atender al cliente
+Regla: "Would you like...?" es la forma educada de ofrecer algo a un cliente.
+Can I help you? | can ái jelp yu | ¿Le puedo ayudar?
+Are you looking for anything? | ar yu lúking for énizing | ¿Busca algo?
+What size are you? | uót sáis ar yu | ¿Qué talla usa?
+Let me check | let mi chek | Déjeme mirar
+We have it in black | uí jav it in blak | Lo tenemos en negro
+The fitting rooms are over there | da fíting rums ar óuver déar | Los probadores están allí
+It's on sale | its on séil | Está rebajado
+Would you like a bag? | wud yu láik a bag | ¿Quiere bolsa?
+Would you like it gift-wrapped? | wud yu láik it guift rapt | ¿Se lo envuelvo para regalo?
+I'm just looking, thanks | áim yast lúking, zenks | Solo estoy mirando, gracias
+size | sáis | talla
+small | smol | pequeña (S)
+medium | mídium | mediana (M)
+large | larch | grande (L)
+price | práis | precio
+customer | cástomer | cliente
+shop assistant | shop asístant | dependiente
+shelf | shelf | estantería
+gift | guift | regalo
+
+### DÍA 25 · Comida y bebida (vinos y jamones)
+Regla: "How many" pregunta por lo que se cuenta (grams) y "how much" por lo que no se cuenta y por el precio.
+ham | jam | jamón
+cured ham | kiúrd jam | jamón curado
+cheese | chis | queso
+wine | uáin | vino
+red wine | red uáin | vino tinto
+white wine | uáit uáin | vino blanco
+sparkling wine | spárkling uáin | vino espumoso, cava
+olive oil | óliv óil | aceite de oliva
+bread | bred | pan
+slice | sláis | loncha, rebanada
+half a kilo | jaf a kílou | medio kilo
+100 grams | uán jándred grams | 100 gramos
+gift basket | guift básket | cesta de regalo
+Merry Christmas | mérri crísmas | Feliz Navidad
+Happy New Year | jápi niú yíar | Feliz Año Nuevo
+Would you like to try it? | wud yu láik tu trái it | ¿Quiere probarlo?
+It's from Mallorca | its from mayórka | Es de Mallorca
+How many grams? | jáu méni grams | ¿Cuántos gramos?
+Shall I slice it? | shal ái sláis it | ¿Se lo corto en lonchas?
+This wine goes well with cheese | dis uáin góus uel uíz chis | Este vino va bien con queso
+
+### DÍA 26 · Dar direcciones
+Regla: Las direcciones se dan con el verbo solo, sin sujeto: Turn left. Go straight on.
+turn left | tern left | gire a la izquierda
+turn right | tern ráit | gire a la derecha
+go straight on | góu stréit on | siga todo recto
+next to | nekst tu | al lado de
+opposite | óposit | enfrente de
+on the corner | on da córner | en la esquina
+near | níar | cerca
+far | far | lejos
+upstairs | apstérs | arriba
+downstairs | dáunstérs | abajo
+Excuse me, where is the bus stop? | ekskiús mi, uér is da bas stop | Perdone, ¿dónde está la parada del bus?
+It's next to the bank | its nekst tu da bank | Está al lado del banco
+The toilets are downstairs | da tóilets ar dáunstérs | Los baños están abajo
+It's about five minutes on foot | its abáut fáiv mínits on fut | Está a unos cinco minutos andando
+
+### DÍA 27 · Cobrar y pagar
+Regla: En "receipt" la "p" no suena. "Change" es la vuelta.
+cash | cash | efectivo
+card | card | tarjeta
+receipt | risít | ticket, recibo
+change | chéinch | cambio, la vuelta
+discount | dískaunt | descuento
+card machine | card mashín | datáfono
+Cash or card? | cash or card | ¿Efectivo o tarjeta?
+You can pay here | yu can péi jíar | Puede pagar aquí
+Your change is two euros | yor chéinch is tu yúros | Su cambio son dos euros
+Do you need the receipt? | du yu nid da risít | ¿Necesita el ticket?
+Sorry, the card machine isn't working | sórri, da card mashín ísnt uérking | Lo siento, el datáfono no funciona
+It doesn't work | it dásent uérk | No funciona
+
+### DÍA 28 · Repaso de la semana 4
+Regla: Haz los dos papeles en voz alta.
+Diálogo: En una tienda de vinos y jamones
+A > Good morning! Can I help you? | gud mórning! can ái jelp yu | ¡Buenos días! ¿Le puedo ayudar?
+B > Yes, I'm looking for a gift. | yes, áim lúking for a guift | Sí, busco un regalo.
+A > This cured ham is from Mallorca. Would you like to try it? | dis kiúrd jam is from mayórka. wud yu láik tu trái it | Este jamón es de Mallorca. ¿Quiere probarlo?
+B > Mmm, it's very good. How much is it? | mmm, its véri gud. jáu mach is it | Mmm, está muy bueno. ¿Cuánto cuesta?
+A > It's twenty-four euros fifty for half a kilo. | its tuénti for yúros fífti for jaf a kílou | Son 24,50 euros el medio kilo.
+B > OK, and a bottle of red wine, please. | oukéi, and a bótol ov red uáin, plis | Vale, y una botella de vino tinto, por favor.
+A > Would you like it gift-wrapped? | wud yu láik it guift rapt | ¿Se lo envuelvo para regalo?
+B > Yes, please. Can I pay by card? | yes plis. can ái péi bái card | Sí, por favor. ¿Puedo pagar con tarjeta?
+A > Of course. Merry Christmas! | ov cors. mérri crísmas | Claro. ¡Feliz Navidad!
+`;
