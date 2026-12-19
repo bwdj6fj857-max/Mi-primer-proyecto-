@@ -981,3 +981,136 @@ window.CURSO_SITUACIONES = [
     ]
   }
 ];
+
+// =====================================================================
+// SONIDOS DIFÍCILES para hispanohablantes
+// Cada sonido: cómo poner la boca, una frase corta para recordarlo
+// y 5 ejemplos con el formato "inglés | pronunciación | significado".
+// En la pronunciación, «ii» quiere decir una i larga.
+// =====================================================================
+window.CURSO_SONIDOS = [
+  {
+    id: "th-think", titulo: "La th suave", ejemplo: "think | zink | pensar",
+    boca: "Saca un poco la punta de la lengua entre los dientes y sopla aire. Suena como la z de «zapato» en España. No es t ni s.",
+    clave: "Lengua entre los dientes y aire, como la z de «zapato».",
+    ejemplos: [
+      "think | zink | pensar",
+      "thank you | zénk iu | gracias",
+      "three | zrii | tres",
+      "Thursday | zérsdei | jueves",
+      "mouth | máuz | boca"
+    ]
+  },
+  {
+    id: "th-this", titulo: "La th que vibra", ejemplo: "this | dis | este, esta, esto",
+    boca: "La lengua igual que en la th suave, entre los dientes, pero ahora con voz: pon la mano en la garganta y notarás que vibra. Se parece a la d suave de «nada». En la pronunciación la escribimos d.",
+    clave: "Lengua entre los dientes y con voz, como la d suave de «nada».",
+    ejemplos: [
+      "this | dis | este, esta, esto",
+      "the | da | el, la, los, las",
+      "mother | máder | madre",
+      "they | déi | ellos, ellas",
+      "with | uid | con"
+    ]
+  },
+  {
+    id: "h", titulo: "La h de hello", ejemplo: "hello | jelóu | hola",
+    boca: "Es solo aire, como cuando echas el aliento en un cristal para empañarlo. Más suave que la j española: no rasques la garganta. Y nunca es muda: «hotel» suena «joutél».",
+    clave: "Solo aire suave, como al empañar un cristal. Nunca es muda.",
+    ejemplos: [
+      "hello | jelóu | hola",
+      "house | jáus | casa",
+      "happy | jápi | feliz",
+      "hotel | joutél | hotel",
+      "how | jáu | cómo"
+    ]
+  },
+  {
+    id: "v-b", titulo: "La v y la b", ejemplo: "very | véri | muy",
+    boca: "En inglés son dos sonidos distintos. Para la b, junta los dos labios, como en español. Para la v, apoya los dientes de arriba en el labio de abajo y deja que vibre: es como una f con voz.",
+    clave: "b: los dos labios juntos. v: dientes de arriba sobre el labio de abajo, vibrando.",
+    ejemplos: [
+      "very | véri | muy",
+      "seven | séven | siete",
+      "five | fáiv | cinco",
+      "bus | bas | autobús",
+      "bill | bil | cuenta (para pagar)"
+    ]
+  },
+  {
+    id: "i-larga", titulo: "La i corta y la i larga", ejemplo: "sheep | shiip | oveja",
+    boca: "La i corta (ship, live) se dice con la boca relajada, rápida, casi entre i y e. La i larga (sheep, leave) se dice sonriendo y alargándola. En la pronunciación, «ii» es la i larga.",
+    clave: "i corta: boca relajada y rápida. i larga («ii»): sonríe y alárgala.",
+    ejemplos: [
+      "ship | ship | barco",
+      "sheep | shiip | oveja",
+      "live | liv | vivir",
+      "leave | liiv | irse, salir",
+      "cheap | chiip | barato"
+    ]
+  },
+  {
+    id: "s-final", titulo: "La -s final", ejemplo: "works | uérks | trabaja",
+    boca: "Termina siempre la palabra: no te comas la -s. Después de p, t, k o f suena s (works). Después de vocal y casi todo lo demás suena como un zumbido de abeja, z (lives). Después de s, sh, ch o x se añade una sílaba: «iz» (watches).",
+    clave: "No te comas la -s: s (works), z de zumbido (lives) o «iz» (watches).",
+    ejemplos: [
+      "works | uérks | trabaja",
+      "lives | livz | vive",
+      "plays | pléiz | juega",
+      "watches | uótchiz | mira",
+      "buses | básiz | autobuses"
+    ]
+  },
+  {
+    id: "ed-final", titulo: "La -ed final", ejemplo: "worked | uérkt | trabajé, trabajó",
+    boca: "La -ed casi nunca es una sílaba nueva: «worked» suena «uérkt», no «uérked». Suena t después de p, k, s, sh o ch (worked), d después de vocal y casi todo lo demás (played). Solo se añade «id» después de t o d (wanted, needed).",
+    clave: "Casi nunca es sílaba nueva: t (worked) o d (played). Solo «id» tras t o d (wanted).",
+    ejemplos: [
+      "worked | uérkt | trabajé, trabajó",
+      "liked | láikt | me gustó, le gustó",
+      "played | pléid | jugué, jugó",
+      "wanted | uóntid | quise, quiso",
+      "needed | níidid | necesité, necesitó"
+    ]
+  },
+  {
+    id: "s-inicial", titulo: "La s del principio", ejemplo: "Spain | spéin | España",
+    boca: "Empieza directamente con la s, sin «e» delante: no «Espéin», sino «sss… péin». Truco: alarga la s como una serpiente y luego di el resto de la palabra.",
+    clave: "Sin «e» delante: alarga la s como una serpiente y sigue.",
+    ejemplos: [
+      "Spain | spéin | España",
+      "Spanish | spánish | español, española",
+      "speak | spiik | hablar",
+      "street | striit | calle",
+      "small | smol | pequeño, pequeña"
+    ]
+  }
+];
+
+// Parejas para el ejercicio «¿Cuál has oído?» (suena una de las dos)
+window.CURSO_PAREJAS = [
+  { sonido: "i-larga", a: "ship | ship | barco", b: "sheep | shiip | oveja" },
+  { sonido: "i-larga", a: "live | liv | vivir", b: "leave | liiv | irse, salir" },
+  { sonido: "i-larga", a: "sit | sit | sentarse", b: "seat | siit | asiento" },
+  { sonido: "i-larga", a: "fill | fil | llenar", b: "feel | fiil | sentir" },
+  { sonido: "i-larga", a: "chip | chip | patata frita", b: "cheap | chiip | barato" },
+  { sonido: "th-think", a: "think | zink | pensar", b: "sink | sink | fregadero" },
+  { sonido: "th-think", a: "three | zrii | tres", b: "tree | trii | árbol" },
+  { sonido: "th-think", a: "thank | zénk | dar las gracias", b: "tank | ténk | depósito, tanque" },
+  { sonido: "th-think", a: "mouth | máuz | boca", b: "mouse | máus | ratón" },
+  { sonido: "th-this", a: "they | déi | ellos, ellas", b: "day | dei | día" },
+  { sonido: "v-b", a: "very | véri | muy", b: "berry | béri | baya (fruto pequeño)" },
+  { sonido: "v-b", a: "vote | vóut | votar", b: "boat | bóut | barco" },
+  { sonido: "v-b", a: "van | van | furgoneta", b: "ban | ban | prohibir" },
+  { sonido: "h", a: "hat | jat | sombrero", b: "at | at | en (un sitio)" },
+  { sonido: "h", a: "hair | jéar | pelo", b: "air | éar | aire" },
+  { sonido: "h", a: "heat | jiit | calor", b: "eat | iit | comer" },
+  { sonido: "h", a: "hold | jóuld | sujetar", b: "old | óuld | viejo, vieja" },
+  { sonido: "s-final", a: "work | uérk | trabajar", b: "works | uérks | trabaja" },
+  { sonido: "s-final", a: "watch | uótch | mirar", b: "watches | uótchiz | mira" },
+  { sonido: "ed-final", a: "play | plei | jugar", b: "played | pléid | jugué, jugó" },
+  { sonido: "ed-final", a: "want | uónt | querer", b: "wanted | uóntid | quise, quiso" },
+  { sonido: "numeros", a: "thirteen | zertíin | 13", b: "thirty | zérti | 30" },
+  { sonido: "numeros", a: "fifteen | fiftíin | 15", b: "fifty | fífti | 50" },
+  { sonido: "numeros", a: "sixteen | sikstíin | 16", b: "sixty | síksti | 60" }
+];
