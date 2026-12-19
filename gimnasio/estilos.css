@@ -22,6 +22,12 @@
   --t3: #1d4ed8;
   --t4: #0f766e;
   --t5: #6d28d9;
+  --t6: #4d7c0f;
+  --mapa-cuerpo: #e9e3db;
+  --mapa-zona: #d5cbc0;
+  --mapa-suave: #f3b08a;
+  --poco: #b45309;
+  --mucho: #6d28d9;
   --radio: 18px;
   --barra: 64px;
   color-scheme: light;
@@ -47,6 +53,12 @@
     --t3: #7ea6ff;
     --t4: #2dd4bf;
     --t5: #b794ff;
+    --t6: #a3e635;
+    --mapa-cuerpo: #2c2824;
+    --mapa-zona: #48413a;
+    --mapa-suave: #8f4b2b;
+    --poco: #fbbf24;
+    --mucho: #b794ff;
     color-scheme: dark;
   }
 }
@@ -119,6 +131,7 @@ button { font: inherit; color: inherit; }
 .titulo-dia.t3, .sobretitulo.t3 { color: var(--t3); }
 .titulo-dia.t4, .sobretitulo.t4 { color: var(--t4); }
 .titulo-dia.t5, .sobretitulo.t5 { color: var(--t5); }
+.titulo-dia.t6, .sobretitulo.t6, .sobretitulo-tipo.t6 { color: var(--t6); }
 .principal.hecho .titulo-dia { color: var(--exito); }
 .aviso-icono { background: var(--primario-suave); border-color: transparent; }
 
@@ -304,7 +317,7 @@ button { font: inherit; color: inherit; }
   font-weight: 650; position: relative; --c: var(--primario);
 }
 .celda.vacia { cursor: default; }
-.celda.t1 { --c: var(--t1); } .celda.t2 { --c: var(--t2); } .celda.t3 { --c: var(--t3); } .celda.t4 { --c: var(--t4); } .celda.t5 { --c: var(--t5); }
+.celda.t1 { --c: var(--t1); } .celda.t2 { --c: var(--t2); } .celda.t3 { --c: var(--t3); } .celda.t4 { --c: var(--t4); } .celda.t5 { --c: var(--t5); } .celda.t6 { --c: var(--t6); }
 .celda .marca { width: 7px; height: 7px; border-radius: 50%; }
 .celda.entrenado { background: var(--c); color: var(--superficie); }
 .celda.entrenado .marca { background: var(--superficie); }
@@ -473,6 +486,45 @@ details.guia > summary::-webkit-details-marker { display: none; }
 .guia-frase { color: var(--suave); }
 details.guia[open] .guia-titulo { color: var(--primario-fuerte); }
 
+/* ---------- Mapa del cuerpo ---------- */
+.mapa { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; max-width: 420px; margin-left: auto; margin-right: auto; }
+.mapa-figura { margin: 0; text-align: center; }
+.mapa-figura svg { width: 100%; height: auto; display: block; max-height: 300px; }
+.mapa-figura figcaption { font-size: 14px; color: var(--suave); font-weight: 600; }
+.mapa .cuerpo > * { fill: var(--mapa-cuerpo); }
+.mapa .zona { fill: var(--mapa-zona); stroke: var(--fondo); stroke-width: 1.2; transition: fill 0.15s ease; }
+.mapa .zona.principal { fill: var(--primario); }
+.mapa .zona.secundario { fill: var(--mapa-suave); }
+.mapa .zona.bajo { fill: var(--poco); }
+.mapa .zona.bien { fill: var(--exito); }
+.mapa .zona.alto { fill: var(--mucho); }
+.mapa.tocable .zona { cursor: pointer; }
+.leyenda-mapa { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 16px; font-size: 15px; color: var(--suave); }
+.leyenda-mapa > span { display: inline-flex; align-items: center; gap: 6px; }
+.muestra-mapa { width: 14px; height: 14px; border-radius: 4px; display: inline-block; flex: none; }
+.muestra-mapa.principal { background: var(--primario); }
+.muestra-mapa.secundario { background: var(--mapa-suave); }
+.muestra-mapa.bajo { background: var(--poco); }
+.muestra-mapa.bien { background: var(--exito); }
+.muestra-mapa.alto { background: var(--mucho); }
+.mapa-info { text-align: center; font-weight: 700; min-height: 24px; }
+.botones-musculo { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+.chip-musculo {
+  min-height: 44px; padding: 6px 12px; border-radius: 99px; border: 2px solid var(--borde);
+  background: var(--superficie); font-size: 15px; font-weight: 650; cursor: pointer;
+}
+.chip-musculo.bajo { border-color: var(--poco); }
+.chip-musculo.bien { border-color: var(--exito); }
+.chip-musculo.alto { border-color: var(--mucho); }
+.cuadricula-musculos { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.boton-musculo {
+  min-height: 52px; padding: 8px 10px; border-radius: 14px; border: 2px solid var(--borde);
+  background: var(--fondo); font-weight: 700; font-size: 16px; cursor: pointer; text-align: center;
+}
+.boton-musculo.activo { border-color: var(--primario); background: var(--primario-suave); color: var(--primario-fuerte); }
+.modal .boton-musculo { background: var(--superficie-2); border-color: transparent; }
+.elegir-musculos .mapa { max-width: 340px; }
+
 /* ---------- Modales y avisos ---------- */
 .fondo-modal {
   position: fixed; inset: 0; z-index: 40; background: rgba(0, 0, 0, 0.45);
@@ -487,7 +539,7 @@ details.guia[open] .guia-titulo { color: var(--primario-fuerte); }
 .modal > * + * { margin-top: 14px; }
 .opciones-tipo { display: flex; flex-direction: column; gap: 8px; }
 .opciones-tipo .tipo { justify-content: flex-start; border-left: 6px solid var(--c, var(--primario)); }
-.tipo.t1 { --c: var(--t1); } .tipo.t2 { --c: var(--t2); } .tipo.t3 { --c: var(--t3); } .tipo.t4 { --c: var(--t4); } .tipo.t5 { --c: var(--t5); }
+.tipo.t1 { --c: var(--t1); } .tipo.t2 { --c: var(--t2); } .tipo.t3 { --c: var(--t3); } .tipo.t4 { --c: var(--t4); } .tipo.t5 { --c: var(--t5); } .tipo.t6 { --c: var(--t6); }
 @keyframes subir { from { transform: translateY(24px); opacity: 0; } to { transform: none; opacity: 1; } }
 #aviso {
   position: fixed; left: 16px; right: 16px; z-index: 50; max-width: 520px; margin: 0 auto;
