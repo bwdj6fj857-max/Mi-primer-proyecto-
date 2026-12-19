@@ -320,6 +320,7 @@
       racha: { actual: 0, mejor: 0, ultimoDia: null, protecciones: [] },
       actividad: {},  // fecha → respuestas ese día
       situaciones: {}, // id de la escena → { hecha, aciertos, total, mejor }
+      repasoSituaciones: {}, // "escena:pregunta" fallada → fecha en que vuelve a salir
       diaActual: null
     };
   }
@@ -346,6 +347,7 @@
     p.dias = d.dias || {};
     p.actividad = d.actividad || {};
     p.situaciones = d.situaciones && typeof d.situaciones === "object" ? d.situaciones : {};
+    p.repasoSituaciones = d.repasoSituaciones && typeof d.repasoSituaciones === "object" ? d.repasoSituaciones : {};
     const limpias = {};
     for (const [id, t] of Object.entries(d.tarjetas || {})) {
       if (TARJETAS.has(id)) limpias[id] = Object.assign({ subida: null, aciertos: 0, fallos: 0, desde: t.proximo }, t);
@@ -942,6 +944,12 @@
       ),
       h("div", { class: "barra-avance", role: "progressbar", "aria-label": "Avance del curso", "aria-valuemin": "0", "aria-valuemax": "28", "aria-valuenow": String(diasCompletados()) },
         h("span", { style: "width:" + (diasCompletados() / 28 * 100) + "%" })),
+      situacionesParaRepasar().length ? h("button", { class: "tarjeta atajo", type: "button", onclick: abrirRepasoSituaciones },
+        h("span", { class: "atajo-etiqueta", text: "Repaso" }),
+        h("span", { class: "atajo-titulo", text: "💬 " + situacionesParaRepasar().length + (situacionesParaRepasar().length === 1 ? " pregunta" : " preguntas") + " de situaciones" }),
+        h("span", { class: "atajo-texto", text: "Las que fallaste. Vuelven hasta que las aciertes." }),
+        h("span", { class: "atajo-flecha", "aria-hidden": "true", text: "›" })
+      ) : null,
       h("div", { class: "accesos" },
         h("button", { class: "tarjeta acceso", type: "button", onclick: () => irA("situaciones") },
           h("span", { class: "acceso-emoji", "aria-hidden": "true", text: "💬" }),
@@ -1221,7 +1229,7 @@
   }
 
   // ----- Voz en inglés y velocidad (en Progreso) -----
-  const FRASE_PRUEBA = { en: "Hello! I'm from Spain. Nice to meet you.", pron: "jelóu! áim from spéin. náis tu miit iu", es: "¡Hola! Soy de España. Encantado de conocerte." };
+  const FRASE_PRUEBA = { en: "Hello! I'm from Spain. Nice to meet you.", pron: "jelóu! áim from spéin. náis tu miit yu", es: "¡Hola! Soy de España. Encantado de conocerte." };
 
   function pintarZonaVoz(zona) {
     const elegida = velocidadElegida();
@@ -1809,8 +1817,30 @@
         h("p", { class: "nota", text: hoyCuenta
           ? "Hoy ya cuenta para tu racha: " + racha.dias + (racha.dias === 1 ? " día seguido." : " días seguidos.")
           : "Con " + (RESPUESTAS_PARA_RACHA - respuestasHoy()) + " respuestas más, hoy contará para tu racha." }),
-        h("div", { class: "acciones" }, acciones)
+        h("div", { class: "acciones" }, acciones),
+        propuestaSituacion()
       )
+    );
+  }
+
+  // Al terminar la sesión: una situación sin hacer (y el repaso de las falladas, si toca)
+  function propuestaSituacion() {
+    const repaso = situacionesParaRepasar();
+    const escena = situacionSinHacer();
+    if (!repaso.length && !escena) return null;
+    const ir = (abrir) => () => { salirDeSesion(); abrir(); };
+    return h("section", { class: "propuesta" },
+      h("p", { class: "sobretitulo", text: "Para terminar, una situación" }),
+      repaso.length ? h("button", { class: "tarjeta atajo", type: "button", onclick: ir(abrirRepasoSituaciones) },
+        h("span", { class: "atajo-etiqueta", text: "Repaso" }),
+        h("span", { class: "atajo-titulo", text: "💬 " + repaso.length + (repaso.length === 1 ? " pregunta que fallaste" : " preguntas que fallaste") }),
+        h("span", { class: "atajo-texto", text: "De las situaciones. Vuelven hasta que las aciertes." }),
+        h("span", { class: "atajo-flecha", "aria-hidden": "true", text: "›" })) : null,
+      escena ? h("button", { class: "tarjeta atajo", type: "button", onclick: ir(() => abrirSituacion(escena)) },
+        h("span", { class: "atajo-etiqueta", text: "Sin hacer · " + LUGARES[escena.lugar].nombre }),
+        h("span", { class: "atajo-titulo", text: LUGARES[escena.lugar].emoji + " " + escena.titulo }),
+        h("span", { class: "atajo-texto", text: escena.escena }),
+        h("span", { class: "atajo-flecha", "aria-hidden": "true", text: "›" })) : null
     );
   }
 
@@ -1989,16 +2019,41 @@
     );
   }
 
+  // Preguntas falladas: vuelven al día siguiente (y otra vez si se fallan)
+  function situacionesParaRepasar() {
+    const d = hoy();
+    return Object.entries(P.repasoSituaciones || {})
+      .filter(([, fecha]) => fecha <= d)
+      .map(([clave]) => {
+        const [id, k] = clave.split(":");
+        const s = SITUACIONES.find((x) => x.id === id);
+        return s && s.pasos[Number(k)] ? { s, k: Number(k) } : null;
+      })
+      .filter(Boolean)
+      .sort((a, b) => SITUACIONES.indexOf(a.s) - SITUACIONES.indexOf(b.s) || a.k - b.k);
+  }
+  const situacionSinHacer = () => SITUACIONES.find((x) => !P.situaciones[x.id]) || null;
+
   let SIT = null;
-  function abrirSituacion(escena) {
+  function empezarSituacion(items, escena) {
     pedirGuardadoPersistente();
-    SIT = { s: escena, i: 0, aciertos: 0, elegida: null, orden: escena.pasos.map((p) => mezclar(p.opciones)) };
+    SIT = { items, escena, i: 0, aciertos: 0, elegida: null, orden: items.map((it) => mezclar(it.s.pasos[it.k].opciones)) };
     abrirPantalla(pintarSituacion);
+    // Se abre con un toque: la primera frase ya puede sonar sola
+    hablarDicen();
+  }
+  function abrirSituacion(escena) {
+    empezarSituacion(escena.pasos.map((_, k) => ({ s: escena, k })), escena);
+  }
+  function abrirRepasoSituaciones() {
+    const items = situacionesParaRepasar();
+    if (items.length) empezarSituacion(items, null);
   }
   function repintarSituacion() { repintarPantalla(pintarSituacion()); }
 
   function pintarSituacion() {
-    const s = SIT.s;
+    const actual = SIT.items[Math.min(SIT.i, SIT.items.length - 1)];
+    const s = actual.s;
     const soloEscuchar = Boolean(leerAjustes().soloEscuchar);
     const salir = () => { SIT = null; if (Voz.hay) speechSynthesis.cancel(); cerrarPantalla(); };
     const botonModo = h("button", {
@@ -2014,7 +2069,24 @@
       )
     );
 
-    if (SIT.i >= s.pasos.length) {
+    if (SIT.i >= SIT.items.length && !SIT.escena) {
+      const total = SIT.items.length;
+      const quedan = situacionesParaRepasar().length;
+      if (SIT.aciertos === total) setTimeout(lanzarConfeti, 60);
+      pagina.append(h("div", { class: "tarjeta fin-dialogo resumen-escena" },
+        h("p", { class: "correccion-titulo" }, h("span", { class: "marca", svg: ICONOS.bien }), "Repaso terminado"),
+        h("p", { class: "racha-num" }, h("strong", { text: SIT.aciertos + " de " + total }), " respuestas buenas"),
+        h("p", { class: "nota", text: SIT.aciertos === total
+          ? "Todas bien: ya no vuelven a salir."
+          : "Las que has fallado vuelven mañana. Las acertadas ya no salen más." }),
+        h("div", { class: "acciones" },
+          quedan ? h("button", { class: "boton primario grande ancho", type: "button", onclick: () => { pila.pop(); abrirRepasoSituaciones(); } }, "Repasar otra vez") : null,
+          h("button", { class: "boton texto ancho", type: "button", onclick: salir }, "Volver"))
+      ));
+      return pagina;
+    }
+
+    if (SIT.i >= SIT.items.length) {
       const total = s.pasos.length;
       const antes = P.situaciones[s.id];
       P.situaciones[s.id] = { hecha: hoy(), aciertos: SIT.aciertos, total, mejor: Math.max(SIT.aciertos, antes ? antes.mejor : 0) };
@@ -2035,11 +2107,11 @@
       return pagina;
     }
 
-    const paso = s.pasos[SIT.i];
+    const paso = s.pasos[actual.k];
     const respondido = SIT.elegida !== null;
     const verTexto = !soloEscuchar || respondido;
     pagina.append(
-      h("p", { class: "sobretitulo", text: "Pregunta " + (SIT.i + 1) + " de " + s.pasos.length }),
+      h("p", { class: "sobretitulo", text: (SIT.escena ? "Pregunta " : "Repaso de lo que fallaste · ") + (SIT.i + 1) + " de " + SIT.items.length }),
       h("div", { class: "burbuja otra dicen" + (verTexto ? "" : " escondida") },
         h("p", { class: "quien", text: "Te dicen:" }),
         verTexto ? h("p", { class: "en", lang: "en", text: paso.dicen.en }) : h("p", { class: "oculto-aviso visible", text: "Escucha con atención" }),
@@ -2075,27 +2147,38 @@
           acierto ? "¡Bien dicho!" : "Mejor así:"),
         fichaElemento(buena),
         h("p", { class: "explicacion" }, h("strong", { text: "Por qué: " }), paso.porque),
+        acierto ? null : h("p", { class: "nota", text: "Esta pregunta vuelve a salir mañana." }),
         h("button", {
           class: "boton primario grande ancho", type: "button",
           onclick: () => { SIT.i++; SIT.elegida = null; repintarSituacion(); hablarDicen(); }
-        }, SIT.i + 1 < s.pasos.length ? "Siguiente" : "Ver resultado")
+        }, SIT.i + 1 < SIT.items.length ? "Siguiente" : "Ver resultado")
       ));
     }
     return pagina;
   }
 
   function hablarDicen() {
-    if (SIT && SIT.i < SIT.s.pasos.length) hablar(SIT.s.pasos[SIT.i].dicen.en, false);
+    if (!SIT || SIT.i >= SIT.items.length || !audioUsable()) return;
+    const it = SIT.items[SIT.i];
+    hablar(it.s.pasos[it.k].dicen.en, false, { silencioso: true });
   }
 
   function elegirEnSituacion(opcion) {
     if (SIT.elegida) return;
+    const it = SIT.items[SIT.i];
+    const clave = it.s.id + ":" + it.k;
     SIT.elegida = opcion;
-    if (opcion.buena) SIT.aciertos++;
+    if (opcion.buena) {
+      SIT.aciertos++;
+      // Acertada en su día de repaso (o después): ya no vuelve
+      if (P.repasoSituaciones[clave] && P.repasoSituaciones[clave] <= hoy()) delete P.repasoSituaciones[clave];
+    } else {
+      P.repasoSituaciones[clave] = sumarDias(hoy(), 1);
+    }
     contarRespuesta(hoy());
     guardar();
     repintarSituacion();
-    const buena = SIT.s.pasos[SIT.i].opciones.find((o) => o.buena);
+    const buena = it.s.pasos[it.k].opciones.find((o) => o.buena);
     hablar(buena.en, false);
     const zona = $("#pantalla .correccion");
     if (zona) zona.scrollIntoView({ block: "nearest" });
@@ -2181,7 +2264,7 @@
       h("div", { class: "barra-avance", role: "progressbar", "aria-label": "Avance", "aria-valuemin": "0", "aria-valuemax": String(E.elementos.length), "aria-valuenow": String(E.i + 1) },
         h("span", { style: "width:" + ((E.i + 1) / E.elementos.length * 100) + "%" })),
       h("p", { class: "nota", text: (E.i + 1) + " de " + E.elementos.length }),
-      h("div", { class: "tarjeta" }, fichaElemento(it, { grande: true, sinAudio: true })),
+      h("div", { class: "tarjeta" }, fichaEscucha(it)),
       h("p", { class: "fase fase-" + fase, "aria-live": "polite", text: TEXTO_FASE[fase] }),
       fase === "repite" ? h("div", { class: "barra-turno" }, h("span", { style: "animation-duration:" + tiempoRepetir + "ms" })) : null,
       h("div", { class: "controles" },
@@ -2195,6 +2278,20 @@
     );
   }
   function repintarEscucha() { if (E) repintarPantalla(pintarEscucha()); }
+
+  // El español va tapado hasta la fase «Significado» (o hasta tocar «Ver significado»)
+  function fichaEscucha(it) {
+    const ficha = fichaElemento(it, { grande: true, sinAudio: true });
+    const verEs = E.verEs === E.i || E.fase === "es" || E.fase === "fin";
+    const es = $(".es", ficha);
+    if (es && !verEs) {
+      es.replaceWith(h("button", {
+        class: "tapa-es", type: "button", "aria-label": "Ver el significado en español",
+        onclick: () => { E.verEs = E.i; repintarEscucha(); }
+      }, h("span", { class: "tapa-relleno", "aria-hidden": "true", text: "••••••" }), h("span", { text: "Ver significado" })));
+    }
+    return ficha;
+  }
 
   // Cada cambio de fase lleva un número de turno: lo que llega tarde se ignora
   function faseEscucha(fase) {
@@ -2229,7 +2326,7 @@
     if (Voz.hay) speechSynthesis.cancel();
   }
   function alternarEscucha() {
-    if (E.fase === "fin") { E.i = 0; faseEscucha("en"); return; }
+    if (E.fase === "fin") { E.i = 0; E.verEs = null; faseEscucha("en"); return; }
     if (E.fase === "listo") { faseEscucha("en"); return; }
     if (E.pausado) { faseEscucha(E.fase === "avanzar" ? "en" : E.fase); return; }
     detenerEscucha();
