@@ -980,6 +980,40 @@ button { cursor: pointer; touch-action: manipulation; }
 /* ---------- Propuesta al terminar la sesión ---------- */
 .propuesta { display: grid; gap: 10px; margin-top: 20px; text-align: left; }
 
+/* ---------- Ilustraciones (SVG propias) ---------- */
+:root {
+  --ilu-trazo: #1b2040; --ilu-fondo: #e6ebff; --ilu-az: #8ea2ff; --ilu-am: #ffc65c;
+  --ilu-ro: #ff8b7b; --ilu-ve: #67cfa0; --ilu-cl: #ffffff; --ilu-ma: #d79a62; --ilu-ng: #33374d;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --ilu-trazo: #e4e7f7; --ilu-fondo: #222849; --ilu-az: #5b6fe0; --ilu-am: #e0a33a;
+    --ilu-ro: #d9604f; --ilu-ve: #3ea67a; --ilu-cl: #cfd4ec; --ilu-ma: #a8703f; --ilu-ng: #0a0c16;
+  }
+}
+.ilu { stroke: var(--ilu-trazo); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; fill: none; display: block; }
+.ilu .f0 { fill: var(--ilu-fondo); stroke: none; }
+.ilu .az { fill: var(--ilu-az); } .ilu .am { fill: var(--ilu-am); } .ilu .ro { fill: var(--ilu-ro); }
+.ilu .ve { fill: var(--ilu-ve); } .ilu .cl { fill: var(--ilu-cl); } .ilu .ma { fill: var(--ilu-ma); }
+.ilu .ne { fill: var(--ilu-trazo); } .ilu .ng { fill: var(--ilu-ng); } .ilu .sb { stroke: none; }
+.ilu .grueso { stroke-width: 16; }
+.ilu .grueso-az, .ilu .grueso-cl, .ilu .grueso-ma, .ilu .grueso-ve, .ilu .grueso-ro { stroke-width: 10; }
+.ilu .grueso-az { stroke: var(--ilu-az); } .ilu .grueso-cl { stroke: var(--ilu-cl); } .ilu .grueso-ma { stroke: var(--ilu-ma); }
+.ilu .grueso-ve { stroke: var(--ilu-ve); } .ilu .grueso-ro { stroke: var(--ilu-ro); }
+.ilu .grueso-palo { stroke-width: 7; }
+.ilu .linea-cl { stroke: var(--ilu-cl); stroke-width: 4; }
+.ilu .fino, .ilu .fino-c { stroke-width: 2; } .ilu .fino-az { stroke: var(--ilu-az); stroke-width: 3; }
+.ilu .puntos { stroke: var(--ilu-cl); stroke-width: 6; } .ilu .puntos-az { stroke: var(--ilu-az); stroke-width: 5; }
+.ilu .tubo { stroke-width: 5; } .ilu .ola { stroke: var(--ilu-az); stroke-width: 5; }
+.ilu .rayo { stroke-width: 4; } .ilu .rama { stroke-width: 3; }
+
+/* Dónde aparecen */
+.dibujo-ilu { display: block; width: 76px; height: 76px; margin-bottom: 6px; }
+.dibujo-ilu .ilu, .escena-ilu .ilu, .que-es-ilu .ilu { width: 100%; height: 100%; }
+.ficha-grande .dibujo-ilu { width: 110px; height: 110px; }
+.escena-ilu { display: block; width: 100%; aspect-ratio: 2 / 1; margin-top: 4px; }
+.que-es-ilu { display: block; width: 160px; height: 160px; margin: 4px auto 0; }
+
 /* ---------- Animaciones cortas ---------- */
 .entrar { animation: entrar 0.22s ease-out; }
 

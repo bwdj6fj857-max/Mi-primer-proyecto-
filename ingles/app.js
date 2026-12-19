@@ -31,7 +31,7 @@
         if (valor === null || valor === undefined || valor === false) continue;
         if (clave === "class") e.className = valor;
         else if (clave === "text") e.textContent = valor;
-        else if (clave === "svg") e.innerHTML = valor; // solo iconos fijos de este archivo
+        else if (clave === "svg") e.innerHTML = valor; // solo iconos y dibujos fijos de la app
         else if (clave.startsWith("on")) e.addEventListener(clave.slice(2), valor);
         else e.setAttribute(clave, valor === true ? "" : valor);
       }
@@ -176,6 +176,30 @@
   // Dibujos (emoji) solo para las palabras que se pueden dibujar con claridad
   const DIBUJOS = window.CURSO_DIBUJOS || {};
   const dibujoDe = (item) => (item && item.id && DIBUJOS[item.id]) || "";
+  // Ilustraciones propias (SVG): sustituyen al emoji donde existen
+  const ILU = window.CURSO_ILUSTRACIONES || { palabras: {}, escenas: {} };
+  const tieneIlustracion = (id) => Boolean(ILU.palabras[id]);
+  const svgIlu = (dentro, ancho, alto) => '<svg class="ilu" viewBox="0 0 ' + ancho + " " + alto + '" aria-hidden="true" focusable="false">' + dentro + "</svg>";
+  const ilustracion = (id, clase) => h("span", { class: clase || "dibujo-ilu", "aria-hidden": "true", svg: svgIlu(ILU.palabras[id], 96, 96) });
+  // Grupos de dibujos que se parecen: no salen juntos como opciones de «¿Qué es?»
+  const PARECIDOS = [["red wine", "bottle", "glass", "olive oil"], ["card", "card machine", "cash"], ["receipt", "price", "menu"],
+    ["gift", "gift basket", "box"], ["i have breakfast", "i want a coffee", "cook"], ["upstairs", "downstairs"], ["table", "i go to bed"]];
+  function opcionesDibujo(id) {
+    const grupo = PARECIDOS.find((g) => g.includes(id)) || [];
+    const candidatas = Object.keys(ILU.palabras).filter((x) => x !== id && !grupo.includes(x) && TARJETAS.has(x));
+    // Primero las del mismo día, para que no sea demasiado fácil
+    const dia = (x) => (TARJETAS.get(x).dias || [])[0];
+    const mismoDia = mezclar(candidatas.filter((x) => dia(x) && dia(x) === dia(id)));
+    const resto = mezclar(candidatas.filter((x) => !mismoDia.includes(x)));
+    const elegidas = [];
+    for (const x of mismoDia.concat(resto)) {
+      if (elegidas.length === 3) break;
+      const g = PARECIDOS.find((gr) => gr.includes(x));
+      if (g && elegidas.some((e) => g.includes(e))) continue;
+      elegidas.push(x);
+    }
+    return elegidas.map(tarjeta);
+  }
 
   /* ========= 3. COMPARAR RESPUESTAS Y OPCIONES FALSAS ========= */
 
@@ -739,9 +763,11 @@
   // Bloque de un elemento: inglés + pronunciación + significado (+ audio)
   function fichaElemento(t, opciones) {
     const o = opciones || {};
-    const dibujo = o.sinDibujo ? "" : dibujoDe(t);
+    const conIlu = !o.sinDibujo && t && t.id && tieneIlustracion(t.id);
+    const dibujo = o.sinDibujo || conIlu ? "" : dibujoDe(t);
     return h("div", { class: "ficha" + (o.grande ? " ficha-grande" : "") },
       h("div", { class: "ficha-textos" },
+        conIlu ? ilustracion(t.id) : null,
         dibujo ? h("span", { class: "dibujo", "aria-hidden": "true", text: dibujo }) : null,
         h("p", { class: "en", lang: "en", text: t.en }),
         h("p", { class: "pron" }, h("span", { class: "etiqueta-pron", text: "Se dice " }), t.pron),
@@ -1345,7 +1371,7 @@
   function modoRepaso(id) {
     const caja = estado(id) ? estado(id).caja : 0;
     const t = tarjeta(id);
-    const reconocer = audioUsable() ? ["significado", "escuchar"] : ["significado"];
+    const reconocer = (audioUsable() ? ["significado", "escuchar"] : ["significado"]).concat(tieneIlustracion(id) ? ["dibujo"] : []);
     const producir = palabras(t.en).length >= 3 ? ["ordenar", "escribir"] : ["escribir"];
     if (caja <= 1) return alAzar(reconocer);
     if (caja <= 3) return alAzar(reconocer.concat(producir));
@@ -1358,7 +1384,7 @@
     ids.forEach((id, n) => pasos.push({ t: "presentar", id, n: n + 1, total: ids.length }));
     // Primero reconocer y después producir
     const reconocer = audioUsable() ? ["significado", "escuchar"] : ["significado"];
-    mezclar(ids).forEach((id, n) => pasos.push({ t: "ejercicio", id, modo: reconocer[n % reconocer.length] }));
+    mezclar(ids).forEach((id, n) => pasos.push({ t: "ejercicio", id, modo: tieneIlustracion(id) ? "dibujo" : reconocer[n % reconocer.length] }));
     mezclar(ids).forEach((id, n) => {
       const puedeOrdenar = palabras(tarjeta(id).en).length >= 3;
       pasos.push({ t: "ejercicio", id, modo: puedeOrdenar && n % 2 === 0 ? "ordenar" : "escribir" });
@@ -1494,9 +1520,15 @@
     let modo = paso.modo;
     if (modo === "escuchar" && !audioUsable()) modo = "significado";
     if (modo === "ordenar" && palabras(t.en).length < 3) modo = "escribir";
+    if (modo === "dibujo" && !tieneIlustracion(t.id)) modo = "significado";
     const ex = { modo, t };
     if (modo === "significado" || modo === "escuchar") {
       ex.opciones = mezclar([t, ...opcionesFalsas(t.id, modo === "significado" ? "es" : "en")]);
+    }
+    if (modo === "dibujo") {
+      const falsas = opcionesDibujo(t.id);
+      if (falsas.length === 3) ex.opciones = mezclar([t, ...falsas]);
+      else { ex.modo = "significado"; ex.opciones = mezclar([t, ...opcionesFalsas(t.id, "es")]); }
     }
     if (modo === "ordenar") {
       const fichas = palabras(t.en).map((p, i) => ({ p, i }));
@@ -1519,7 +1551,8 @@
       significado: "¿Qué significa?",
       escuchar: "Escucha y elige lo que oyes",
       ordenar: "Ordena la frase",
-      escribir: "Escríbelo en inglés"
+      escribir: "Escríbelo en inglés",
+      dibujo: "¿Qué es?"
     }[ex.modo];
     caja.append(h("p", { class: "sobretitulo", text: (paso.repaso ? "Repaso · " : paso.otraVez ? "Otra vez · " : "") + titulo }));
 
@@ -1534,6 +1567,16 @@
         h("div", { class: "opciones" }, ex.opciones.map((o) =>
           h("button", { class: "opcion", type: "button", "data-id": o.id, onclick: (ev) => corregir(paso, o.id === t.id, ev.currentTarget, respuesta) },
             h("span", { class: "opcion-texto", text: o.es })))),
+        respuesta
+      );
+    } else if (ex.modo === "dibujo") {
+      caja.append(
+        h("div", { class: "pregunta" }, ilustracion(t.id, "que-es-ilu")),
+        filaPista(paso, () => "Empieza por «" + palabras(t.en)[0] + "…»"),
+        h("div", { class: "opciones" }, ex.opciones.map((o) =>
+          h("button", { class: "opcion", type: "button", "data-id": o.id, lang: "en", onclick: (ev) => { paso.elegida = o.en; corregir(paso, o.id === t.id, ev.currentTarget, respuesta); } },
+            h("span", { class: "opcion-texto", text: o.en }),
+            h("span", { class: "opcion-detalle", text: o.pron + " · " + o.es })))),
         respuesta
       );
     } else if (ex.modo === "escuchar") {
@@ -1773,7 +1816,7 @@
           h("span", { class: "marca", svg: acierto ? ICONOS.bien : ICONOS.mal }),
           acierto ? alAzar(["¡Correcto!", "¡Muy bien!", "¡Eso es!", "¡Perfecto!"]) : "Casi. La respuesta es:"),
         extra,
-        fichaElemento(t),
+        fichaElemento(t, ex.modo === "dibujo" ? { sinDibujo: true } : null),
         regla ? h("p", { class: "explicacion" }, h("strong", { text: "Por qué: " }), regla) : null,
         notaCaja ? h("p", { class: "nota", text: notaCaja }) : null,
         !acierto ? h("p", { class: "nota", text: "Te la volveré a preguntar en un momento." }) : null,
@@ -2063,6 +2106,7 @@
     const pagina = h("div", { class: "pagina situacion" },
       cabecera(LUGARES[s.lugar].nombre, salir, "Salir de la escena", botonModo),
       h("h2", { class: "titulo-dia", text: s.titulo }),
+      ILU.escenas[s.id] ? h("div", { class: "escena-ilu", "aria-hidden": "true", svg: svgIlu(ILU.escenas[s.id], 320, 160) }) : null,
       h("section", { class: "regla escena" },
         h("p", { class: "sobretitulo", text: "La escena" }),
         h("p", { text: s.escena })
@@ -2584,6 +2628,7 @@
     responder, pendientes, rachaVisible, exportar, leerCopia, hoy, sumarDias, partirEnBloques,
     explicarError, patronPista, SITUACIONES, DIBUJOS, espanolParaVoz,
     SONIDOS, PAREJAS, calidadVoz, puntosVoz, esBroma, Voz, VELOCIDADES,
+    ILU, opcionesDibujo, modoRepaso, pasosDeBloque,
     progreso: () => P
   };
 
