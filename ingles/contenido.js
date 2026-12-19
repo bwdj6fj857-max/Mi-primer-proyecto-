@@ -618,3 +618,366 @@ A > Would you like it gift-wrapped? | wud yu láik it guift rapt | ¿Se lo envue
 B > Yes, please. Can I pay by card? | yes plis. can ái péi bái card | Sí, por favor. ¿Puedo pagar con tarjeta?
 A > Of course. Merry Christmas! | ov cors. mérri crísmas | Claro. ¡Feliz Navidad!
 `;
+
+// =====================================================================
+// DIBUJOS
+// Un emoji solo para las palabras que se pueden dibujar con claridad.
+// La clave es el identificador de la tarjeta (el inglés en minúsculas).
+// =====================================================================
+window.CURSO_DIBUJOS = {
+  // Saludos
+  "hello": "👋", "hi": "👋", "goodbye": "👋", "good morning": "🌅", "good evening": "🌆",
+  // Clima y cosas
+  "it is cold": "🥶", "it's cold": "🥶", "is it cold?": "🥶", "it is always cold": "🥶", "it's hot": "🥵",
+  "it's raining": "🌧️", "it rains a lot": "🌧️", "it's sunny": "☀️", "it never rains in summer": "☀️",
+  "it is a phone": "📱", "it's my phone": "📱", "i am happy": "😊", "i live in mallorca": "🏝️",
+  "i work at a hotel": "🏨",
+  // Países
+  "spain": "🇪🇸", "england": "🏴󠁧󠁢󠁥󠁮󠁧󠁿", "france": "🇫🇷", "italy": "🇮🇹", "germany": "🇩🇪", "mexico": "🇲🇽",
+  "colombia": "🇨🇴", "argentina": "🇦🇷", "the united states": "🇺🇸",
+  // Verbos
+  "eat": "🍽️", "drink": "🥤", "sleep": "😴", "study": "📚", "cook": "🍳", "drive": "🚗", "swim": "🏊",
+  "i want a coffee": "☕", "i need water": "💧", "she has a car": "🚗", "it has a big garden": "🌳",
+  "she can drive": "🚗",
+  // La hora
+  "it's 9 o'clock": "🕘", "it's seven o'clock": "🕖", "it's half past seven": "🕢", "it opens at nine": "🕘",
+  "it closes at ten": "🕙", "noon": "🕛", "midnight": "🌙", "at night": "🌙", "in the morning": "🌅",
+  // Rutina
+  "i wake up": "⏰", "i take a shower": "🚿", "i have breakfast": "🥐", "i have lunch": "🍽️",
+  "i have dinner": "🍽️", "i watch tv": "📺", "i go to bed": "🛏️", "i always have coffee": "☕",
+  "she sometimes watches tv": "📺",
+  // Familia y personas
+  "family": "👨‍👩‍👧", "mother": "👩", "father": "👨", "brother": "👦", "sister": "👧", "son": "👦",
+  "daughter": "👧", "grandmother": "👵", "grandfather": "👴", "man": "👨", "men": "👥", "woman": "👩",
+  "women": "👥", "child": "🧒", "children": "👧👦", "person": "🧍", "people": "👥", "funny": "😂",
+  "tired": "😩",
+  // Cosas y lugares
+  "glass": "🥛", "glasses": "🥛", "box": "📦", "boxes": "📦", "city": "🏙️", "cities": "🏙️",
+  "foot": "🦶", "feet": "🦶", "tooth": "🦷", "teeth": "🦷", "an apple": "🍎", "there is a bed": "🛏️",
+  "there are two windows": "🪟", "a bar": "🍻", "the bar": "🍻", "there is a bar": "🍻", "the airport": "✈️",
+  "there is a bank near here": "🏦", "is there a toilet?": "🚻", "the toilets are downstairs": "🚻",
+  // Bar
+  "can i have a beer, please?": "🍺", "the bill, please": "🧾", "the check, please": "🧾", "bottle": "🍾",
+  "dessert": "🍰", "desert": "🏜️",
+  // Tienda
+  "would you like a bag?": "🛍️", "gift": "🎁", "would you like it gift-wrapped?": "🎁", "it's on sale": "🏷️",
+  "price": "🏷️",
+  // Comida y bebida
+  "ham": "🍖", "cured ham": "🍖", "cheese": "🧀", "wine": "🍷", "red wine": "🍷", "white wine": "🥂",
+  "sparkling wine": "🍾", "olive oil": "🫒", "bread": "🍞", "gift basket": "🧺", "merry christmas": "🎄",
+  "happy new year": "🎆", "this wine goes well with cheese": "🍷",
+  // Direcciones
+  "turn left": "⬅️", "turn right": "➡️", "go straight on": "⬆️", "it's about five minutes on foot": "🚶",
+  "excuse me, where is the bus stop?": "🚏",
+  // Pagar
+  "cash": "💵", "card": "💳", "receipt": "🧾", "card machine": "💳", "can i pay by card?": "💳",
+  "that's eight euros, please": "💶"
+};
+
+// =====================================================================
+// SITUACIONES
+// Escenas cortas: te dicen algo en inglés y eliges la mejor respuesta.
+// Cada frase va como en el curso: inglés | pronunciación | significado.
+// Si una frase es del curso, basta con escribir el inglés: la app
+// toma la pronunciación y el significado del curso.
+// La respuesta buena empieza por "+".
+// =====================================================================
+window.CURSO_SITUACIONES = [
+  {
+    id: "bar-llegan", lugar: "bar", titulo: "Llegan dos clientes",
+    escena: "Trabajas de camarero en un bar de Palma. Son las nueve de la noche y entran dos turistas.",
+    pasos: [
+      {
+        dicen: "Good evening",
+        opciones: [
+          "+Good evening! Table for two? | gud ívning! téibol for tu | ¡Buenas noches! ¿Mesa para dos?",
+          "Goodbye! Table for two? | gudbái! téibol for tu | ¡Adiós! ¿Mesa para dos?",
+          "Good morning! Table for two? | gud mórning! téibol for tu | ¡Buenos días! ¿Mesa para dos?"
+        ],
+        porque: "«Good evening» es el saludo de la tarde-noche. «Goodbye» es para despedirse y «Good morning» solo se usa por la mañana."
+      },
+      {
+        dicen: "Yes, please. Can I have a beer, please? | yes, plis. can ái jav a bíar, plis | Sí, por favor. ¿Me pone una cerveza, por favor?",
+        opciones: [
+          "+Of course. Here you are. | ov cors. jíar yu ar | Claro. Aquí tiene.",
+          "Yes, I can. | yes ái can | Sí, puedo.",
+          "I'm fine, thank you"
+        ],
+        porque: "«Can I have…?» sirve para pedir algo. Al servirlo se dice «Here you are» (aquí tiene). «Yes, I can» habla de ti y no le das nada."
+      }
+    ]
+  },
+  {
+    id: "bar-agua", lugar: "bar", titulo: "Agua para la mesa 3",
+    escena: "Una clienta te llama con la mano. Quiere algo para beber.",
+    pasos: [
+      {
+        dicen: "Can I have a bottle of water, please? | can ái jav a bótol ov uóter, plis | ¿Me pone una botella de agua, por favor?",
+        opciones: [
+          "+Still or sparkling?",
+          "Red wine or white wine? | red uáin or uáit uáin | ¿Vino tinto o vino blanco?",
+          "Cash or card?"
+        ],
+        porque: "Cuando piden agua, lo normal es preguntar si la quieren sin gas o con gas. Todavía no toca cobrar."
+      },
+      {
+        dicen: "Still, please. | stil, plis | Sin gas, por favor.",
+        opciones: [
+          "+Anything else?",
+          "Nice to meet you",
+          "I'm looking for a job"
+        ],
+        porque: "«Anything else?» pregunta si quiere algo más. Las otras dos frases no tienen nada que ver con lo que pide."
+      }
+    ]
+  },
+  {
+    id: "bar-cuenta", lugar: "bar", titulo: "La cuenta",
+    escena: "Una pareja ha terminado de cenar y te hace una señal desde la mesa.",
+    pasos: [
+      {
+        dicen: "The bill, please",
+        opciones: [
+          "+I'll be right back",
+          "Enjoy your meal",
+          "Table for two?"
+        ],
+        porque: "Mientras vas a por la cuenta se dice «I'll be right back» (ahora vuelvo). «Enjoy your meal» se dice al servir la comida."
+      },
+      {
+        dicen: "Can I pay by card?",
+        opciones: [
+          "+Yes, of course. | yes, ov cors | Sí, claro.",
+          "Yes, I am",
+          "No, it isn't"
+        ],
+        porque: "A una pregunta con «Can I…?» se responde «Yes, of course» o «Yes, you can». «Yes, I am» responde a «Are you…?»."
+      }
+    ]
+  },
+  {
+    id: "tienda-negro", lugar: "tienda", titulo: "¿Lo tiene en negro?",
+    escena: "Trabajas en una tienda de ropa. Una clienta se acerca con una camiseta azul en la mano.",
+    pasos: [
+      {
+        dicen: "Hi! Do you have this in black? | jái! du yu jav dis in blak | ¡Hola! ¿Tiene esto en negro?",
+        opciones: [
+          "+Let me check",
+          "I'm just looking, thanks",
+          "It's on sale"
+        ],
+        porque: "«Let me check» (déjeme mirar) responde a lo que pide. «I'm just looking, thanks» lo dice el cliente, no el dependiente."
+      },
+      {
+        dicen: "Great! Can I try it on? | gréit! can ái trái it on | ¡Genial! ¿Me lo puedo probar?",
+        opciones: [
+          "+Of course. The fitting rooms are over there. | ov cors. da fíting rums ar óuver déar | Claro. Los probadores están allí.",
+          "Would you like a bag?",
+          "Yes, I can. | yes ái can | Sí, puedo."
+        ],
+        porque: "Para probarse la ropa se va a los probadores: «The fitting rooms are over there». La bolsa se ofrece al pagar."
+      }
+    ]
+  },
+  {
+    id: "tienda-precio", lugar: "tienda", titulo: "¿Cuánto cuesta?",
+    escena: "Un cliente coge una gorra de la estantería y se acerca al mostrador.",
+    pasos: [
+      {
+        dicen: "Excuse me, how much is this? | ekskiús mi, jáu mach is dis | Perdone, ¿cuánto cuesta esto?",
+        opciones: [
+          "+It's twelve ninety-nine. | its tuélv náinti náin | Son 12,99 €.",
+          "It's twelve o'clock. | its tuélv oclók | Son las doce en punto.",
+          "Is twelve ninety-nine. | is tuélv náinti náin | Son 12,99 € (pero le falta «it»)."
+        ],
+        porque: "El precio se dice con «It's»: It's twelve ninety-nine. En inglés nunca se quita el «it», y «o'clock» solo es para la hora."
+      },
+      {
+        dicen: "OK, I'll take it. | oukéi, áil téik it | Vale, me lo llevo.",
+        opciones: [
+          "+Would you like a bag?",
+          "Are you looking for anything?",
+          "turn left"
+        ],
+        porque: "Cuando el cliente ya ha decidido, se le ofrece bolsa. «Are you looking for anything?» se pregunta al principio, cuando entra."
+      }
+    ]
+  },
+  {
+    id: "tienda-regalo", lugar: "tienda", titulo: "Un regalo de Navidad",
+    escena: "Trabajas en una tienda de vinos y jamones. Entra un señor con prisa.",
+    pasos: [
+      {
+        dicen: "Hello. I'm looking for a gift. | jelóu. áim lúking for a guift | Hola. Busco un regalo.",
+        opciones: [
+          "+Would you like a gift basket? | wud yu láik a guift básket | ¿Quiere una cesta de regalo?",
+          "How old are you?",
+          "Happy New Year"
+        ],
+        porque: "«Would you like…?» es la forma educada de ofrecerle algo al cliente. Las otras no responden a lo que busca."
+      },
+      {
+        dicen: "Yes, please. How much is it? | yes, plis. jáu mach is it | Sí, por favor. ¿Cuánto cuesta?",
+        opciones: [
+          "+It's forty euros. | its fórti yúros | Son 40 euros.",
+          "They're forty euros. | déir fórti yúros | Son 40 euros (para varias cosas).",
+          "It's forty years old. | its fórti yíars óuld | Tiene 40 años."
+        ],
+        porque: "La cesta es una sola cosa, así que se usa «It's». «They're» sería para varias cosas."
+      }
+    ]
+  },
+  {
+    id: "hotel-llegada", lugar: "hotel", titulo: "Llega un huésped",
+    escena: "Trabajas en la recepción de un hotel. Llega un hombre con una maleta.",
+    pasos: [
+      {
+        dicen: "Hi, I have a reservation. | jái, ái jav a reservéishon | Hola, tengo una reserva.",
+        opciones: [
+          "+Great. What's your name, please? | gréit. uóts yor néim, plis | Genial. ¿Cómo se llama, por favor?",
+          "There aren't any rooms",
+          "Where are you from?"
+        ],
+        porque: "Si tiene reserva, lo primero es pedirle el nombre para buscarla. «There aren't any rooms» no tiene sentido si ya ha reservado."
+      },
+      {
+        dicen: "Is there a lift? | is déar a lift | ¿Hay ascensor?",
+        opciones: [
+          "+Yes, there is. It's next to the bar. | yes, déar is. its nekst tu da bar | Sí, hay. Está al lado del bar.",
+          "Yes, it is. It's next to the bar. | yes, it is. its nekst tu da bar | Sí, lo es. Está al lado del bar.",
+          "No, I don't"
+        ],
+        porque: "A una pregunta con «Is there…?» se responde «Yes, there is» o «No, there isn't», no «Yes, it is»."
+      }
+    ]
+  },
+  {
+    id: "hotel-desayuno", lugar: "hotel", titulo: "El desayuno",
+    escena: "Una huésped baja a recepción por la noche y te pregunta por el desayuno.",
+    pasos: [
+      {
+        dicen: "What time is breakfast? | uót táim is brékfast | ¿A qué hora es el desayuno?",
+        opciones: [
+          "+It's from seven to ten. | its from séven tu ten | Es de siete a diez.",
+          "Is from seven to ten. | is from séven tu ten | Es de siete a diez (pero le falta «it»).",
+          "I have breakfast"
+        ],
+        porque: "Hace falta el sujeto: «It's from seven to ten». En inglés una frase no puede empezar con «Is…» si no es una pregunta."
+      },
+      {
+        dicen: "Where is it? | uér is it | ¿Dónde es?",
+        opciones: [
+          "+It's downstairs, next to the bar. | its dáunstérs, nekst tu da bar | Está abajo, al lado del bar.",
+          "It's ten euros. | its ten yúros | Son diez euros.",
+          "It's on sale"
+        ],
+        porque: "Pregunta dónde (Where), así que se responde con un lugar: «It's downstairs»."
+      }
+    ]
+  },
+  {
+    id: "calle-bus", lugar: "calle", titulo: "La parada del bus",
+    escena: "Vas por el centro y una turista con un mapa te para.",
+    pasos: [
+      {
+        dicen: "Excuse me, where is the bus stop?",
+        opciones: [
+          "+Go straight on and turn left. | góu stréit on and tern left | Siga todo recto y gire a la izquierda.",
+          "Yes, there is a bus. | yes, déar is a bas | Sí, hay un bus.",
+          "I'm from Spain"
+        ],
+        porque: "Pregunta dónde está, así que se le explica el camino. Las direcciones se dan con el verbo solo: «Go straight on»."
+      },
+      {
+        dicen: "Is it far?",
+        opciones: [
+          "+No, it's about five minutes on foot. | nóu, its abáut fáiv mínits on fut | No, está a unos cinco minutos andando.",
+          "No, it isn't expensive. | nóu, it ísnt expénsiv | No, no es caro.",
+          "Yes, I can. | yes ái can | Sí, puedo."
+        ],
+        porque: "«Is it far?» pregunta por la distancia. La respuesta natural dice cuánto se tarda: «about five minutes on foot»."
+      }
+    ]
+  },
+  {
+    id: "calle-banco", lugar: "calle", titulo: "Un banco cerca",
+    escena: "Un señor mayor necesita sacar dinero y te pregunta en la calle.",
+    pasos: [
+      {
+        dicen: "Is there a bank near here? | is déar a bank níar jíar | ¿Hay un banco cerca de aquí?",
+        opciones: [
+          "+Yes, there is. It's opposite the hotel. | yes, déar is. its óposit di joutél | Sí, hay uno. Está enfrente del hotel.",
+          "Yes, it is. It's opposite the hotel. | yes, it is. its óposit di joutél | Sí, lo es. Está enfrente del hotel.",
+          "Yes, I do"
+        ],
+        porque: "A «Is there…?» se responde con «there»: «Yes, there is». «Yes, I do» responde a «Do you…?»."
+      },
+      {
+        dicen: "Thank you very much! | zénk yu véri mach | ¡Muchas gracias!",
+        opciones: [
+          "+You're welcome. | yor uélcam | De nada.",
+          "Here you are",
+          "I'm fine, thank you"
+        ],
+        porque: "A «Thank you» se responde «You're welcome» (de nada). «Here you are» se dice al darle algo a alguien."
+      }
+    ]
+  },
+  {
+    id: "entrevista-saludo", lugar: "entrevista", titulo: "Empieza la entrevista",
+    escena: "Tienes una entrevista para trabajar en un hotel. La jefa sale a buscarte y te da la mano.",
+    pasos: [
+      {
+        dicen: "Hello, I'm Sarah. Nice to meet you. | jelóu, áim séra. náis tu mít yu | Hola, soy Sarah. Encantada de conocerte.",
+        opciones: [
+          "+Nice to meet you too. | náis tu mít yu tu | Encantado de conocerte también.",
+          "Goodbye",
+          "I'm twenty-five. | áim tuénti fáiv | Tengo 25 años."
+        ],
+        porque: "Cuando alguien dice «Nice to meet you», se responde lo mismo añadiendo «too» (también)."
+      },
+      {
+        dicen: "Can you speak English? | can yu spik ínglish | ¿Hablas inglés?",
+        opciones: [
+          "+Yes, a little. I can speak Spanish too.",
+          "Yes, I am",
+          "Yes, it is"
+        ],
+        porque: "A «Can you…?» se responde con can o diciendo cuánto: «Yes, a little». «Yes, I am» responde a «Are you…?»."
+      }
+    ]
+  },
+  {
+    id: "entrevista-horario", lugar: "entrevista", titulo: "¿Cuándo puedes empezar?",
+    escena: "La entrevista va bien. Ahora te preguntan por los horarios.",
+    pasos: [
+      {
+        dicen: "Can you work weekends?",
+        opciones: [
+          "+Yes, I can. | yes ái can | Sí, puedo.",
+          "Yes, I do",
+          "Yes, it is"
+        ],
+        porque: "Si la pregunta empieza por «Can you…?», la respuesta corta lleva can: «Yes, I can». «Yes, I do» responde a «Do you…?»."
+      },
+      {
+        dicen: "When can you start? | uén can yu start | ¿Cuándo puedes empezar?",
+        opciones: [
+          "+I can start tomorrow",
+          "I start yesterday. | ái start yésterdei | Empiezo ayer (no tiene sentido).",
+          "I'm looking for a job"
+        ],
+        porque: "Te preguntan cuándo (When), así que dices el día: «I can start tomorrow». «Yesterday» es ayer."
+      },
+      {
+        dicen: "Great. What's your phone number? | gréit. uóts yor fóun námber | Genial. ¿Cuál es tu número de teléfono?",
+        opciones: [
+          "+It's six one two, three four five, six seven eight. | its siks uán tu, zrí for fáiv, siks séven éit | Es el 612 345 678.",
+          "I'm twelve. | áim tuélv | Tengo doce años.",
+          "It's twelve o'clock. | its tuélv oclók | Son las doce en punto."
+        ],
+        porque: "Los números de teléfono se dicen cifra a cifra: six, one, two… La edad y la hora son otra cosa."
+      }
+    ]
+  }
+];

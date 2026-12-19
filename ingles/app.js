@@ -7,9 +7,12 @@
      4. Guardar el progreso (cajas, días, racha, copia de seguridad)
      5. Audio (voz del móvil)
      6. Pantallas: Hoy, Curso, Buscar, Progreso
-     7. Sesión de estudio (lección, ejercicios y repasos)
+     7. Sesión de estudio (lección, ejercicios, pistas y repasos)
      8. Diálogos por papeles
-     9. Arranque
+     9. Situaciones
+    10. Modo escuchar
+    11. Celebraciones
+    12. Arranque
    ===================================================================== */
 "use strict";
 
@@ -169,6 +172,10 @@
   const nombreDia = (d) => (d.numero ? "Día " + d.numero : "Extra");
   const diasDeContenido = DIAS.filter((d) => d.numero);
 
+  // Dibujos (emoji) solo para las palabras que se pueden dibujar con claridad
+  const DIBUJOS = window.CURSO_DIBUJOS || {};
+  const dibujoDe = (item) => (item && item.id && DIBUJOS[item.id]) || "";
+
   /* ========= 3. COMPARAR RESPUESTAS Y OPCIONES FALSAS ========= */
 
   // Formas equivalentes que se aceptan al escribir
@@ -311,6 +318,7 @@
       dias: {},       // id del día → { hechos: [bloques], completado, dialogo }
       racha: { actual: 0, mejor: 0, ultimoDia: null, protecciones: [] },
       actividad: {},  // fecha → respuestas ese día
+      situaciones: {}, // id de la escena → { hecha, aciertos, total, mejor }
       diaActual: null
     };
   }
@@ -336,6 +344,7 @@
     if (!Array.isArray(p.racha.protecciones)) p.racha.protecciones = [];
     p.dias = d.dias || {};
     p.actividad = d.actividad || {};
+    p.situaciones = d.situaciones && typeof d.situaciones === "object" ? d.situaciones : {};
     const limpias = {};
     for (const [id, t] of Object.entries(d.tarjetas || {})) {
       if (TARJETAS.has(id)) limpias[id] = Object.assign({ subida: null, aciertos: 0, fallos: 0, desde: t.proximo }, t);
@@ -388,12 +397,18 @@
     }
   }
 
-  // Apunta un acierto o un fallo y mueve la tarjeta de caja
-  function responder(id, acierto) {
+  // Apunta un acierto o un fallo y mueve la tarjeta de caja.
+  // Si se usó la pista y se acierta, la tarjeta no sube de caja ese día.
+  function responder(id, acierto, conPista) {
     introducir(id);
     const t = P.tarjetas[id];
     const d = hoy();
-    if (acierto) {
+    const cajaAntes = t.caja;
+    if (acierto && conPista) {
+      t.aciertos++;
+      t.subida = d; // hoy ya no sube
+      if (t.proximo <= d) t.proximo = sumarDias(d, 1); // si tocaba repasarla, vuelve mañana
+    } else if (acierto) {
       t.aciertos++;
       // Como mucho sube una caja al día
       if (t.subida !== d) {
@@ -407,9 +422,20 @@
       t.subida = d;
       t.proximo = sumarDias(d, INTERVALOS[1]);
     }
+    contarRespuesta(d);
+    guardar();
+    return { subio: t.caja > cajaAntes, caja: t.caja, proximo: t.proximo };
+  }
+
+  // Cada respuesta (también en Situaciones) cuenta para la racha del día
+  function contarRespuesta(d) {
     P.actividad[d] = (P.actividad[d] || 0) + 1;
     if (P.actividad[d] === RESPUESTAS_PARA_RACHA) actualizarRacha(d);
-    guardar();
+  }
+
+  function cuandoTexto(fecha) {
+    const n = diasEntre(hoy(), fecha);
+    return n <= 0 ? "hoy" : n === 1 ? "mañana" : "dentro de " + n + " días";
   }
 
   function pendientes() {
@@ -482,7 +508,11 @@
     const e = datosDia(dia);
     const bloquesHechos = dia.bloques.every((_, i) => e.hechos.includes(i));
     const dialogoHecho = !dia.dialogo || Boolean(e.dialogo);
-    if (bloquesHechos && dialogoHecho && !e.completado) e.completado = hoy();
+    if (bloquesHechos && dialogoHecho && !e.completado) {
+      e.completado = hoy();
+      return true;
+    }
+    return false;
   }
   function marcarBloque(dia, b) {
     const e = datosDia(dia);
@@ -492,8 +522,9 @@
   }
   function marcarDialogo(dia) {
     datosDia(dia).dialogo = hoy();
-    revisarCompletado(dia);
+    const nuevo = revisarCompletado(dia);
     guardar();
+    return nuevo;
   }
   function siguienteBloque(dia) {
     const e = P.dias[dia.id];
@@ -539,6 +570,7 @@
   const Voz = {
     hay: "speechSynthesis" in window && "SpeechSynthesisUtterance" in window,
     voz: null,
+    vozEs: null,
     cargadas: false,
     sinIngles: false,
     ayudaMostrada: false
@@ -554,6 +586,8 @@
     Voz.voz = primero(ingles.filter((v) => /GB/i.test(v.lang))) ||
       primero(ingles.filter((v) => /US/i.test(v.lang))) || primero(ingles) || null;
     Voz.sinIngles = !Voz.voz;
+    const espanol = voces.filter((v) => /^es[-_]/i.test(v.lang));
+    Voz.vozEs = primero(espanol.filter((v) => /^es[-_]ES/i.test(v.lang))) || primero(espanol) || null;
     pintarAvisos();
   }
   if (Voz.hay) {
@@ -565,20 +599,44 @@
 
   function textoParaVoz(t) { return t.replace(/\.\.\./g, " ").replace(/\s+/g, " ").trim(); }
 
-  // Habla en inglés. Siempre se llama desde un toque (el iPhone lo exige)
-  function hablar(texto, despacio) {
-    if (!audioUsable()) {
-      mostrarAviso("Este móvil no tiene voz en inglés. La app funciona igual, sin audio.");
+  // El significado en español, preparado para leerlo en voz alta
+  function espanolParaVoz(t) {
+    return t.replace(/\([^)]*\)/g, " ").replace(/\s[/·]\s/g, ", ").replace(/(\p{L})-(\p{L})/gu, "$1 $2")
+      .replace(/\.\.\./g, " ").replace(/\s+/g, " ").trim();
+  }
+  const duracionEstimada = (texto, velocidad) => 700 + texto.length * 75 / velocidad;
+
+  // Habla. Siempre se empieza desde un toque (el iPhone lo exige).
+  // opciones: { idioma: "es", alTerminar: función, silencioso: true }
+  function hablar(texto, despacio, opciones) {
+    const o = opciones || {};
+    const espanol = o.idioma === "es";
+    const velocidad = despacio ? 0.65 : espanol ? 1 : 0.95;
+    const limpio = espanol ? espanolParaVoz(texto) : textoParaVoz(texto);
+    let terminado = false;
+    const terminar = () => {
+      if (terminado) return;
+      terminado = true;
+      if (o.alTerminar) o.alTerminar();
+    };
+    if (!Voz.hay || (!espanol && Voz.sinIngles)) {
+      if (!o.silencioso) mostrarAviso("Este móvil no tiene voz en inglés. La app funciona igual, sin audio.");
+      if (o.alTerminar) setTimeout(terminar, duracionEstimada(limpio, velocidad));
       return;
     }
     try {
-      const u = new SpeechSynthesisUtterance(textoParaVoz(texto));
-      if (Voz.voz) { u.voice = Voz.voz; u.lang = Voz.voz.lang; } else { u.lang = "en-GB"; }
-      u.rate = despacio ? 0.65 : 0.95;
+      const u = new SpeechSynthesisUtterance(limpio);
+      const voz = espanol ? Voz.vozEs : Voz.voz;
+      if (voz) { u.voice = voz; u.lang = voz.lang; } else { u.lang = espanol ? "es-ES" : "en-GB"; }
+      u.rate = velocidad;
       let empezo = false;
       u.onstart = () => { empezo = true; };
+      u.onend = terminar;
+      u.onerror = terminar;
       speechSynthesis.cancel();
       speechSynthesis.speak(u);
+      // Por si el navegador no avisa al terminar
+      if (o.alTerminar) setTimeout(terminar, duracionEstimada(limpio, velocidad) + 2500);
       setTimeout(() => {
         if (!empezo && !speechSynthesis.speaking && !Voz.ayudaMostrada) {
           Voz.ayudaMostrada = true;
@@ -586,7 +644,8 @@
         }
       }, 2500);
     } catch (error) {
-      mostrarAviso("No se ha podido reproducir el audio.");
+      if (!o.silencioso) mostrarAviso("No se ha podido reproducir el audio.");
+      if (o.alTerminar) setTimeout(terminar, 500);
     }
   }
 
@@ -619,8 +678,10 @@
   // Bloque de un elemento: inglés + pronunciación + significado (+ audio)
   function fichaElemento(t, opciones) {
     const o = opciones || {};
+    const dibujo = o.sinDibujo ? "" : dibujoDe(t);
     return h("div", { class: "ficha" + (o.grande ? " ficha-grande" : "") },
       h("div", { class: "ficha-textos" },
+        dibujo ? h("span", { class: "dibujo", "aria-hidden": "true", text: dibujo }) : null,
         h("p", { class: "en", lang: "en", text: t.en }),
         h("p", { class: "pron" }, h("span", { class: "etiqueta-pron", text: "Se dice " }), t.pron),
         h("p", { class: "es", text: t.es }),
@@ -717,7 +778,7 @@
   let vistaActual = "hoy";
   function irA(vista) {
     vistaActual = vista;
-    for (const v of ["hoy", "curso", "buscar", "progreso"]) {
+    for (const v of ["hoy", "curso", "situaciones", "buscar", "progreso"]) {
       $("#vista-" + v).hidden = v !== vista;
       const boton = $('#barra [data-vista="' + v + '"]');
       boton.classList.toggle("activa", v === vista);
@@ -729,6 +790,7 @@
   function pintarVista() {
     if (vistaActual === "hoy") pintarHoy();
     if (vistaActual === "curso") pintarCurso();
+    if (vistaActual === "situaciones") pintarSituaciones();
     if (vistaActual === "buscar") pintarBuscar();
     if (vistaActual === "progreso") pintarProgreso();
   }
@@ -821,6 +883,16 @@
       ),
       h("div", { class: "barra-avance", role: "progressbar", "aria-label": "Avance del curso", "aria-valuemin": "0", "aria-valuemax": "28", "aria-valuenow": String(diasCompletados()) },
         h("span", { style: "width:" + (diasCompletados() / 28 * 100) + "%" })),
+      h("div", { class: "accesos" },
+        h("button", { class: "tarjeta acceso", type: "button", onclick: () => irA("situaciones") },
+          h("span", { class: "acceso-emoji", "aria-hidden": "true", text: "💬" }),
+          h("span", { class: "acceso-titulo", text: "Situaciones" }),
+          h("span", { class: "acceso-texto", text: situacionesHechas() + " de " + SITUACIONES.length + " escenas" })),
+        h("button", { class: "tarjeta acceso", type: "button", onclick: () => abrirModoEscuchar() },
+          h("span", { class: "acceso-emoji", "aria-hidden": "true", text: "🎧" }),
+          h("span", { class: "acceso-titulo", text: "Modo escuchar" }),
+          h("span", { class: "acceso-texto", text: "Escucha y repite" }))
+      ),
       h("button", { class: "tarjeta atajo", type: "button", onclick: () => { irA("curso"); setTimeout(() => irASemana(4), 0); } },
         h("span", { class: "atajo-etiqueta", text: "Atajo" }),
         h("span", { class: "atajo-titulo", text: "Semana 4 · Inglés para el trabajo" }),
@@ -904,8 +976,10 @@
         acciones.push(h("button", { class: "boton primario grande ancho", type: "button", onclick: () => empezarRepasoDia(dia) }, "Practicar este día otra vez"));
       }
     }
+    acciones.push(h("button", { class: "boton secundario ancho", type: "button", onclick: () => abrirModoEscuchar({ tipo: "dia", dia }) },
+      h("span", { "aria-hidden": "true", text: "🎧" }), "Escuchar este día"));
     if (dia.dialogo) {
-      acciones.push(h("button", { class: "boton primario grande ancho", type: "button", onclick: () => abrirDialogo(dia) }, "Practicar el diálogo"));
+      acciones.unshift(h("button", { class: "boton primario grande ancho", type: "button", onclick: () => abrirDialogo(dia) }, "Practicar el diálogo"));
       acciones.push(h("button", { class: "boton secundario ancho", type: "button", onclick: () => empezarRepasoSemana(dia.semana) }, "Repasar las frases de la semana " + dia.semana));
     }
 
@@ -1053,7 +1127,9 @@
         dificiles.length
           ? h("ul", { class: "lista-fichas" }, dificiles.map(([id, t]) => h("li", {},
             fichaElemento(tarjeta(id), { extra: h("p", { class: "donde", text: t.fallos + (t.fallos === 1 ? " fallo" : " fallos") + " · " + t.aciertos + (t.aciertos === 1 ? " acierto" : " aciertos") }) }))))
-          : h("p", { class: "nota tarjeta", text: "Aquí verás las que más te cuesten. De momento, ninguna." })
+          : h("p", { class: "nota tarjeta", text: "Aquí verás las que más te cuesten. De momento, ninguna." }),
+        dificiles.length ? h("button", { class: "boton secundario ancho espacio-arriba", type: "button", onclick: () => abrirModoEscuchar({ tipo: "dificiles" }) },
+          h("span", { "aria-hidden": "true", text: "🎧" }), "Escuchar mis difíciles") : null
       ),
       h("section", { class: "tarjeta" },
         h("h2", { class: "seccion-titulo", text: "Copia de seguridad" }),
@@ -1304,6 +1380,7 @@
           h("p", { class: "pron" }, h("span", { class: "etiqueta-pron", text: "Se dice " }), t.pron),
           botonesAudio(t.en)
         ),
+        filaPista(paso, () => "Empieza por «" + t.es.replace(/^[¿¡(«"]+/, "").charAt(0).toUpperCase() + "…»"),
         h("div", { class: "opciones" }, ex.opciones.map((o) =>
           h("button", { class: "opcion", type: "button", "data-id": o.id, onclick: (ev) => corregir(paso, o.id === t.id, ev.currentTarget, respuesta) },
             h("span", { class: "opcion-texto", text: o.es })))),
@@ -1317,8 +1394,9 @@
             h("span", { class: "icono", svg: ICONOS.altavoz })),
           h("button", { class: "boton pequeno texto", type: "button", onclick: () => hablar(t.en, true) }, "Escuchar despacio")
         ),
+        filaPista(paso, () => "Empieza por «" + palabras(t.en)[0] + "…»"),
         h("div", { class: "opciones" }, ex.opciones.map((o) =>
-          h("button", { class: "opcion", type: "button", "data-id": o.id, lang: "en", onclick: (ev) => corregir(paso, o.id === t.id, ev.currentTarget, respuesta) },
+          h("button", { class: "opcion", type: "button", "data-id": o.id, lang: "en", onclick: (ev) => { paso.elegida = o.en; corregir(paso, o.id === t.id, ev.currentTarget, respuesta); } },
             h("span", { class: "opcion-texto", text: o.en }),
             h("span", { class: "opcion-detalle", text: o.pron + " · " + o.es })))),
         respuesta
@@ -1351,8 +1429,13 @@
         corregir(paso, normalizarIngles(escrito) === normalizarIngles(t.en), null, respuesta, escrito);
       });
       pintarFichas();
+      const primera = ex.banco.find((f) => f.i === 0);
       caja.append(
         h("div", { class: "pregunta" }, h("p", { class: "es grande", text: t.es })),
+        filaPista(paso, () => "La primera palabra es «" + primera.p + "»", () => {
+          ex.elegidas = [primera].concat(ex.elegidas.filter((f) => f !== primera));
+          pintarFichas();
+        }),
         frase, banco,
         h("div", { class: "pie-sesion" }, comprobar),
         respuesta
@@ -1379,17 +1462,121 @@
       );
       caja.append(
         h("div", { class: "pregunta" }, h("p", { class: "es grande", text: t.es })),
+        filaPista(paso, () => "Pista: " + patronPista(t.en)),
         campo, botones, respuesta
       );
     }
     return caja;
   }
 
+  // ----- Pistas -----
+  function filaPista(paso, textoPista, accion) {
+    const salida = h("p", { class: "pista-texto", "aria-live": "polite" });
+    const boton = h("button", {
+      class: "boton pequeno pista", type: "button",
+      onclick: () => {
+        paso.pista = true;
+        boton.disabled = true;
+        salida.textContent = textoPista();
+        if (accion) accion();
+      }
+    }, h("span", { "aria-hidden": "true", text: "💡" }), "Pista");
+    if (paso.pista) {
+      boton.disabled = true;
+      salida.textContent = textoPista();
+    }
+    return h("div", { class: "fila-pista" }, boton, salida);
+  }
+
+  // "I am happy" → "I __ _____"; una palabra sola → primera letra y huecos
+  function patronPista(en) {
+    const ps = palabras(textoParaVoz(en).replace(/[?!.,]+$/, ""));
+    if (ps.length === 1) return ps[0].charAt(0) + " " + "_ ".repeat(Math.max(0, ps[0].length - 1)).trim();
+    return [ps[0]].concat(ps.slice(1).map((p) => p.replace(/[A-Za-z0-9']/g, "_"))).join(" ");
+  }
+
+  // ----- Por qué está mal: una frase sencilla, solo si hay una regla clara -----
+  const ADJETIVOS = ["tall", "short", "young", "old", "friendly", "nice", "funny", "quiet", "busy", "big", "small",
+    "new", "clean", "dirty", "beautiful", "tired", "hungry", "good", "red", "white", "free", "black", "cured", "sparkling"];
+  const FRECUENCIA = ["always", "usually", "often", "sometimes", "never"];
+  const DIAS_SEMANA = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"];
+  const tokens = (t) => t.toLowerCase().replace(/[’‘`´]/g, "'").replace(/[.,!?¿¡;"]/g, " ").split(/\s+/).filter(Boolean);
+  const mismoGrupo = (a, b) => a.length === b.length && a.slice().sort().join(" ") === b.slice().sort().join(" ");
+
+  function explicarError(objetivo, escrito) {
+    if (!escrito || !escrito.trim()) return null;
+    const T = tokens(objetivo), W = tokens(escrito);
+    const TN = normalizarIngles(objetivo).split(" "), WN = normalizarIngles(escrito).split(" ");
+    const tn = " " + TN.join(" ") + " ", wn = " " + WN.join(" ") + " ";
+    const w = " " + W.join(" ") + " ";
+    const pregunta = /\?\s*$/.test(objetivo);
+
+    if (TN[0] === "it" && TN[1] === "is" && WN[0] === "is" && !pregunta)
+      return "En inglés no se quita el sujeto: se dice «It's…», nunca «Is…» solo.";
+    if ((T.includes("it's") && W.includes("its") && !T.includes("its")) || (T.includes("its") && W.includes("it's") && !T.includes("it's")))
+      return "«its» (sin apóstrofo) es «su», de una cosa; «it's» es «it is».";
+    if (/ can to | cannot to /.test(wn)) return "Después de can, el verbo va sin «to»: I can swim.";
+    if (tn.includes(" there is ") && wn.includes(" there are ") && !tn.includes(" there are "))
+      return "«There is» es para una cosa; «there are», para varias.";
+    if (tn.includes(" there are ") && wn.includes(" there is ") && !tn.includes(" there is "))
+      return "«There are» es para varias cosas; «there is», para una.";
+    if (/ (have|has) /.test(wn) && / years? /.test(wn) && / (i|you|he|she|we|they) (am|are|is) /.test(tn))
+      return "La edad se dice con «to be», no con «tener»: I am twenty-five.";
+    if (/ a (apple|hour|orange|egg|idea) /.test(w)) return "Antes de sonido de vocal se dice «an»: an apple, an hour.";
+    if (/ (mans|womans|childs|childrens|foots|tooths|peoples|mens|womens|persons) /.test(w))
+      return "Es un plural irregular: man → men, woman → women, child → children, foot → feet, tooth → teeth, person → people.";
+    if (/ hundreds /.test(wn) && / hundred /.test(tn)) return "«Hundred» no lleva -s detrás de un número: six hundred.";
+    if (/ fourty /.test(wn)) return "«Forty» (40) se escribe sin «u».";
+    if (/ dessert /.test(tn) && / desert /.test(wn)) return "«Dessert» (dos s) es postre; «desert» es desierto.";
+    if (/ desert /.test(tn) && / dessert /.test(wn)) return "«Desert» (una s) es desierto; «dessert» es postre.";
+    if (tn.includes(" does not ") && wn.includes(" do not ") && !tn.includes(" do not "))
+      return "Con he, she e it se dice «doesn't», no «don't».";
+    if (tn.includes(" do not ") && wn.includes(" does not ") && !tn.includes(" does not "))
+      return "Con I, you, we y they se dice «don't», no «doesn't».";
+    for (let i = 0; i < Math.min(TN.length, WN.length); i++) {
+      const a = TN[i], b = WN[i];
+      if (a === b) continue;
+      const antes = TN.slice(0, i);
+      const trasDoes = antes.includes("does") || (antes.includes("not") && antes.includes("does"));
+      if (trasDoes && (b === a + "s" || b === a + "es" || (a.endsWith("y") && b === a.slice(0, -1) + "ies") || (a === "have" && b === "has")))
+        return "Después de «doesn't» o «does», el verbo va sin -s: She doesn't work.";
+      const sujeto = antes.filter((x) => ["he", "she", "it", "i", "you", "we", "they"].includes(x)).pop();
+      if (["he", "she", "it"].includes(sujeto) && !trasDoes) {
+        if (a === "has" && b === "have") return "Con he, she e it, «have» cambia a «has»: She has a car.";
+        if (a === b + "s" || a === b + "es" || (a.endsWith("ies") && b === a.slice(0, -3) + "y"))
+          return "Con he, she e it el verbo lleva -s: she lives, he works.";
+      }
+      if (["i", "you", "we", "they"].includes(sujeto) && (b === a + "s" || b === a + "es"))
+        return "Con I, you, we y they el verbo va tal cual, sin -s.";
+      break;
+    }
+    if (pregunta && ["am", "are", "is"].includes(TN[0]) && WN[1] === TN[0] && WN[0] === TN[1])
+      return "Para preguntar con to be, el verbo va delante: Are you tired?";
+    if (pregunta && ["do", "does"].includes(TN[0]) && !["do", "does"].includes(WN[0]))
+      return "Para preguntar en presente se pone «do» o «does» delante: Do you work here?";
+    // Mismas palabras en otro orden
+    if (mismoGrupo(T, W)) {
+      const adv = T.find((x) => FRECUENCIA.includes(x));
+      if (adv && T.indexOf(adv) !== W.indexOf(adv))
+        return "always, usually, often, sometimes y never van antes del verbo, pero después de to be: I am never late.";
+      for (let i = 0; i < W.length - 1; i++) {
+        if (ADJETIVOS.includes(W[i + 1]) && T.indexOf(W[i + 1]) !== -1 && T[T.indexOf(W[i + 1]) + 1] === W[i])
+          return "El adjetivo va antes del sustantivo: a quiet street.";
+      }
+    }
+    if (DIAS_SEMANA.some((d) => tn.includes(" on " + d + " ")) && DIAS_SEMANA.some((d) => / (in|at) /.test(wn) && wn.includes(" " + d + " ")) && !/ on /.test(wn))
+      return "Con los días de la semana se usa «on»: on Monday.";
+    if (/ in the (morning|afternoon|evening) /.test(tn) && / (on|at) the (morning|afternoon|evening) /.test(wn))
+      return "Con las partes del día se usa «in the»: in the morning.";
+    if (/ at night /.test(tn) && / (in|on) the night /.test(wn)) return "Se dice «at night», sin «the».";
+    return null;
+  }
+
   // Corrige, guarda y enseña la respuesta (con pronunciación, significado y audio)
   function corregir(paso, acierto, botonElegido, zona, escrito) {
     const ex = paso.ex;
     const t = ex.t;
-    responder(t.id, acierto);
+    const info = responder(t.id, acierto, paso.pista);
     S.respuestas++;
     if (acierto) S.aciertos++;
 
@@ -1406,6 +1593,7 @@
       }
     });
     contenedor.classList.add("respondido");
+    contenedor.querySelectorAll(".fila-pista button").forEach((b) => { b.disabled = true; });
 
     // Si fallas, se vuelve a preguntar más adelante en esta sesión
     if (!acierto) {
@@ -1423,13 +1611,21 @@
       extra = h("p", { class: "nota" }, "Has escrito: ", h("span", { lang: "en", class: "tachado", text: escrito }));
     }
 
+    // Por qué: solo si hay una regla clara
+    const regla = !acierto ? explicarError(t.en, escrito || paso.elegida || "") : null;
+    let notaCaja = null;
+    if (acierto && paso.pista) notaCaja = "Con pista: hoy no sube de caja. Mañana la repasas otra vez.";
+    else if (acierto && info.subio) notaCaja = "Sube a la caja " + info.caja + " · próximo repaso " + cuandoTexto(info.proximo) + ".";
+
     zona.replaceChildren(
-      h("div", { class: "correccion " + (acierto ? "bien" : "mal"), role: "status" },
+      h("div", { class: "correccion " + (acierto ? "bien celebra" : "mal"), role: "status" },
         h("p", { class: "correccion-titulo" },
           h("span", { class: "marca", svg: acierto ? ICONOS.bien : ICONOS.mal }),
-          acierto ? "¡Correcto!" : "Casi. La respuesta es:"),
+          acierto ? alAzar(["¡Correcto!", "¡Muy bien!", "¡Eso es!", "¡Perfecto!"]) : "Casi. La respuesta es:"),
         extra,
         fichaElemento(t),
+        regla ? h("p", { class: "explicacion" }, h("strong", { text: "Por qué: " }), regla) : null,
+        notaCaja ? h("p", { class: "nota", text: notaCaja }) : null,
         !acierto ? h("p", { class: "nota", text: "Te la volveré a preguntar en un momento." }) : null,
         h("button", { class: "boton primario grande ancho", type: "button", onclick: siguientePaso }, "Continuar")
       )
@@ -1455,10 +1651,13 @@
     }
     acciones.push(h("button", { class: "boton secundario grande ancho", type: "button", onclick: salirDeSesion }, "Terminar"));
 
+    if (diasNuevos.length) setTimeout(lanzarConfeti, 60);
     return h("div", { class: "pagina sesion" },
-      h("div", { class: "contenido-sesion entrar resumen" },
-        h("span", { class: "icono resumen-icono", svg: ICONOS.bien }),
-        h("h2", { class: "titulo-grande", text: "Sesión terminada" }),
+      h("div", { class: "contenido-sesion entrar resumen" + (diasNuevos.length ? " dia-terminado" : "") },
+        diasNuevos.length
+          ? h("span", { class: "resumen-fiesta", "aria-hidden": "true", text: "🎉" })
+          : h("span", { class: "icono resumen-icono", svg: ICONOS.bien }),
+        h("h2", { class: "titulo-grande", text: diasNuevos.length ? "¡Día terminado!" : "Sesión terminada" }),
         h("section", { class: "cifras" },
           cifra(String(S.respuestas), "respuestas"),
           cifra(String(S.aciertos), "aciertos"),
@@ -1515,7 +1714,7 @@
 
     if (D.terminado) {
       pagina.append(h("div", { class: "tarjeta fin-dialogo" },
-        h("p", { class: "correccion-titulo" }, h("span", { class: "marca", svg: ICONOS.bien }), "¡Diálogo terminado!"),
+        h("p", { class: "correccion-titulo" }, h("span", { class: "marca", svg: ICONOS.bien }), D.diaNuevo ? "¡Día terminado! 🎉" : "¡Diálogo terminado!"),
         h("p", { class: "nota", text: "Prueba ahora con el otro papel o con el texto oculto." }),
         h("div", { class: "acciones" },
           h("button", { class: "boton primario grande ancho", type: "button", onclick: () => empezarDialogo(D.rol === "A" ? "B" : "A") }, "Cambiar de papel"),
@@ -1569,8 +1768,9 @@
   function avanzarDialogo() {
     if (D.i >= D.dia.dialogo.lineas.length - 1) {
       D.terminado = true;
-      marcarDialogo(D.dia);
+      D.diaNuevo = marcarDialogo(D.dia);
       repintarDialogo();
+      if (D.diaNuevo) lanzarConfeti();
       return;
     }
     D.i++;
@@ -1580,7 +1780,392 @@
     if (ultima) ultima.scrollIntoView({ block: "center" });
   }
 
-  /* ================== 9. ARRANQUE ================== */
+  /* ================== 9. SITUACIONES ================== */
+
+  // Frases del curso (tarjetas y diálogos), para completar las de las escenas
+  const claveFrase = (t) => t.toLowerCase().replace(/[’‘]/g, "'").replace(/[.!?]+$/, "").trim();
+  const FRASES_CURSO = new Map();
+  for (const t of TARJETAS.values()) FRASES_CURSO.set(claveFrase(t.en), t);
+  for (const d of DIAS) if (d.dialogo) for (const l of d.dialogo.lineas) if (!FRASES_CURSO.has(claveFrase(l.en))) FRASES_CURSO.set(claveFrase(l.en), l);
+
+  // "inglés | pronunciación | significado", o solo el inglés si la frase es del curso
+  function leerFrase(texto) {
+    const partes = texto.split("|").map((x) => x.trim());
+    if (partes.length === 3 && partes.every(Boolean)) {
+      return { en: partes[0], pron: partes[1], es: partes[2], deCurso: FRASES_CURSO.has(claveFrase(partes[0])) };
+    }
+    const delCurso = FRASES_CURSO.get(claveFrase(partes[0]));
+    if (!delCurso) throw new Error("Situaciones: falta la pronunciación de «" + partes[0] + "»");
+    return { id: delCurso.id, en: delCurso.en, pron: delCurso.pron, es: delCurso.es, deCurso: true };
+  }
+
+  const LUGARES = {
+    bar: { nombre: "En el bar", emoji: "🍺" },
+    tienda: { nombre: "En la tienda", emoji: "🛍️" },
+    hotel: { nombre: "En el hotel", emoji: "🏨" },
+    calle: { nombre: "En la calle", emoji: "🗺️" },
+    entrevista: { nombre: "En una entrevista", emoji: "💼" }
+  };
+
+  const SITUACIONES = (window.CURSO_SITUACIONES || []).map((s) => ({
+    id: s.id, lugar: s.lugar, titulo: s.titulo, escena: s.escena,
+    pasos: s.pasos.map((p) => ({
+      dicen: leerFrase(p.dicen),
+      porque: p.porque,
+      opciones: p.opciones.map((o) => Object.assign(leerFrase(o.replace(/^\+/, "")), { buena: o.startsWith("+") }))
+    }))
+  }));
+  const situacionesHechas = () => SITUACIONES.filter((s) => P.situaciones && P.situaciones[s.id]).length;
+
+  // Ajustes pequeños de esta sección (clave propia que empieza por ingles_)
+  const CLAVE_AJUSTES = "ingles_ajustes";
+  function leerAjustes() {
+    try { return JSON.parse(localStorage.getItem(CLAVE_AJUSTES)) || {}; } catch (e) { return {}; }
+  }
+  function guardarAjuste(clave, valor) {
+    const a = leerAjustes();
+    a[clave] = valor;
+    try { localStorage.setItem(CLAVE_AJUSTES, JSON.stringify(a)); } catch (e) { /* nada */ }
+  }
+
+  function pintarSituaciones() {
+    const v = $("#vista-situaciones");
+    const grupos = Object.keys(LUGARES).map((clave) => ({ clave, escenas: SITUACIONES.filter((s) => s.lugar === clave) }))
+      .filter((g) => g.escenas.length);
+    v.replaceChildren(
+      h("header", { class: "cabecera" },
+        h("h1", { text: "Situaciones" }),
+        h("p", { class: "subtitulo", text: "Escenas cortas del trabajo y de la calle. Te dicen algo en inglés y eliges qué responderías." })
+      ),
+      h("p", { class: "nota", text: situacionesHechas() + " de " + SITUACIONES.length + " escenas hechas" }),
+      ...grupos.map((g) => h("section", { class: "semana" },
+        h("h2", { class: "semana-titulo" },
+          h("span", { class: "semana-num", text: LUGARES[g.clave].emoji + " " + LUGARES[g.clave].nombre })),
+        h("ul", { class: "lista-dias" }, g.escenas.map((s) => {
+          const r = P.situaciones[s.id];
+          return h("li", {},
+            h("button", { class: "fila-dia" + (r ? " hecho" : ""), type: "button", onclick: () => abrirSituacion(s) },
+              h("span", { class: "dia-num emoji", "aria-hidden": "true" }, r ? h("span", { class: "icono", svg: ICONOS.bien }) : LUGARES[s.lugar].emoji),
+              h("span", { class: "dia-textos" },
+                h("span", { class: "dia-nombre", text: s.titulo }),
+                h("span", { class: "dia-detalle", text: s.pasos.length + " preguntas" + (r ? " · Hecha · mejor resultado " + r.mejor + " de " + r.total : "") })
+              ),
+              h("span", { class: "flecha", "aria-hidden": "true", text: "›" })
+            ));
+        }))
+      ))
+    );
+  }
+
+  let SIT = null;
+  function abrirSituacion(escena) {
+    pedirGuardadoPersistente();
+    SIT = { s: escena, i: 0, aciertos: 0, elegida: null, orden: escena.pasos.map((p) => mezclar(p.opciones)) };
+    abrirPantalla(pintarSituacion);
+  }
+  function repintarSituacion() { repintarPantalla(pintarSituacion()); }
+
+  function pintarSituacion() {
+    const s = SIT.s;
+    const soloEscuchar = Boolean(leerAjustes().soloEscuchar);
+    const salir = () => { SIT = null; if (Voz.hay) speechSynthesis.cancel(); cerrarPantalla(); };
+    const botonModo = h("button", {
+      class: "boton pequeno texto", type: "button", "aria-pressed": soloEscuchar ? "true" : "false",
+      onclick: () => { guardarAjuste("soloEscuchar", !soloEscuchar); repintarSituacion(); }
+    }, soloEscuchar ? "Ver texto" : "Solo escuchar");
+    const pagina = h("div", { class: "pagina situacion" },
+      cabecera(LUGARES[s.lugar].nombre, salir, "Salir de la escena", botonModo),
+      h("h2", { class: "titulo-dia", text: s.titulo }),
+      h("section", { class: "regla escena" },
+        h("p", { class: "sobretitulo", text: "La escena" }),
+        h("p", { text: s.escena })
+      )
+    );
+
+    if (SIT.i >= s.pasos.length) {
+      const total = s.pasos.length;
+      const antes = P.situaciones[s.id];
+      P.situaciones[s.id] = { hecha: hoy(), aciertos: SIT.aciertos, total, mejor: Math.max(SIT.aciertos, antes ? antes.mejor : 0) };
+      guardar();
+      const perfecta = SIT.aciertos === total;
+      if (perfecta) setTimeout(lanzarConfeti, 60);
+      const siguiente = SITUACIONES[(SITUACIONES.indexOf(s) + 1) % SITUACIONES.length];
+      pagina.append(h("div", { class: "tarjeta fin-dialogo resumen-escena" },
+        h("p", { class: "correccion-titulo" }, h("span", { class: "marca", svg: ICONOS.bien }),
+          perfecta ? "¡Escena perfecta!" : "Escena terminada"),
+        h("p", { class: "racha-num" }, h("strong", { text: SIT.aciertos + " de " + total }), " respuestas buenas"),
+        h("p", { class: "nota", text: perfecta ? "Lo has entendido todo." : "Repítela cuando quieras: así se queda mejor." }),
+        h("div", { class: "acciones" },
+          h("button", { class: "boton primario grande ancho", type: "button", onclick: () => { pila.pop(); abrirSituacion(siguiente); } }, "Siguiente escena"),
+          h("button", { class: "boton secundario ancho", type: "button", onclick: () => { pila.pop(); abrirSituacion(s); } }, "Repetir"),
+          h("button", { class: "boton texto ancho", type: "button", onclick: salir }, "Volver"))
+      ));
+      return pagina;
+    }
+
+    const paso = s.pasos[SIT.i];
+    const respondido = SIT.elegida !== null;
+    const verTexto = !soloEscuchar || respondido;
+    pagina.append(
+      h("p", { class: "sobretitulo", text: "Pregunta " + (SIT.i + 1) + " de " + s.pasos.length }),
+      h("div", { class: "burbuja otra dicen" + (verTexto ? "" : " escondida") },
+        h("p", { class: "quien", text: "Te dicen:" }),
+        verTexto ? h("p", { class: "en", lang: "en", text: paso.dicen.en }) : h("p", { class: "oculto-aviso visible", text: "Escucha con atención" }),
+        verTexto ? h("p", { class: "pron" }, h("span", { class: "etiqueta-pron", text: "Se dice " }), paso.dicen.pron) : null,
+        verTexto ? h("p", { class: "es", text: paso.dicen.es }) : null,
+        botonesAudio(paso.dicen.en)
+      ),
+      h("p", { class: "sobretitulo", text: "¿Qué respondes?" })
+    );
+    const opciones = h("div", { class: "opciones" + (respondido ? " respondido" : "") });
+    for (const o of SIT.orden[SIT.i]) {
+      const elegida = SIT.elegida === o;
+      const b = h("button", {
+        class: "opcion" + (respondido && o.buena ? " correcta" : "") + (respondido && elegida && !o.buena ? " incorrecta" : ""),
+        type: "button", lang: "en", disabled: respondido,
+        onclick: () => elegirEnSituacion(o)
+      },
+        respondido && (o.buena || elegida) ? h("span", { class: "marca", svg: o.buena ? ICONOS.bien : ICONOS.mal, "aria-label": o.buena ? "La buena" : "Tu respuesta" }) : null,
+        h("span", { class: "opcion-texto", text: o.en }),
+        h("span", { class: "opcion-pron", text: o.pron }),
+        h("span", { class: "opcion-detalle", text: o.es })
+      );
+      opciones.append(b);
+    }
+    pagina.append(opciones);
+
+    if (respondido) {
+      const buena = paso.opciones.find((o) => o.buena);
+      const acierto = SIT.elegida.buena;
+      pagina.append(h("div", { class: "correccion " + (acierto ? "bien celebra" : "mal"), role: "status" },
+        h("p", { class: "correccion-titulo" },
+          h("span", { class: "marca", svg: acierto ? ICONOS.bien : ICONOS.mal }),
+          acierto ? "¡Bien dicho!" : "Mejor así:"),
+        fichaElemento(buena),
+        h("p", { class: "explicacion" }, h("strong", { text: "Por qué: " }), paso.porque),
+        h("button", {
+          class: "boton primario grande ancho", type: "button",
+          onclick: () => { SIT.i++; SIT.elegida = null; repintarSituacion(); hablarDicen(); }
+        }, SIT.i + 1 < s.pasos.length ? "Siguiente" : "Ver resultado")
+      ));
+    }
+    return pagina;
+  }
+
+  function hablarDicen() {
+    if (SIT && SIT.i < SIT.s.pasos.length) hablar(SIT.s.pasos[SIT.i].dicen.en, false);
+  }
+
+  function elegirEnSituacion(opcion) {
+    if (SIT.elegida) return;
+    SIT.elegida = opcion;
+    if (opcion.buena) SIT.aciertos++;
+    contarRespuesta(hoy());
+    guardar();
+    repintarSituacion();
+    const buena = SIT.s.pasos[SIT.i].opciones.find((o) => o.buena);
+    hablar(buena.en, false);
+    const zona = $("#pantalla .correccion");
+    if (zona) zona.scrollIntoView({ block: "nearest" });
+  }
+
+  /* ================== 10. MODO ESCUCHAR ================== */
+  // Suena seguido: inglés → pausa para repetir → inglés despacio → significado en español
+
+  function listaDificiles() {
+    return Object.entries(P.tarjetas)
+      .filter(([, t]) => t.fallos > 0)
+      .sort((a, b) => b[1].fallos - a[1].fallos || a[1].caja - b[1].caja)
+      .slice(0, 20)
+      .map(([id]) => tarjeta(id));
+  }
+
+  function abrirModoEscuchar(origen) {
+    pedirGuardadoPersistente();
+    if (origen) {
+      const elementos = origen.tipo === "dificiles"
+        ? listaDificiles()
+        : origen.dia.elementos.map(tarjeta).concat(origen.dia.dialogo ? origen.dia.dialogo.lineas : []);
+      const titulo = origen.tipo === "dificiles" ? "Mis palabras difíciles" : nombreDia(origen.dia) + " · " + origen.dia.titulo;
+      if (!elementos.length) {
+        mostrarAviso("Todavía no tienes palabras difíciles. ¡Bien!");
+        return;
+      }
+      E = { titulo, elementos, i: 0, fase: "listo", pausado: true, turno: 0 };
+      abrirPantalla(pintarEscucha);
+      return;
+    }
+    abrirPantalla(pintarElegirEscucha);
+  }
+
+  function pintarElegirEscucha() {
+    const dificiles = listaDificiles();
+    return h("div", { class: "pagina" },
+      cabecera("Modo escuchar", cerrarPantalla, "Volver"),
+      h("h2", { class: "titulo-dia", text: "Escucha y repite" }),
+      h("p", { class: "nota", text: "Suena cada frase en inglés, te deja tiempo para repetirla en voz alta, la repite despacio y te dice el significado en español. Ideal con auriculares." }),
+      h("button", {
+        class: "fila-dia" + (dificiles.length ? "" : " apagada"), type: "button",
+        onclick: () => abrirModoEscuchar({ tipo: "dificiles" })
+      },
+        h("span", { class: "dia-num emoji", "aria-hidden": "true", text: "⭐" }),
+        h("span", { class: "dia-textos" },
+          h("span", { class: "dia-nombre", text: "Mis palabras difíciles" }),
+          h("span", { class: "dia-detalle", text: dificiles.length ? dificiles.length + " elementos" : "Aún no hay: aparecen cuando fallas algo" })),
+        h("span", { class: "flecha", "aria-hidden": "true", text: "›" })),
+      ...CURSO.semanas.map((sem) => h("section", { class: "semana" },
+        h("h3", { class: "semana-titulo" }, h("span", { class: "semana-num", text: "Semana " + sem.numero }), h("span", { text: sem.titulo })),
+        h("ul", { class: "lista-dias" }, sem.dias.map((d) => h("li", {},
+          h("button", { class: "fila-dia", type: "button", onclick: () => abrirModoEscuchar({ tipo: "dia", dia: d }) },
+            h("span", { class: "dia-num", "aria-hidden": "true", text: d.numero || "+" }),
+            h("span", { class: "dia-textos" },
+              h("span", { class: "dia-nombre", text: nombreDia(d) + " · " + d.titulo }),
+              h("span", { class: "dia-detalle", text: (d.elementos.length ? d.elementos.length + " elementos" : "") + (d.dialogo ? (d.elementos.length ? " + " : "") + "diálogo" : "") })),
+            h("span", { class: "flecha", "aria-hidden": "true", text: "›" })))))
+      ))
+    );
+  }
+
+  let E = null;
+  const TEXTO_FASE = {
+    listo: "Pulsa «Empezar» para escuchar",
+    en: "Escucha",
+    repite: "Ahora repítelo en voz alta",
+    lento: "Otra vez, despacio",
+    es: "Significado",
+    pausa: "En pausa",
+    fin: "¡Terminado!"
+  };
+
+  function pintarEscucha() {
+    const it = E.elementos[E.i];
+    const salir = () => { detenerEscucha(); E = null; cerrarPantalla(); };
+    const tiempoRepetir = Math.min(7000, 1800 + palabras(it.en).length * 450);
+    const fase = E.pausado && E.fase !== "listo" && E.fase !== "fin" ? "pausa" : E.fase;
+    const enMarcha = !E.pausado && E.fase !== "fin";
+    return h("div", { class: "pagina escucha" },
+      cabecera("Modo escuchar", salir, "Salir del modo escuchar"),
+      h("p", { class: "sobretitulo", text: E.titulo }),
+      h("div", { class: "barra-avance", role: "progressbar", "aria-label": "Avance", "aria-valuemin": "0", "aria-valuemax": String(E.elementos.length), "aria-valuenow": String(E.i + 1) },
+        h("span", { style: "width:" + ((E.i + 1) / E.elementos.length * 100) + "%" })),
+      h("p", { class: "nota", text: (E.i + 1) + " de " + E.elementos.length }),
+      h("div", { class: "tarjeta" }, fichaElemento(it, { grande: true, sinAudio: true })),
+      h("p", { class: "fase fase-" + fase, "aria-live": "polite", text: TEXTO_FASE[fase] }),
+      fase === "repite" ? h("div", { class: "barra-turno" }, h("span", { style: "animation-duration:" + tiempoRepetir + "ms" })) : null,
+      h("div", { class: "controles" },
+        h("button", { class: "boton secundario control", type: "button", onclick: repetirEscucha, "aria-label": "Repetir esta frase" },
+          h("span", { "aria-hidden": "true", text: "↺" }), "Repetir"),
+        h("button", { class: "boton primario control principal", type: "button", onclick: alternarEscucha },
+          E.fase === "listo" ? "Empezar" : E.fase === "fin" ? "Otra vez" : enMarcha ? "Pausa" : "Seguir"),
+        h("button", { class: "boton secundario control", type: "button", onclick: siguienteEscucha, "aria-label": "Siguiente frase", disabled: E.i >= E.elementos.length - 1 },
+          "Siguiente", h("span", { "aria-hidden": "true", text: "›" }))
+      )
+    );
+  }
+  function repintarEscucha() { if (E) repintarPantalla(pintarEscucha()); }
+
+  // Cada cambio de fase lleva un número de turno: lo que llega tarde se ignora
+  function faseEscucha(fase) {
+    if (!E) return;
+    const turno = ++E.turno;
+    E.fase = fase;
+    E.pausado = false;
+    repintarEscucha();
+    const it = E.elementos[E.i];
+    const luego = (siguiente, espera) => () => {
+      setTimeout(() => { if (E && E.turno === turno && !E.pausado) faseEscucha(siguiente); }, espera);
+    };
+    if (fase === "en") hablar(it.en, false, { alTerminar: luego("repite", 250), silencioso: true });
+    else if (fase === "repite") luego("lento", Math.min(7000, 1800 + palabras(it.en).length * 450))();
+    else if (fase === "lento") hablar(it.en, true, { alTerminar: luego("es", 350), silencioso: true });
+    else if (fase === "es") hablar(it.es, false, { idioma: "es", alTerminar: luego("avanzar", 900), silencioso: true });
+    else if (fase === "avanzar") {
+      if (E.i < E.elementos.length - 1) {
+        E.i++;
+        faseEscucha("en");
+      } else {
+        E.fase = "fin";
+        E.pausado = true;
+        repintarEscucha();
+      }
+    }
+  }
+  function detenerEscucha() {
+    if (!E) return;
+    E.turno++;
+    E.pausado = true;
+    if (Voz.hay) speechSynthesis.cancel();
+  }
+  function alternarEscucha() {
+    if (E.fase === "fin") { E.i = 0; faseEscucha("en"); return; }
+    if (E.fase === "listo") { faseEscucha("en"); return; }
+    if (E.pausado) { faseEscucha(E.fase === "avanzar" ? "en" : E.fase); return; }
+    detenerEscucha();
+    repintarEscucha();
+  }
+  function repetirEscucha() { detenerEscucha(); faseEscucha("en"); }
+  function siguienteEscucha() {
+    detenerEscucha();
+    if (E.i < E.elementos.length - 1) E.i++;
+    faseEscucha("en");
+  }
+
+  /* ================== 11. CELEBRACIONES ================== */
+
+  const movimientoReducido = () => window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  // Confeti corto y propio (sin personajes). Con "reducir movimiento", no se lanza.
+  function lanzarConfeti() {
+    if (movimientoReducido()) return;
+    const lienzo = h("canvas", { class: "confeti", "aria-hidden": "true" });
+    document.body.append(lienzo);
+    const escala = window.devicePixelRatio || 1;
+    const ancho = innerWidth, alto = innerHeight;
+    lienzo.width = ancho * escala;
+    lienzo.height = alto * escala;
+    const ctx = lienzo.getContext("2d");
+    if (!ctx) { lienzo.remove(); return; }
+    ctx.scale(escala, escala);
+    const estilo = getComputedStyle(document.documentElement);
+    const colores = ["--primario", "--acento", "--bien", "--mal"].map((v) => estilo.getPropertyValue(v).trim() || "#2d47d9");
+    const piezas = Array.from({ length: 90 }, () => ({
+      x: ancho / 2 + (Math.random() - 0.5) * 60,
+      y: alto * 0.35,
+      vx: (Math.random() - 0.5) * 11,
+      vy: -Math.random() * 11 - 4,
+      giro: Math.random() * Math.PI,
+      vg: (Math.random() - 0.5) * 0.3,
+      tam: 6 + Math.random() * 6,
+      color: colores[Math.floor(Math.random() * colores.length)],
+      redonda: Math.random() < 0.35
+    }));
+    const inicio = performance.now();
+    const DURACION = 1700;
+    function dibujar(ahora) {
+      const t = ahora - inicio;
+      ctx.clearRect(0, 0, ancho, alto);
+      ctx.globalAlpha = Math.max(0, 1 - Math.max(0, t - DURACION * 0.6) / (DURACION * 0.4));
+      for (const p of piezas) {
+        p.vy += 0.32;
+        p.vx *= 0.99;
+        p.x += p.vx;
+        p.y += p.vy;
+        p.giro += p.vg;
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.giro);
+        ctx.fillStyle = p.color;
+        if (p.redonda) { ctx.beginPath(); ctx.arc(0, 0, p.tam / 2, 0, Math.PI * 2); ctx.fill(); }
+        else ctx.fillRect(-p.tam / 2, -p.tam / 4, p.tam, p.tam / 2);
+        ctx.restore();
+      }
+      if (t < DURACION) requestAnimationFrame(dibujar);
+      else lienzo.remove();
+    }
+    requestAnimationFrame(dibujar);
+  }
+
+  /* ================== 12. ARRANQUE ================== */
 
   function arrancar() {
     // Comprobación del contenido: debe coincidir con los totales del encargo
@@ -1591,7 +2176,7 @@
 
     document.querySelectorAll("#barra [data-vista]").forEach((b) => {
       b.addEventListener("click", () => {
-        if (pila.length) { pila.length = 0; S = null; D = null; mostrarPantalla(); }
+        if (pila.length) { detenerEscucha(); pila.length = 0; S = null; D = null; SIT = null; E = null; mostrarPantalla(); }
         irA(b.dataset.vista);
       });
     });
@@ -1612,6 +2197,7 @@
   window.InglesApp = {
     CURSO, TARJETAS, DIAS, normalizarIngles, esCorrecta, respuestasValidas, opcionesFalsas, seConfunden,
     responder, pendientes, rachaVisible, exportar, leerCopia, hoy, sumarDias, partirEnBloques,
+    explicarError, patronPista, SITUACIONES, DIBUJOS, espanolParaVoz,
     progreso: () => P
   };
 
