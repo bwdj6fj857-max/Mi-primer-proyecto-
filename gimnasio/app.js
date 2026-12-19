@@ -109,7 +109,43 @@
     }
   };
   const CUANTOS = { 45: 5, 60: 6, 90: 8 };
-  const nombreTipo = (t) => (TIPOS[t] ? TIPOS[t].nombre : "Entreno");
+  // ---------- Días a mi medida ("Elegir músculos") ----------
+  // Se guardan como "m:pecho,hombros,triceps" (en el orden de GRUPOS). Los tipos de siempre no cambian.
+  const PEQUENOS = ["gemelos", "antebrazo", "cuello"];
+  const esMusculos = (t) => typeof t === "string" && t.startsWith("m:");
+  const gruposDe = (t) => (esMusculos(t) ? t.slice(2).split(",").filter((g) => GRUPOS[g]) : []);
+  const tipoMusculos = (grupos) => "m:" + Object.keys(GRUPOS).filter((g) => grupos.includes(g)).join(",");
+  const tipoValido = (t) => Boolean(TIPOS[t]) || (esMusculos(t) && gruposDe(t).length > 0 && gruposDe(t).length === t.slice(2).split(",").length);
+  function nombreAuto(grupos) {
+    const l = grupos.map((g, i) => (i ? GRUPOS[g].toLowerCase() : GRUPOS[g]));
+    return l.length > 1 ? l.slice(0, -1).join(", ") + " y " + l[l.length - 1] : l[0] || "Entreno";
+  }
+  // Orden: glúteo; los grandes (cuádriceps, femoral, pecho, espalda, hombros); los medianos; los pequeños al final
+  function ordenGrupos(grupos) {
+    const rango = (g) => (g === "gluteo" ? 0 : GRANDES.includes(g) ? 1 : PEQUENOS.includes(g) ? 3 : 2);
+    const claves = Object.keys(GRUPOS);
+    return grupos.slice().sort((a, b) => rango(a) - rango(b) || claves.indexOf(a) - claves.indexOf(b));
+  }
+  // Huecos: uno por músculo (el de los grandes, un ejercicio grande) y el resto repartido entre los no pequeños
+  function huecosMusculos(grupos) {
+    const orden = ordenGrupos(grupos);
+    const huecos = orden.map((g) => [g, GRANDES.includes(g) ? 1 : 0]);
+    const reparto = orden.filter((g) => !PEQUENOS.includes(g));
+    const ciclo = reparto.length ? reparto : orden;
+    for (let i = 0; huecos.length < 8; i++) huecos.push([ciclo[i % ciclo.length], 0]);
+    return huecos.map(([g, grande], k) => [g, grande, k + 1]);
+  }
+  function defTipo(t) {
+    if (TIPOS[t]) return TIPOS[t];
+    if (!tipoValido(t)) return null;
+    const g = gruposDe(t);
+    return { nombre: nombreAuto(ordenGrupos(g)), clase: "t6", huecos: huecosMusculos(g), musculos: g };
+  }
+  const nombreTipo = (t, aj = P.ajustes) => {
+    if (aj && aj.nombres && aj.nombres[t]) return aj.nombres[t];
+    const d = defTipo(t);
+    return d ? d.nombre : "Entreno";
+  };
 
   // ---------- Planes de la semana ----------
   const PLANES = {
@@ -175,7 +211,10 @@
     if (!a) return a;
     const r = Object.assign({}, a, { dias: Object.assign({}, a.dias) });
     if (NIVEL_ANTIGUO[r.nivel]) r.nivel = NIVEL_ANTIGUO[r.nivel];
-    for (const d of Object.keys(r.dias)) if (!TIPOS[r.dias[d]]) delete r.dias[d];
+    for (const d of Object.keys(r.dias)) if (!tipoValido(r.dias[d])) delete r.dias[d];
+    const nombres = {};
+    if (r.nombres && typeof r.nombres === "object") for (const [k, v] of Object.entries(r.nombres)) if (tipoValido(k) && typeof v === "string" && v.trim()) nombres[k] = v.trim().slice(0, 40);
+    r.nombres = nombres;
     if (!r.plan) {
       const elegidos = Object.keys(r.dias).map(Number);
       const g = diasDelPlan("gluteo", elegidos);
@@ -260,7 +299,7 @@
   function planDelDia(tipo, t, aj) {
     aj = aj || P.ajustes || { minutos: 60, nivel: "principiante", plan: "gluteo", dias: {} };
     const nivel = NIVEL_ANTIGUO[aj.nivel] || aj.nivel;
-    const def = TIPOS[tipo];
+    const def = defTipo(tipo);
     if (!def) return [];
     const n = CUANTOS[aj.minutos] || 6;
     const occ = ocurrencia(t, tipo, aj);
@@ -277,10 +316,11 @@
       usados.add(ej.id);
       elegidos.push({ id: ej.id, grande: Boolean(grande), orden: k });
     });
-    const gluteoPrimero = tipo.startsWith("gluteo");
+    const propio = Boolean(def.musculos);
+    const gluteoPrimero = tipo.startsWith("gluteo") || (propio && def.musculos.includes("gluteo"));
     const peso = (x) => {
       const e = EJ.get(x.id);
-      return (gluteoPrimero && e.grupo === "gluteo" ? 0 : 2) + (x.grande || e.tipo === "grande" ? 0 : 1);
+      return (gluteoPrimero && e.grupo === "gluteo" ? 0 : 2) + (x.grande || e.tipo === "grande" ? 0 : 1) + (propio && PEQUENOS.includes(e.grupo) ? 4 : 0);
     };
     elegidos.sort((a, b) => peso(a) - peso(b) || a.orden - b.orden);
     return elegidos.map((x) => {
@@ -509,7 +549,7 @@
         h("span", {}, h("strong", { text: r.estaSemana + "/" + r.meta }), " esta semana"),
         h("span", {}, h("strong", { text: String(r.semanas) }), r.semanas === 1 ? " semana seguida" : " semanas seguidas")) : null);
   }
-  const claseTipo = (t) => (TIPOS[t] ? TIPOS[t].clase : "");
+  const claseTipo = (t) => { const d = defTipo(t); return d ? d.clase : ""; };
   // Foto grande del ejercicio; al tocarla se abre cómo se hace
   function fotoGrande(ej) {
     return h("button", { class: "foto-hoy", type: "button", "aria-label": "Cómo se hace: " + ej.nombre, onclick: () => abrirFicha(ej) },
@@ -569,8 +609,15 @@
     const fondo = h("div", { class: "fondo-modal", onclick: (ev) => { if (ev.target === fondo) fondo.remove(); } });
     anadir(fondo, h("div", { class: "modal", role: "dialog", "aria-modal": "true", "aria-label": "¿Qué entrenas hoy?" },
       h("h2", { text: "¿Qué entrenas hoy?" }),
-      h("div", { class: "opciones-tipo" }, Object.entries(TIPOS).map(([k, x]) =>
-        h("button", { class: "boton secundario ancho tipo " + x.clase, type: "button", onclick: () => { fondo.remove(); empezarEntreno(k); } }, x.nombre))),
+      h("button", { class: "boton primario ancho", type: "button", onclick: () => {
+        fondo.remove();
+        abrirElegirMusculos({ minutos: P.ajustes ? P.ajustes.minutos : 60, alGuardar: (t, nom) => { if (P.ajustes) ponerNombre(P.ajustes, t, nom); guardar(); empezarEntreno(t); } });
+      } }, "Elegir músculos"),
+      h("div", { class: "opciones-tipo" },
+        [...new Set(Object.values((P.ajustes && P.ajustes.dias) || {}).filter(esMusculos))].map((t) =>
+          h("button", { class: "boton secundario ancho tipo t6", type: "button", onclick: () => { fondo.remove(); empezarEntreno(t); } }, nombreTipo(t))),
+        Object.entries(TIPOS).map(([k, x]) =>
+          h("button", { class: "boton secundario ancho tipo " + x.clase, type: "button", onclick: () => { fondo.remove(); empezarEntreno(k); } }, x.nombre))),
       h("button", { class: "boton texto ancho", type: "button", onclick: () => fondo.remove() }, "Cancelar")));
     document.body.append(fondo);
   }
@@ -719,6 +766,7 @@
             h("span", { class: "fila-detalle", text: hechas + " de " + x.series.length + " series hechas" })),
           h("span", { class: "flecha", "aria-hidden": "true", text: "›" })));
       })),
+      h("button", { class: "boton secundario ancho", type: "button", onclick: anadirMusculo }, "+ Añadir un músculo"),
       h("button", { class: "boton texto ancho peligro", type: "button", onclick: descartarEntreno }, "Descartar este entreno")));
   }
   function salirEntreno() {
@@ -893,6 +941,7 @@
     abrirPantalla(() => h("div", { class: "pagina ficha" },
       cabeceraPantalla("Cómo se hace"),
       visorFotos(ej, false),
+      mapaEjercicio(ej),
       h("div", {},
         h("h2", { class: "nombre-ejercicio", text: ej.nombre }),
         h("p", { class: "nombre-en", text: ej.en })),
@@ -964,17 +1013,199 @@
       fuente("acsm2026", "schoenfeld2017", "baz2022"));
   }
 
+  // ---------- MAPA DEL CUERPO (dibujo propio, de frente y de espalda) ----------
+  // Cada zona lleva data-g con su grupo. "par" = se dibuja también su reflejo (lado derecho).
+  const reflejo = (d) => d.replace(/(-?\d+(?:\.\d+)?) (-?\d+(?:\.\d+)?)/g, (m, x, y) => (160 - Number(x)) + " " + y);
+  function formaSVG([tipo, a, par], g) {
+    const dato = g ? ` data-g="${g}" class="zona"` : "";
+    const una = (t, v) => t === "e" ? `<ellipse cx="${v[0]}" cy="${v[1]}" rx="${v[2]}" ry="${v[3]}"${dato}/>`
+      : t === "r" ? `<rect x="${v[0]}" y="${v[1]}" width="${v[2]}" height="${v[3]}" rx="${v[4] || 0}"${dato}/>`
+        : `<path d="${v}"${dato}/>`;
+    let out = una(tipo, a);
+    if (par) out += una(tipo, tipo === "e" ? [160 - a[0], a[1], a[2], a[3]] : tipo === "r" ? [160 - a[0] - a[2], a[1], a[2], a[3], a[4]] : reflejo(a));
+    return out;
+  }
+  const SILUETA = [
+    ["e", [80, 24, 16, 17]], ["r", [72, 36, 16, 16, 4]],
+    ["p", "M50 54 Q80 46 110 54 L114 70 L108 150 Q106 162 110 176 L50 176 Q54 162 52 150 L46 70 Z"],
+    ["p", "M47 58 Q34 60 32 80 L28 120 Q34 126 42 122 L50 86 Z", 1],
+    ["p", "M28 120 L22 162 Q27 170 34 166 L42 122 Z", 1],
+    ["e", [26, 172, 6, 7], 1],
+    ["p", "M50 174 L80 178 L78 250 Q77 282 74 318 L60 318 Q57 282 56 250 Z", 1],
+    ["e", [67, 324, 10, 5], 1]
+  ];
+  const ZONAS = {
+    frente: [
+      ["cuello", ["r", [73, 37, 14, 14, 4]]], ["trapecio", ["p", "M72 48 L58 56 L72 58 Z", 1]],
+      ["hombros", ["e", [49, 66, 11, 10], 1]], ["pecho", ["p", "M61 60 Q78 56 79 62 L79 88 Q68 92 59 84 Q55 72 61 60 Z", 1]],
+      ["biceps", ["e", [40, 94, 7, 16], 1]], ["antebrazo", ["e", [31, 142, 6, 17], 1]], ["abdomen", ["r", [64, 94, 32, 58, 9]]],
+      ["cuadriceps", ["e", [64, 212, 11, 32], 1]], ["aductores", ["e", [76, 202, 3.5, 17], 1]], ["gemelos", ["e", [66, 284, 7, 22], 1]]
+    ],
+    espalda: [
+      ["cuello", ["r", [73, 37, 14, 13, 4]]], ["trapecio", ["p", "M80 44 L104 58 L80 92 L56 58 Z"]],
+      ["espalda", ["p", "M58 70 L77 94 L77 134 Q64 128 56 112 L54 80 Z", 1]], ["hombros", ["e", [49, 66, 11, 10], 1]],
+      ["lumbar", ["r", [68, 134, 24, 24, 6]]], ["triceps", ["e", [40, 94, 7, 16], 1]], ["antebrazo", ["e", [31, 142, 6, 17], 1]],
+      ["gluteo", ["e", [67, 182, 13, 13], 1]], ["isquios", ["e", [65, 228, 11, 26], 1]], ["aductores", ["e", [77, 214, 3.5, 15], 1]],
+      ["gemelos", ["e", [66, 282, 9, 22], 1]]
+    ]
+  };
+  const SEC_GRUPO = { "glúteo": "gluteo", "cuádriceps": "cuadriceps", "femoral": "isquios", "aductores": "aductores", "abductores": "aductores", "gemelos": "gemelos", "pecho": "pecho", "dorsal": "espalda", "espalda media": "espalda", "zona lumbar": "lumbar", "hombros": "hombros", "trapecio": "trapecio", "bíceps": "biceps", "tríceps": "triceps", "antebrazo": "antebrazo", "abdomen": "abdomen", "cuello": "cuello" };
+  // opts.clases: { grupo: "principal" | "secundario" | "bajo" | "bien" | "alto" }; opts.alTocar(grupo) opcional
+  function mapaCuerpo(opts) {
+    const figura = (lado, titulo) => `<figure class="mapa-figura"><svg viewBox="0 0 160 335" role="img" aria-label="${opts.etiqueta || "Mapa del cuerpo"} (${titulo.toLowerCase()})">` +
+      `<g class="cuerpo">${SILUETA.map((f) => formaSVG(f)).join("")}</g><g>${ZONAS[lado].map(([g, f]) => formaSVG(f, g)).join("")}</g></svg><figcaption>${titulo}</figcaption></figure>`;
+    const caja = h("div", { class: "mapa" + (opts.alTocar ? " tocable" : ""), svg: figura("frente", "De frente") + figura("espalda", "De espalda") });
+    for (const z of caja.querySelectorAll("[data-g]")) {
+      const g = z.getAttribute("data-g");
+      const c = opts.clases && opts.clases[g];
+      if (c) z.classList.add(c);
+      if (opts.alTocar) z.addEventListener("click", () => opts.alTocar(g));
+    }
+    return caja;
+  }
+  function mapaEjercicio(ej) {
+    const clases = {};
+    for (const s of ej.secundarios || []) if (SEC_GRUPO[s]) clases[SEC_GRUPO[s]] = "secundario";
+    clases[ej.grupo] = "principal";
+    const sec = [...new Set((ej.secundarios || []).map((s) => SEC_GRUPO[s]).filter((g) => g && g !== ej.grupo))];
+    return h("section", { class: "bloque" },
+      mapaCuerpo({ clases, etiqueta: "Trabaja sobre todo: " + GRUPOS[ej.grupo] + (sec.length ? "; también: " + sec.map((g) => GRUPOS[g]).join(", ") : "") }),
+      h("p", { class: "leyenda-mapa" },
+        h("span", {}, h("span", { class: "muestra-mapa principal" }), "Sobre todo: " + GRUPOS[ej.grupo]),
+        sec.length ? h("span", {}, h("span", { class: "muestra-mapa secundario" }), "También: " + sec.map((g) => GRUPOS[g].toLowerCase()).join(", ")) : null));
+  }
+  // Series de la semana en el cuerpo: poco (menos de 10), bien (10–20), mucho (más de 20)
+  const estadoSeries = (n) => (n === 0 ? null : n < 10 ? ["bajo", "poco"] : n <= 20 ? ["bien", "bien"] : ["alto", "mucho"]);
+  function tarjetaMapaSemana(aj) {
+    const c = seriesSemana(aj);
+    const clases = {};
+    for (const g of Object.keys(GRUPOS)) { const e = estadoSeries(c[g]); if (e) clases[g] = e[0]; }
+    const info = h("p", { class: "mapa-info", "aria-live": "polite", text: "Toca un músculo para ver sus series." });
+    const decir = (g) => { const e = estadoSeries(c[g]); info.textContent = GRUPOS[g] + ": " + c[g] + (c[g] === 1 ? " serie" : " series") + (e ? " · " + e[1] : " · sin series esta semana"); };
+    return h("section", { class: "bloque" },
+      h("h2", { text: "Tu semana en el cuerpo" }),
+      mapaCuerpo({ clases, alTocar: decir, etiqueta: "Series de tu plan esta semana" }),
+      info,
+      h("p", { class: "leyenda-mapa" },
+        h("span", {}, h("span", { class: "muestra-mapa bajo" }), "Poco: menos de 10"),
+        h("span", {}, h("span", { class: "muestra-mapa bien" }), "Bien: 10 a 20"),
+        h("span", {}, h("span", { class: "muestra-mapa alto" }), "Mucho: más de 20")),
+      h("div", { class: "botones-musculo" }, Object.keys(GRUPOS).filter((g) => c[g] > 0 || GRANDES.includes(g)).map((g) => {
+        const e = estadoSeries(c[g]);
+        return h("button", { class: "chip-musculo " + (e ? e[0] : ""), type: "button", onclick: () => decir(g) }, GRUPOS[g] + " " + c[g]);
+      })),
+      h("details", { class: "plegable" }, h("summary", { text: "Ver la lista con los avisos" }), tablaSeries(aj)));
+  }
+
+  // ---------- ELEGIR MÚSCULOS ----------
+  function abrirElegirMusculos({ inicial = [], minutos = 60, nombre = null, alGuardar }) {
+    const sel = new Set(inicial);
+    let nombrePropio = nombre;
+    const pintar = () => {
+      const orden = ordenGrupos([...sel]);
+      const k = orden.length, n = CUANTOS[minutos] || 6;
+      let aviso = null;
+      if (k > n) aviso = "Con " + minutos + " minutos caben unos " + n + " ejercicios: " + nombreAuto(orden.slice(n)).toLowerCase() + " se quedarían fuera. Puedes añadirlos durante el entreno.";
+      else if (k && k * 2 > n) aviso = "Con " + minutos + " minutos caben unos " + n + " ejercicios; algunos músculos tendrán solo uno.";
+      const auto = nombreAuto(orden);
+      const campo = h("input", { class: "campo campo-dato", type: "text", maxlength: "40", autocomplete: "off", value: nombrePropio || (k ? auto : ""), placeholder: "Nombre del día", "aria-label": "Nombre del día" });
+      campo.addEventListener("input", () => { nombrePropio = campo.value.trim() && campo.value.trim() !== auto ? campo.value.trim() : null; });
+      const tocar = (g) => { if (sel.has(g)) sel.delete(g); else sel.add(g); repintarPantalla(); };
+      return h("div", { class: "pagina elegir-musculos" },
+        cabeceraPantalla("Elige los músculos"),
+        mapaCuerpo({ clases: Object.fromEntries([...sel].map((g) => [g, "principal"])), alTocar: tocar, etiqueta: "Músculos elegidos" }),
+        h("div", { class: "cuadricula-musculos", role: "group", "aria-label": "Músculos" }, Object.keys(GRUPOS).map((g) =>
+          h("button", { class: "boton-musculo" + (sel.has(g) ? " activo" : ""), type: "button", "aria-pressed": sel.has(g) ? "true" : "false", onclick: () => tocar(g) }, GRUPOS[g]))),
+        h("p", { class: "nota", text: k ? k + (k === 1 ? " músculo" : " músculos") + " · unos " + n + " ejercicios en " + minutos + " min" : "Toca los músculos que quieres entrenar." }),
+        aviso ? h("p", { class: "aviso-suave", text: aviso }) : null,
+        k ? h("label", { class: "dato" }, h("span", { class: "dato-nombre", text: "Nombre del día" }), campo) : null,
+        h("button", { class: "boton primario grande ancho", type: "button", onclick: () => {
+          if (!sel.size) { avisar("Toca al menos un músculo."); return; }
+          const tipo = tipoMusculos([...sel]);
+          cerrarPantalla();
+          alGuardar(tipo, nombrePropio);
+        } }, "Guardar"));
+    };
+    abrirPantalla(pintar);
+  }
+  const ponerNombre = (aj, tipo, nombre) => {
+    aj.nombres = aj.nombres || {};
+    if (nombre) aj.nombres[tipo] = nombre; else delete aj.nombres[tipo];
+  };
+
+  // Qué toca cada día: si el plan es de los hechos, se ve la lista; si no, un selector por día
+  function filasSemana(b, conDescanso) {
+    const dias = ORDEN_SEMANA.filter((d) => b.dias[d]);
+    if (!dias.length) return h("p", { class: "nota", text: "Elige al menos un día." });
+    if (b.plan !== "manual") return [
+      h("ul", { class: "semana-plan" }, dias.map((d) => h("li", {},
+        h("span", { class: "fila-dia-nombre", text: mayus(DIAS_LARGO[d]) }),
+        h("span", { class: "sobretitulo-tipo " + claseTipo(b.dias[d]), text: nombreTipo(b.dias[d], b) })))),
+      h("button", { class: "boton texto", type: "button", onclick: () => { b.plan = "manual"; repintarPantalla(); } }, "Cambiar algún día")];
+    const propios = [...new Set(Object.values(b.dias).filter(esMusculos))];
+    return h("ul", { class: "semana-plan" }, dias.map((d) => {
+      const actual = b.dias[d];
+      const sel = h("select", { class: "campo selector", "aria-label": "Qué toca el " + DIAS_LARGO[d] },
+        Object.entries(TIPOS).map(([k, x]) => h("option", { value: k, selected: actual === k }, x.nombre)),
+        propios.map((t) => h("option", { value: t, selected: actual === t }, nombreTipo(t, b))),
+        h("option", { value: "__musculos" }, esMusculos(actual) ? "Cambiar músculos…" : "Elegir músculos…"),
+        conDescanso ? h("option", { value: "descanso" }, "Descanso") : null);
+      sel.addEventListener("change", () => {
+        if (sel.value === "__musculos") {
+          abrirElegirMusculos({ inicial: gruposDe(actual), minutos: b.minutos, nombre: b.nombres && b.nombres[actual], alGuardar: (t, nom) => { b.dias[d] = t; ponerNombre(b, t, nom); repintarPantalla(); } });
+          return;
+        }
+        if (sel.value === "descanso") delete b.dias[d]; else b.dias[d] = sel.value;
+        repintarPantalla();
+      });
+      return h("li", {}, h("span", { class: "fila-dia-nombre", text: mayus(DIAS_LARGO[d]) }), sel);
+    }));
+  }
+
+  // Durante el entreno: añadir un ejercicio de otro músculo al final
+  function anadirMusculo() {
+    const A = P.actual;
+    const nivel = P.ajustes ? NIVEL_ANTIGUO[P.ajustes.nivel] || P.ajustes.nivel : "principiante";
+    const fondo = h("div", { class: "fondo-modal", onclick: (ev) => { if (ev.target === fondo) fondo.remove(); } });
+    const elegir = (g) => {
+      const enUso = new Set(A.ejercicios.map((e) => e.id));
+      const lista = candidatos([g], false, nivel).filter((e) => !enUso.has(e.id));
+      const libres = lista.length ? lista : EJERCICIOS.filter((e) => e.grupo === g && !enUso.has(e.id));
+      if (!libres.length) { avisar("Ya tienes todos los de " + GRUPOS[g].toLowerCase() + "."); return; }
+      const ej = libres[((numeroSemana(hoy()) % libres.length) + libres.length) % libres.length];
+      const o = objetivo(ej, false, nivel);
+      A.ejercicios.push(nuevoEjercicioEnCurso({ id: ej.id, grande: false, objetivo: { series: o.series, reps: o.reps, medida: o.medida }, descanso: o.descanso }));
+      guardar();
+      fondo.remove();
+      repintarPantalla();
+      avisar("Añadido al final: " + ej.nombre);
+    };
+    anadir(fondo, h("div", { class: "modal", role: "dialog", "aria-modal": "true", "aria-label": "Añadir un músculo" },
+      h("h2", { text: "Añadir un músculo" }),
+      h("p", { class: "nota", text: "Se añade 1 ejercicio al final." }),
+      h("div", { class: "cuadricula-musculos" }, Object.keys(GRUPOS).map((g) =>
+        h("button", { class: "boton-musculo", type: "button", onclick: () => elegir(g) }, GRUPOS[g]))),
+      h("button", { class: "boton texto ancho", type: "button", onclick: () => fondo.remove() }, "Cancelar")));
+    document.body.append(fondo);
+  }
+
   // ---------- BIENVENIDA: una pregunta por pantalla ----------
   function abrirBienvenida() {
     const b = ajustesPorDefecto();
     let paso = 0;
-    let planCambiado = false;
     const elegidos = () => Object.keys(b.dias).map(Number);
     const rehacer = () => { if (b.plan !== "manual") b.dias = diasDelPlan(b.plan, elegidos()); };
-    const TOTAL = 4;
+    const TOTAL = 5;
     const ir = (n) => { paso = n; repintarPantalla(); };
     const opcionGrande = (activo, titulo, frase, al) => h("button", { class: "opcion grande" + (activo ? " activo" : ""), type: "button", "aria-pressed": activo ? "true" : "false", onclick: al },
       h("span", { class: "opcion-titulo", text: titulo }), frase ? h("span", { class: "opcion-frase", text: frase }) : null);
+    const COMO = [
+      ["gluteo", "Glúteo prioritario", "Glúteo 3 días, siempre primero."],
+      ["ppl", "Empuje, tirón y pierna", "Pecho-hombro-tríceps / espalda-bíceps / pierna."],
+      ["torso-pierna", "Torso y pierna", "Un día torso, otro pierna."],
+      ["completo", "Cuerpo completo", "Todo el cuerpo cada día."],
+      ["manual", "Elijo yo los músculos", "Tú decides qué toca cada día."]
+    ];
     const pasos = [
       // 1. Días
       () => [
@@ -986,33 +1217,26 @@
           } }, CORTO[d]))),
         h("p", { class: "nota", text: "Lo mínimo recomendado: 2 días." }),
         avisoSalud()],
-      // 2. Qué toca cada día
-      () => {
-        const n = elegidos().length;
-        const rec = planRecomendado(n);
-        return [
-          h("h1", { class: "pregunta", text: "¿Qué toca cada día?" }),
-          h("p", { class: "nota", text: PLANES[b.plan].nombre }),
-          h("ul", { class: "semana-plan" }, ORDEN_SEMANA.filter((d) => b.dias[d]).map((d) => {
-            if (b.plan !== "manual") return h("li", {}, h("span", { class: "fila-dia-nombre", text: mayus(DIAS_LARGO[d]) }), h("span", { class: "sobretitulo-tipo " + claseTipo(b.dias[d]), text: nombreTipo(b.dias[d]) }));
-            const sel = h("select", { class: "campo selector", "aria-label": "Qué toca el " + DIAS_LARGO[d] },
-              Object.entries(TIPOS).map(([k, x]) => h("option", { value: k, selected: b.dias[d] === k }, x.nombre)));
-            sel.addEventListener("change", () => { b.dias[d] = sel.value; });
-            return h("li", {}, h("span", { class: "fila-dia-nombre", text: mayus(DIAS_LARGO[d]) }), sel);
-          })),
-          h("details", { class: "plegable", open: planCambiado },
-            h("summary", { text: "Elegir otro plan" }),
-            h("div", { class: "opciones" }, Object.entries(PLANES).map(([k, x]) =>
-              h("button", { class: "opcion" + (b.plan === k ? " activo" : ""), type: "button", "aria-pressed": b.plan === k ? "true" : "false", onclick: () => { b.plan = k; planCambiado = true; rehacer(); repintarPantalla(); } },
-                h("span", { class: "opcion-titulo" }, x.nombre, n && k === rec ? h("span", { class: "insignia rec", text: "Para " + n + (n === 1 ? " día" : " días") }) : null),
-                h("span", { class: "opcion-frase", text: x.frase })))))];
-      },
-      // 3. Tiempo
+      // 2. Cómo entrenas
+      () => [
+        h("h1", { class: "pregunta", text: "¿Cómo sueles entrenar?" }),
+        h("div", { class: "opciones", role: "group", "aria-label": "Cómo entrenas" }, COMO.map(([k, t, f]) =>
+          opcionGrande(b.plan === k, t, f, () => {
+            b.plan = k;
+            if (k === "manual") b.dias = diasDelPlan("gluteo", elegidos()); else rehacer();
+            repintarPantalla();
+          })))],
+      // 3. Qué toca cada día
+      () => [
+        h("h1", { class: "pregunta", text: "¿Qué toca cada día?" }),
+        b.plan === "manual" ? h("p", { class: "nota", text: "En cada día, elige «Elegir músculos…» o un día ya hecho." }) : h("p", { class: "nota", text: PLANES[b.plan].nombre }),
+        filasSemana(b, false)],
+      // 4. Tiempo
       () => [
         h("h1", { class: "pregunta", text: "¿Cuánto tiempo por sesión?" }),
         h("div", { class: "opciones", role: "group", "aria-label": "Tiempo por sesión" }, [45, 60, 90].map((m) =>
           opcionGrande(b.minutos === m, m + " min", CUANTOS[m] + " ejercicios", () => { b.minutos = m; repintarPantalla(); })))],
-      // 4. Nivel
+      // 5. Nivel
       () => [
         h("h1", { class: "pregunta", text: "¿Cuál es tu nivel?" }),
         h("div", { class: "opciones", role: "group", "aria-label": "Nivel" }, Object.entries(NIVELES).map(([k, x]) =>
@@ -1027,7 +1251,7 @@
       repintarPantalla();
       irA("hoy");
     };
-    const textoBoton = () => (paso === TOTAL - 1 ? "Empezar" : paso === 1 && !planCambiado ? "Me vale así" : "Siguiente");
+    const textoBoton = () => (paso === TOTAL - 1 ? "Empezar" : paso === 2 ? "Me vale así" : "Siguiente");
     pilaPantallas.length = 0;
     abrirPantalla(() => h("div", { class: "pagina bienvenida-paso" },
       h("div", { class: "pasos-puntos", role: "img", "aria-label": "Paso " + (paso + 1) + " de " + TOTAL },
@@ -1040,7 +1264,7 @@
 
   // ---------- AJUSTES (y primera vez) ----------
   function ajustesPorDefecto() {
-    return { dias: { 1: "gluteo-pierna", 3: "gluteo-pierna", 5: "gluteo-pecho-hombros" }, minutos: 60, nivel: "principiante", plan: "gluteo" };
+    return { dias: { 1: "gluteo-pierna", 3: "gluteo-pierna", 5: "gluteo-pecho-hombros" }, minutos: 60, nivel: "principiante", plan: "gluteo", nombres: {} };
   }
   function abrirAjustes(primeraVez) {
     if (primeraVez) { abrirBienvenida(); return; }
@@ -1095,16 +1319,7 @@
               h("span", { class: "opcion-frase", text: x.frase }))))),
         h("section", { class: "tarjeta" },
           h("h2", { text: "Tu semana" }),
-          n
-            ? h("div", { class: "lista-dias" }, ORDEN_SEMANA.filter((d) => borrador.dias[d]).map((d) => {
-              if (borrador.plan !== "manual") return h("p", { class: "fila-dia" }, h("span", { class: "fila-dia-nombre", text: mayus(DIAS_LARGO[d]) }), h("span", { class: "sobretitulo-tipo " + TIPOS[borrador.dias[d]].clase, text: nombreTipo(borrador.dias[d]) }));
-              const sel = h("select", { class: "campo selector", "aria-label": "Qué toca el " + DIAS_LARGO[d] },
-                Object.entries(TIPOS).map(([k, x]) => h("option", { value: k, selected: borrador.dias[d] === k }, x.nombre)),
-                h("option", { value: "descanso" }, "Descanso"));
-              sel.addEventListener("change", () => { if (sel.value === "descanso") delete borrador.dias[d]; else borrador.dias[d] = sel.value; repintarPantalla(); });
-              return h("label", { class: "fila-dia" }, h("span", { class: "fila-dia-nombre", text: mayus(DIAS_LARGO[d]) }), sel);
-            }))
-            : h("p", { class: "nota", text: "Elige arriba al menos un día." })),
+          filasSemana(borrador, true)),
         h("section", { class: "tarjeta" },
           h("h2", { text: "¿Cuánto tiempo tienes por sesión?" }),
           h("div", { class: "segmentos", role: "group", "aria-label": "Tiempo por sesión" }, [45, 60, 90].map((m) =>
@@ -1153,7 +1368,7 @@
       const hechos = entrenosDe(f);
       const plan = f >= t ? tipoDelDia(f) : null;
       const tipo = hechos.length ? hechos[0].tipo : plan;
-      const clase = ["celda", hechos.length ? "entrenado" : plan ? "planeado" : "", tipo && TIPOS[tipo] ? TIPOS[tipo].clase : "", f === t ? "hoy" : "", f === diaElegido ? "elegido" : ""].filter(Boolean).join(" ");
+      const clase = ["celda", hechos.length ? "entrenado" : plan ? "planeado" : "", tipo ? claseTipo(tipo) : "", f === t ? "hoy" : "", f === diaElegido ? "elegido" : ""].filter(Boolean).join(" ");
       const etiqueta = d + " de " + MESES[m - 1] + (hechos.length ? ", entrenado: " + nombreTipo(hechos[0].tipo) : plan ? ", planeado: " + nombreTipo(plan) : "");
       celdas.push(h("button", { class: clase, type: "button", "aria-label": etiqueta, "aria-pressed": f === diaElegido ? "true" : "false", onclick: () => { diaElegido = f; pintarCalendario(); } },
         h("span", { class: "celda-num", text: String(d) }), h("span", { class: "marca", "aria-hidden": "true" })));
@@ -1190,7 +1405,7 @@
     const caja = h("section", { class: "tarjeta detalle-dia" }, h("h2", { text: mayus(fechaBonita(f)) }));
     if (hechos.length) {
       for (const e of hechos) anadir(caja,
-        h("p", { class: "sobretitulo " + (TIPOS[e.tipo] ? TIPOS[e.tipo].clase : ""), text: nombreTipo(e.tipo) + " · " + duracion(e) }),
+        h("p", { class: "sobretitulo " + claseTipo(e.tipo), text: nombreTipo(e.tipo) + " · " + duracion(e) }),
         listaEntreno(e));
     } else if (f >= hoy() && plan) {
       anadir(caja, h("p", { text: "Planeado: " + nombreTipo(plan) + "." }),
@@ -1265,7 +1480,7 @@
       h("section", { class: "cifras" },
         cifra(String(P.entrenos.length), P.entrenos.length === 1 ? "entreno" : "entrenos"),
         cifra(String(racha().semanas), "semanas cumpliendo el plan")),
-      P.ajustes ? tablaSeries(P.ajustes) : null,
+      P.ajustes ? tarjetaMapaSemana(P.ajustes) : null,
       h("section", { class: "tarjeta" },
         h("h2", { text: "Mis récords" }),
         principales.length
@@ -1763,5 +1978,5 @@
   }
 
   // Para las pruebas
-  window.GymApp = { EJERCICIOS, EJ, TIPOS, GRUPOS, PLANES, planDelDia, diasDelPlan, planRecomendado, seriesSemana, migrarAjustes, calcularNutricion, mediasSemanales, revision, hoy, sumarDias, ultimaVez, textoUltimaVez, sugerencia, racha, leerCopia, progreso: () => P };
+  window.GymApp = { EJERCICIOS, EJ, TIPOS, GRUPOS, defTipo, tipoMusculos, nombreTipo, PLANES, planDelDia, diasDelPlan, planRecomendado, seriesSemana, migrarAjustes, calcularNutricion, mediasSemanales, revision, hoy, sumarDias, ultimaVez, textoUltimaVez, sugerencia, racha, leerCopia, progreso: () => P };
 })();
