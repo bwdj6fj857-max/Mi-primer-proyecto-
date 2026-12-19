@@ -56,10 +56,20 @@
   const EJERCICIOS = window.GYM_EJERCICIOS || [];
   const EJ = new Map(EJERCICIOS.map((e) => [e.id, e]));
   const GRUPOS = {
-    gluteo: "Glúteo", cuadriceps: "Cuádriceps", isquios: "Isquiotibiales", aductores: "Aductores",
-    gemelos: "Gemelos", pecho: "Pecho", hombros: "Hombros", espalda: "Espalda",
-    biceps: "Bíceps", triceps: "Tríceps", abdomen: "Abdomen"
+    gluteo: "Glúteo", cuadriceps: "Cuádriceps", isquios: "Femoral", aductores: "Aductores y abductores",
+    gemelos: "Gemelos", pecho: "Pecho", espalda: "Espalda", lumbar: "Zona lumbar", hombros: "Hombros",
+    trapecio: "Trapecio", biceps: "Bíceps", triceps: "Tríceps", antebrazo: "Antebrazo", abdomen: "Abdomen", cuello: "Cuello"
   };
+  // Músculos grandes: en ellos se avisa si las series de la semana se quedan cortas o se pasan
+  const GRANDES = ["gluteo", "cuadriceps", "isquios", "pecho", "espalda", "hombros"];
+
+  // ---------- Niveles ----------
+  const NIVELES = {
+    principiante: { nombre: "Principiante", frase: "Llevas menos de 6 meses entrenando con pesas (o vuelves tras mucho tiempo).", dias: [2, 3] },
+    intermedio: { nombre: "Intermedio", frase: "Llevas entre 6 meses y 2 años entrenando con constancia.", dias: [3, 4] },
+    avanzado: { nombre: "Avanzado", frase: "Llevas varios años entrenando y dominas la técnica de los ejercicios grandes.", dias: [4, 5] }
+  };
+  const NIVEL_ANTIGUO = { empezando: "principiante", experiencia: "intermedio" };
 
   // ---------- Tipos de día y plantillas ----------
   // Cada hueco: grupo(s), si es el ejercicio grande, y prioridad (1 = siempre sale).
@@ -67,34 +77,85 @@
   const TIPOS = {
     "gluteo-pierna": {
       nombre: "Glúteo y pierna", clase: "t1",
-      huecos: [["gluteo", 1, 1], ["gluteo", 0, 2], ["gluteo", 0, 7], ["cuadriceps", 1, 3], ["isquios", 1, 4], ["cuadriceps", 0, 5], ["isquios", 0, 6], [["gemelos", "aductores"], 0, 8]]
+      huecos: [["gluteo", 1, 1], ["gluteo", 0, 2], ["cuadriceps", 1, 3], ["isquios", 1, 4], ["cuadriceps", 0, 5], ["isquios", 0, 6], ["aductores", 0, 7], ["gemelos", 0, 8]]
     },
     "gluteo-pecho-hombros": {
       nombre: "Glúteo, pecho y hombros", clase: "t2",
-      huecos: [["gluteo", 1, 1], ["gluteo", 0, 2], ["gluteo", 0, 7], ["pecho", 1, 3], ["hombros", 1, 4], ["pecho", 0, 5], ["hombros", 0, 6], ["abdomen", 0, 8]]
+      huecos: [["gluteo", 1, 1], ["gluteo", 0, 2], ["pecho", 1, 3], ["hombros", 1, 4], ["pecho", 0, 5], ["hombros", 0, 6], ["triceps", 0, 7], ["abdomen", 0, 8]]
     },
     "superior": {
-      nombre: "Tren superior", clase: "t3",
+      nombre: "Torso", clase: "t3",
       huecos: [["pecho", 1, 1], ["espalda", 1, 2], ["hombros", 1, 3], ["espalda", 0, 4], ["pecho", 0, 5], ["hombros", 0, 6], ["biceps", 0, 7], ["triceps", 0, 8]]
     },
     "espalda-brazos": {
       nombre: "Espalda y brazos", clase: "t4",
-      huecos: [["espalda", 1, 1], ["espalda", 0, 2], ["espalda", 0, 5], ["biceps", 0, 3], ["triceps", 0, 4], ["biceps", 0, 6], ["triceps", 0, 7], ["abdomen", 0, 8]]
+      huecos: [["espalda", 1, 1], ["espalda", 0, 2], ["espalda", 0, 5], ["biceps", 0, 3], ["triceps", 0, 4], ["trapecio", 0, 6], ["biceps", 0, 7], ["abdomen", 0, 8]]
     },
     "completo": {
       nombre: "Cuerpo completo", clase: "t5",
       huecos: [["gluteo", 1, 1], ["cuadriceps", 1, 2], ["pecho", 1, 3], ["espalda", 1, 4], ["hombros", 0, 5], ["isquios", 0, 6], ["abdomen", 0, 7], ["biceps", 0, 8]]
+    },
+    "pierna": {
+      nombre: "Pierna", clase: "t1",
+      huecos: [["cuadriceps", 1, 1], ["gluteo", 1, 2], ["isquios", 1, 3], ["cuadriceps", 0, 4], ["isquios", 0, 5], ["gluteo", 0, 6], ["gemelos", 0, 7], ["lumbar", 0, 8]]
+    },
+    "empuje": {
+      nombre: "Empuje (pecho, hombro y tríceps)", clase: "t2",
+      huecos: [["pecho", 1, 1], ["hombros", 1, 2], ["pecho", 0, 3], ["hombros", 0, 4], ["triceps", 0, 5], ["pecho", 0, 6], ["triceps", 0, 7], ["abdomen", 0, 8]]
+    },
+    "tiron": {
+      nombre: "Tirón (espalda y bíceps)", clase: "t4",
+      huecos: [["espalda", 1, 1], ["espalda", 0, 2], ["biceps", 0, 3], ["espalda", 0, 4], ["trapecio", 0, 5], ["biceps", 0, 6], ["antebrazo", 0, 7], ["abdomen", 0, 8]]
     }
   };
   const CUANTOS = { 45: 5, 60: 6, 90: 8 };
   const nombreTipo = (t) => (TIPOS[t] ? TIPOS[t].nombre : "Entreno");
 
-  // Series, repeticiones y descanso según nivel y tipo de ejercicio
+  // ---------- Planes de la semana ----------
+  const PLANES = {
+    gluteo: { nombre: "Glúteo prioritario", frase: "Glúteo 3 días a la semana y siempre el primero. Uno de esos días, con pecho y hombros; el resto del cuerpo, en los demás días." },
+    completo: { nombre: "Cuerpo completo", frase: "Todo el cuerpo cada día. Pensado para 2 o 3 días a la semana." },
+    "torso-pierna": { nombre: "Torso y pierna", frase: "Un día torso, otro pierna. Pensado para 4 días a la semana." },
+    ppl: { nombre: "Empuje, tirón y pierna", frase: "Pecho-hombro-tríceps, espalda-bíceps y pierna. Pensado para 5 o 6 días." },
+    manual: { nombre: "A mi manera", frase: "Tú eliges qué toca cada día." }
+  };
+  // Qué toca cada día según el plan (los días van de lunes a domingo)
+  function diasDelPlan(plan, diasElegidos) {
+    const dias = ORDEN_SEMANA.filter((d) => diasElegidos.includes(d));
+    const n = dias.length;
+    const tipos = [];
+    if (plan === "completo") dias.forEach(() => tipos.push("completo"));
+    else if (plan === "torso-pierna") dias.forEach((d, i) => tipos.push(i % 2 ? "pierna" : "superior"));
+    else if (plan === "ppl") dias.forEach((d, i) => tipos.push(["empuje", "tiron", "pierna"][i % 3]));
+    else {
+      // Glúteo prioritario: 3 días de glúteo repartidos; el último de ellos, con pecho y hombros
+      const glute = [...new Set([0, 1, 2].map((i) => Math.round((i * n) / 3)))].filter((i) => i < n);
+      const otros = ["superior", "espalda-brazos"];
+      let k = 0;
+      dias.forEach((d, i) => {
+        if (glute.includes(i)) tipos.push(i === glute[glute.length - 1] ? "gluteo-pecho-hombros" : "gluteo-pierna");
+        else tipos.push(otros[k++ % 2]);
+      });
+    }
+    const r = {};
+    dias.forEach((d, i) => { r[d] = tipos[i]; });
+    return r;
+  }
+  function planRecomendado(n) {
+    if (n <= 3) return "completo";
+    if (n === 4) return "torso-pierna";
+    return "ppl";
+  }
+
+  // Series, repeticiones y descanso según nivel y tipo de ejercicio.
+  // 2–3 series por ejercicio; 8–12 repeticiones (ACSM 2026 y 2009).
+  // Los descansos no salen de esas fuentes: son una pauta práctica.
   function objetivo(ej, grande, nivel) {
-    const exp = nivel === "experiencia";
-    if (ej.medida === "segundos") return { series: 3, reps: exp ? 45 : 30, medida: "segundos", descanso: 60 };
-    if (grande) return exp ? { series: 4, reps: 8, descanso: 120 } : { series: 3, reps: 10, descanso: 90 };
-    return exp ? { series: 3, reps: 12, descanso: 75 } : { series: 3, reps: 12, descanso: 60 };
+    nivel = NIVEL_ANTIGUO[nivel] || nivel;
+    const novato = nivel !== "intermedio" && nivel !== "avanzado";
+    if (ej.medida === "segundos") return { series: 3, reps: novato ? 30 : 45, medida: "segundos", descanso: 60 };
+    if (grande) return novato ? { series: 3, reps: 10, descanso: 90 } : { series: 3, reps: 8, descanso: 120 };
+    return novato ? { series: 3, reps: 12, descanso: 60 } : { series: 3, reps: 12, descanso: 75 };
   }
   const textoObjetivo = (o) => o.series + " × " + o.reps + (o.medida === "segundos" ? " s" : "");
 
@@ -102,10 +163,25 @@
   const CLAVE = "gym_progreso";
   const CLAVE_AVISO = "gym_aviso_icono";
   function progresoNuevo() {
-    return { app: "gimnasio", version: 1, ajustes: null, entrenos: [], actual: null };
+    return { app: "gimnasio", version: 1, ajustes: null, entrenos: [], actual: null, nutricion: null };
   }
+  const NIVELES_VALIDOS = ["principiante", "intermedio", "avanzado", "empezando", "experiencia"];
   function ajustesValidos(a) {
-    return a && typeof a === "object" && a.dias && typeof a.dias === "object" && [45, 60, 90].includes(a.minutos) && ["empezando", "experiencia"].includes(a.nivel);
+    return a && typeof a === "object" && a.dias && typeof a.dias === "object" && [45, 60, 90].includes(a.minutos) && NIVELES_VALIDOS.includes(a.nivel) &&
+      (a.plan === undefined || Object.prototype.hasOwnProperty.call(PLANES, a.plan));
+  }
+  // Ajustes de la primera versión: el nivel cambia de nombre y se averigua el plan
+  function migrarAjustes(a) {
+    if (!a) return a;
+    const r = Object.assign({}, a, { dias: Object.assign({}, a.dias) });
+    if (NIVEL_ANTIGUO[r.nivel]) r.nivel = NIVEL_ANTIGUO[r.nivel];
+    for (const d of Object.keys(r.dias)) if (!TIPOS[r.dias[d]]) delete r.dias[d];
+    if (!r.plan) {
+      const elegidos = Object.keys(r.dias).map(Number);
+      const g = diasDelPlan("gluteo", elegidos);
+      r.plan = elegidos.length && elegidos.every((d) => g[d] === r.dias[d]) ? "gluteo" : "manual";
+    }
+    return r;
   }
   function progresoValido(d) {
     if (!d || typeof d !== "object" || d.app !== "gimnasio" || d.version !== 1) return false;
@@ -114,13 +190,20 @@
     return d.entrenos.every((e) => e && esFecha(e.fecha) && Array.isArray(e.ejercicios) &&
       e.ejercicios.every((x) => x && typeof x.id === "string" && Array.isArray(x.series)));
   }
+  // Pone al día un progreso válido sin perder nada de lo guardado
+  function normalizar(d) {
+    const r = Object.assign(progresoNuevo(), d);
+    r.ajustes = migrarAjustes(r.ajustes);
+    r.nutricion = nutricionValida(r.nutricion);
+    return r;
+  }
   let sePuedeGuardar = true;
   function cargar() {
     try {
       const t = localStorage.getItem(CLAVE);
       if (t) {
         const d = JSON.parse(t);
-        if (progresoValido(d)) return Object.assign(progresoNuevo(), d);
+        if (progresoValido(d)) return normalizar(d);
       }
     } catch (error) { sePuedeGuardar = false; }
     return progresoNuevo();
@@ -140,55 +223,91 @@
   try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); } catch (e) { /* nada */ }
 
   // ---------- El plan de cada día ----------
-  const tipoDelDia = (t) => (P.ajustes && P.ajustes.dias[aFecha(t).getDay()]) || null;
+  const tipoDelDia = (t, aj = P.ajustes) => (aj && aj.dias[aFecha(t).getDay()]) || null;
   // Si hay varios días del mismo tipo, cada uno lleva su ejercicio grande (siempre el mismo)
-  function ocurrencia(t, tipo) {
-    if (!P.ajustes) return 0;
-    const dias = ORDEN_SEMANA.filter((d) => P.ajustes.dias[d] === tipo);
+  function ocurrencia(t, tipo, aj) {
+    if (!aj) return 0;
+    const dias = ORDEN_SEMANA.filter((d) => aj.dias[d] === tipo);
     const i = dias.indexOf(aFecha(t).getDay());
     return i < 0 ? 0 : i;
   }
+  // Qué ejercicios pueden salir según el nivel:
+  // principiante → sin los más técnicos; intermedio → sin los de nivel avanzado; avanzado → todos.
+  function aptoPara(e, nivel) {
+    if (nivel === "avanzado") return true;
+    if (nivel === "intermedio") return e.nivel !== "Avanzado";
+    return !e.tecnico && e.nivel !== "Avanzado";
+  }
   function candidatos(grupos, grande, nivel) {
-    const lista = EJERCICIOS.filter((e) => grupos.includes(e.grupo));
+    const todos = EJERCICIOS.filter((e) => grupos.includes(e.grupo));
+    let lista = todos.filter((e) => aptoPara(e, nivel));
+    if (!lista.length) lista = todos;
     if (grande) {
       const g = lista.filter((e) => e.principal);
       if (g.length) return g;
     }
     let peq = lista.filter((e) => !e.principal);
     if (!peq.length) peq = lista;
-    if (nivel === "empezando") {
-      const faciles = peq.filter((e) => e.nivel === "Empezando");
+    if (nivel === "principiante") {
+      const faciles = peq.filter((e) => e.nivel === "Principiante");
       if (faciles.length >= 2) peq = faciles;
     }
     return peq;
   }
-  // Reglas: primero el ejercicio grande, luego los pequeños del mismo músculo;
-  // el glúteo siempre primero; los grandes se repiten cada semana y los pequeños van rotando.
-  function planDelDia(tipo, t) {
-    const aj = P.ajustes || { minutos: 60, nivel: "empezando" };
+  // Reglas: primero los ejercicios grandes y lo prioritario (ACSM 2026 y 2009);
+  // en el plan de glúteo, el glúteo siempre va delante.
+  // Los grandes se repiten cada semana (para poder progresar) y los pequeños van rotando.
+  function planDelDia(tipo, t, aj) {
+    aj = aj || P.ajustes || { minutos: 60, nivel: "principiante", plan: "gluteo", dias: {} };
+    const nivel = NIVEL_ANTIGUO[aj.nivel] || aj.nivel;
     const def = TIPOS[tipo];
     if (!def) return [];
     const n = CUANTOS[aj.minutos] || 6;
-    const occ = ocurrencia(t, tipo);
+    const occ = ocurrencia(t, tipo, aj);
     const semana = numeroSemana(t);
     const usados = new Set();
     const elegidos = [];
     def.huecos.forEach(([g, grande, prio], k) => {
       if (prio > n) return;
       const grupos = Array.isArray(g) ? g : [g];
-      const lista = candidatos(grupos, grande, aj.nivel).filter((e) => !usados.has(e.id));
+      const lista = candidatos(grupos, grande, nivel).filter((e) => !usados.has(e.id));
       if (!lista.length) return;
       const inicio = grande ? occ : semana + k + occ * 3;
       const ej = lista[((inicio % lista.length) + lista.length) % lista.length];
       usados.add(ej.id);
       elegidos.push({ id: ej.id, grande: Boolean(grande), orden: k });
     });
-    // El glúteo va siempre delante
-    elegidos.sort((a, b) => (EJ.get(a.id).grupo === "gluteo" ? 0 : 1) - (EJ.get(b.id).grupo === "gluteo" ? 0 : 1) || a.orden - b.orden);
+    const gluteoPrimero = tipo.startsWith("gluteo");
+    const peso = (x) => {
+      const e = EJ.get(x.id);
+      return (gluteoPrimero && e.grupo === "gluteo" ? 0 : 2) + (x.grande || e.tipo === "grande" ? 0 : 1);
+    };
+    elegidos.sort((a, b) => peso(a) - peso(b) || a.orden - b.orden);
     return elegidos.map((x) => {
-      const o = objetivo(EJ.get(x.id), x.grande, aj.nivel);
+      const o = objetivo(EJ.get(x.id), x.grande, nivel);
       return { id: x.id, grande: x.grande, objetivo: { series: o.series, reps: o.reps, medida: o.medida }, descanso: o.descanso };
     });
+  }
+  // Series por músculo en una semana del plan (cuenta el músculo principal de cada ejercicio)
+  function seriesSemana(aj = P.ajustes, t = hoy()) {
+    const cuenta = {};
+    for (const g of Object.keys(GRUPOS)) cuenta[g] = 0;
+    if (!aj) return cuenta;
+    const lunes = lunesDe(t);
+    for (let i = 0; i < 7; i++) {
+      const f = sumarDias(lunes, i);
+      const tipo = tipoDelDia(f, aj);
+      if (!tipo) continue;
+      for (const p of planDelDia(tipo, f, aj)) cuenta[EJ.get(p.id).grupo] += p.objetivo.series;
+    }
+    return cuenta;
+  }
+  // 10–20 series por músculo y semana; por encima de 20 no se ve ventaja clara
+  // (ACSM 2026; Schoenfeld 2017; Baz-Valle 2022)
+  function avisoSeries(n) {
+    if (n < 10) return { clase: "bajo", texto: n === 0 ? "Sin series esta semana. Lo mínimo recomendado son 10." : "Por debajo de 10, el mínimo recomendado." };
+    if (n > 20) return { clase: "alto", texto: "Más de 20: no se ha visto una ventaja clara por encima de 20." };
+    return { clase: "bien", texto: "Dentro del rango de 10 a 20." };
   }
 
   // ---------- Historial ----------
@@ -306,7 +425,7 @@
     window.scrollTo(0, 0);
   }
   function pintarVista() {
-    ({ hoy: pintarHoy, calendario: pintarCalendario, ejercicios: pintarEjercicios, progreso: pintarProgreso })[vistaActual]();
+    ({ hoy: pintarHoy, calendario: pintarCalendario, ejercicios: pintarEjercicios, progreso: pintarProgreso, nutricion: pintarNutricion })[vistaActual]();
   }
 
   // Pantalla superpuesta (ficha, entreno, ajustes…)
@@ -494,6 +613,7 @@
       h("p", { class: "contador", text: "Ejercicio " + (A.i + 1) + " de " + total + " · " + GRUPOS[ej.grupo] }),
       h("h2", { class: "nombre-ejercicio", text: ej.nombre }),
       h("p", { class: "nombre-en", text: ej.en }),
+      ej.aviso ? h("p", { class: "aviso-ejercicio", role: "note" }, h("strong", { text: "Con cuidado: " }), ej.aviso) : null,
       visorFotos(ej, true),
       h("div", { class: "fila-botones" },
         h("button", { class: "boton secundario", type: "button", onclick: () => abrirFicha(ej) }, "Cómo se hace"),
@@ -759,10 +879,13 @@
       h("h2", { class: "nombre-ejercicio", text: ej.nombre }),
       h("p", { class: "nombre-en", text: ej.en }),
       visorFotos(ej, false),
+      ej.aviso ? h("p", { class: "aviso-ejercicio", role: "note" }, h("strong", { text: "Con cuidado: " }), ej.aviso) : null,
       h("ul", { class: "etiquetas" },
         h("li", { class: "etiqueta fuerte", text: ej.musculo }),
+        h("li", { class: "etiqueta", text: ej.tipo === "grande" ? "Ejercicio grande" : "De aislamiento" }),
         h("li", { class: "etiqueta", text: ej.material }),
         h("li", { class: "etiqueta", text: ej.nivel })),
+      ej.secundarios && ej.secundarios.length ? h("p", { class: "nota", text: "También trabaja: " + ej.secundarios.join(", ") + "." }) : null,
       h("section", { class: "tarjeta" },
         h("h3", { text: "Paso a paso" }),
         h("ol", { class: "pasos" }, ej.pasos.map((p) => h("li", { text: p })))),
@@ -772,61 +895,148 @@
       h("p", { class: "nota fuente", text: "Fotos e instrucciones: Free Exercise DB (dominio público)." })));
   }
 
+  // ---------- Fuentes ----------
+  const FUENTES = {
+    acsm2026: ["ACSM, 2026", "https://pmc.ncbi.nlm.nih.gov/articles/PMC12965823/"],
+    acsm2009: ["ACSM, 2009", "https://pubmed.ncbi.nlm.nih.gov/19204579/"],
+    schoenfeld2017: ["Schoenfeld, 2017", "https://www.pubmed.gov/27433992/"],
+    baz2022: ["Baz-Valle, 2022", "https://pmc.ncbi.nlm.nih.gov/articles/PMC8884877"],
+    issn2017: ["ISSN, 2017", "https://www.ncbi.nlm.nih.gov/pmc/articles/PMC5477153/"],
+    morton2018: ["Morton, 2018", "https://pubmed.ncbi.nlm.nih.gov/28698222/"],
+    helms2014: ["Helms, 2014", "https://pmc.ncbi.nlm.nih.gov/articles/PMC4033492"],
+    iraki2019: ["Iraki, 2019", "https://pmc.ncbi.nlm.nih.gov/articles/PMC6680710"],
+    helms2023: ["Helms, 2023", "https://link.springer.com/article/10.1186/s40798-023-00651-y"],
+    creatina2017: ["ISSN, 2017 (creatina)", "https://jissn.biomedcentral.com/articles/10.1186/s12970-017-0173-z"],
+    frankenfield2005: ["Frankenfield, 2005", "https://pure.psu.edu/en/publications/comparison-of-predictive-equations-for-resting-metabolic-rate-in-/"]
+  };
+  function fuente(...claves) {
+    const p = h("p", { class: "linea-fuente" }, "Fuente: ");
+    claves.forEach((c, i) => {
+      if (i) anadir(p, "; ");
+      anadir(p, h("a", { href: FUENTES[c][1], target: "_blank", rel: "noopener" }, FUENTES[c][0]));
+    });
+    return p;
+  }
+  // Aviso de salud (primera pantalla y Nutrición)
+  const avisoSalud = () => h("section", { class: "tarjeta aviso-salud", role: "note" },
+    h("p", {}, h("strong", { text: "Información general. " }),
+      "Esta app no sustituye a un médico ni a un dietista-nutricionista. Si tienes alguna enfermedad, estás embarazada, tomas medicación o tienes problemas de riñón, consulta antes con un profesional."));
+
+  // Tabla de series por músculo a la semana, con avisos suaves
+  function tablaSeries(aj) {
+    const c = seriesSemana(aj);
+    const nivel = NIVEL_ANTIGUO[aj.nivel] || aj.nivel;
+    const filas = Object.keys(GRUPOS).filter((g) => GRANDES.includes(g) || c[g] > 0);
+    return h("section", { class: "tarjeta" },
+      h("h2", { text: "Series por semana" }),
+      h("p", { class: "nota", text: nivel === "principiante"
+        ? "Cuenta las series de cada músculo en una semana de tu plan. Para empezar, con llegar a 10 en los músculos grandes es suficiente."
+        : "Cuenta las series de cada músculo en una semana de tu plan. Lo recomendado son de 10 a 20 en cada músculo grande." }),
+      h("ul", { class: "lista-series" }, filas.map((g) => {
+        const n = c[g];
+        const av = GRANDES.includes(g) ? avisoSeries(n) : null;
+        return h("li", { class: av ? av.clase : "" },
+          h("div", { class: "serie-fila" },
+            h("span", { class: "fila-nombre", text: GRUPOS[g] }),
+            h("span", { class: "serie-cuenta", text: n + (n === 1 ? " serie" : " series") })),
+          h("span", { class: "barra-series", "aria-hidden": "true" }, h("span", { style: "width:" + Math.min(100, (n / 20) * 100) + "%" })),
+          av && av.clase !== "bien" ? h("span", { class: "fila-detalle", text: av.texto }) : null);
+      })),
+      h("p", { class: "nota", text: "Si un músculo se queda corto, puedes añadir un día, elegir más tiempo por sesión o probar otro plan." }),
+      fuente("acsm2026", "schoenfeld2017", "baz2022"));
+  }
+
   // ---------- AJUSTES (y primera vez) ----------
   function ajustesPorDefecto() {
-    return { dias: { 1: "gluteo-pierna", 3: "gluteo-pierna", 5: "gluteo-pecho-hombros" }, minutos: 60, nivel: "empezando" };
+    return { dias: { 1: "gluteo-pierna", 3: "gluteo-pierna", 5: "gluteo-pecho-hombros" }, minutos: 60, nivel: "principiante", plan: "gluteo" };
   }
   function abrirAjustes(primeraVez) {
-    const borrador = JSON.parse(JSON.stringify(P.ajustes || ajustesPorDefecto()));
+    const borrador = JSON.parse(JSON.stringify(migrarAjustes(P.ajustes) || ajustesPorDefecto()));
+    const elegidos = () => Object.keys(borrador.dias).map(Number);
+    const rehacer = () => { if (borrador.plan !== "manual") borrador.dias = diasDelPlan(borrador.plan, elegidos()); };
     const tipoNuevo = () => {
       const usados = Object.values(borrador.dias);
       if (usados.filter((t) => t === "gluteo-pierna").length < 2) return "gluteo-pierna";
       if (!usados.includes("gluteo-pecho-hombros")) return "gluteo-pecho-hombros";
       return "superior";
     };
-    const pintar = () => h("div", { class: "pagina ajustes" },
-      primeraVez
-        ? h("header", { class: "bienvenida" },
-          h("p", { class: "emoji", "aria-hidden": "true", text: "🏋️" }),
-          h("h1", { text: "Tu plan de gimnasio" }),
-          h("p", { class: "detalle", text: "Cuatro preguntas rápidas. Puedes cambiarlas cuando quieras en Ajustes." }))
-        : cabeceraPantalla("Ajustes"),
-      h("section", { class: "tarjeta" },
-        h("h2", { text: "¿Qué días entrenas?" }),
-        h("div", { class: "semana-botones", role: "group", "aria-label": "Días de entreno" }, ORDEN_SEMANA.map((d) =>
-          h("button", { class: "dia-boton" + (borrador.dias[d] ? " activo" : ""), type: "button", "aria-pressed": borrador.dias[d] ? "true" : "false", "aria-label": mayus(DIAS_LARGO[d]), onclick: () => {
-            if (borrador.dias[d]) delete borrador.dias[d]; else borrador.dias[d] = tipoNuevo();
-            repintarPantalla();
-          } }, CORTO[d])))),
-      h("section", { class: "tarjeta" },
-        h("h2", { text: "¿Qué toca cada día?" }),
-        Object.keys(borrador.dias).length
-          ? h("div", { class: "lista-dias" }, ORDEN_SEMANA.filter((d) => borrador.dias[d]).map((d) => {
-            const sel = h("select", { class: "campo selector", "aria-label": "Qué toca el " + DIAS_LARGO[d] },
-              Object.entries(TIPOS).map(([k, x]) => h("option", { value: k, selected: borrador.dias[d] === k }, x.nombre)),
-              h("option", { value: "descanso" }, "Descanso"));
-            sel.addEventListener("change", () => { if (sel.value === "descanso") delete borrador.dias[d]; else borrador.dias[d] = sel.value; repintarPantalla(); });
-            return h("label", { class: "fila-dia" }, h("span", { class: "fila-dia-nombre", text: mayus(DIAS_LARGO[d]) }), sel);
-          }))
-          : h("p", { class: "nota", text: "Elige arriba al menos un día." }),
-        h("p", { class: "nota", text: "Recomendado: glúteo y pierna 3 días a la semana, y uno de ellos con pecho y hombros." })),
-      h("section", { class: "tarjeta" },
-        h("h2", { text: "¿Cuánto tiempo tienes por sesión?" }),
-        h("div", { class: "segmentos", role: "group", "aria-label": "Tiempo por sesión" }, [45, 60, 90].map((m) =>
-          h("button", { class: "segmento" + (borrador.minutos === m ? " activo" : ""), type: "button", "aria-pressed": borrador.minutos === m ? "true" : "false", onclick: () => { borrador.minutos = m; repintarPantalla(); } }, m + " min")))),
-      h("section", { class: "tarjeta" },
-        h("h2", { text: "¿Cuál es tu nivel?" }),
-        h("div", { class: "segmentos", role: "group", "aria-label": "Nivel" }, [["empezando", "Empezando"], ["experiencia", "Con experiencia"]].map(([k, t]) =>
-          h("button", { class: "segmento" + (borrador.nivel === k ? " activo" : ""), type: "button", "aria-pressed": borrador.nivel === k ? "true" : "false", onclick: () => { borrador.nivel = k; repintarPantalla(); } }, t)))),
-      h("button", { class: "boton primario grande ancho", type: "button", onclick: () => {
-        if (!Object.keys(borrador.dias).length) { avisar("Elige al menos un día de entreno."); return; }
-        P.ajustes = borrador;
-        guardar();
-        pilaPantallas.length = 0;
-        repintarPantalla();
-        irA("hoy");
-        if (!primeraVez) avisar("Ajustes guardados.");
-      } }, primeraVez ? "Empezar" : "Guardar"));
+    const pintar = () => {
+      const n = elegidos().length;
+      const nv = NIVELES[borrador.nivel];
+      const rec = planRecomendado(n);
+      let notaDias = "Para tu nivel se recomiendan de " + nv.dias[0] + " a " + nv.dias[1] + " días a la semana.";
+      if (n === 1) notaDias += " Con 1 día se queda corto: lo mínimo recomendado son 2 días a la semana.";
+      else if (n && (n < nv.dias[0] || n > nv.dias[1])) notaDias += " Con " + n + " también vale: con las mismas series a la semana, entrenar más o menos días da un crecimiento parecido.";
+      return h("div", { class: "pagina ajustes" },
+        primeraVez
+          ? h("header", { class: "bienvenida" },
+            h("p", { class: "emoji", "aria-hidden": "true", text: "🏋️" }),
+            h("h1", { text: "Tu plan de gimnasio" }),
+            h("p", { class: "detalle", text: "Unas preguntas rápidas. Puedes cambiarlas cuando quieras en Ajustes." }))
+          : cabeceraPantalla("Ajustes"),
+        primeraVez ? avisoSalud() : null,
+        h("section", { class: "tarjeta" },
+          h("h2", { text: "¿Cuál es tu nivel?" }),
+          h("div", { class: "opciones", role: "group", "aria-label": "Nivel" }, Object.entries(NIVELES).map(([k, x]) =>
+            h("button", { class: "opcion" + (borrador.nivel === k ? " activo" : ""), type: "button", "aria-pressed": borrador.nivel === k ? "true" : "false", onclick: () => { borrador.nivel = k; repintarPantalla(); } },
+              h("span", { class: "opcion-titulo", text: x.nombre }),
+              h("span", { class: "opcion-frase", text: x.frase })))),
+          h("p", { class: "nota", text: "El nivel cambia los días recomendados y los ejercicios que salen: a quien empieza no le salen primero los más técnicos." })),
+        h("section", { class: "tarjeta" },
+          h("h2", { text: "¿Qué días entrenas?" }),
+          h("div", { class: "semana-botones", role: "group", "aria-label": "Días de entreno" }, ORDEN_SEMANA.map((d) =>
+            h("button", { class: "dia-boton" + (borrador.dias[d] ? " activo" : ""), type: "button", "aria-pressed": borrador.dias[d] ? "true" : "false", "aria-label": mayus(DIAS_LARGO[d]), onclick: () => {
+              if (borrador.dias[d]) delete borrador.dias[d]; else borrador.dias[d] = tipoNuevo();
+              rehacer();
+              repintarPantalla();
+            } }, CORTO[d]))),
+          h("p", { class: "nota", text: notaDias }),
+          fuente("acsm2009", "acsm2026")),
+        h("section", { class: "tarjeta" },
+          h("h2", { text: "¿Qué plan sigues?" }),
+          h("div", { class: "opciones", role: "group", "aria-label": "Plan" }, Object.entries(PLANES).map(([k, x]) =>
+            h("button", { class: "opcion" + (borrador.plan === k ? " activo" : ""), type: "button", "aria-pressed": borrador.plan === k ? "true" : "false", onclick: () => { borrador.plan = k; rehacer(); repintarPantalla(); } },
+              h("span", { class: "opcion-titulo" }, x.nombre,
+                k === "gluteo" ? h("span", { class: "insignia", text: "Por defecto" }) : null,
+                n && k === rec ? h("span", { class: "insignia rec", text: "Recomendado para " + n + (n === 1 ? " día" : " días") }) : null),
+              h("span", { class: "opcion-frase", text: x.frase }))))),
+        h("section", { class: "tarjeta" },
+          h("h2", { text: "Tu semana" }),
+          n
+            ? h("div", { class: "lista-dias" }, ORDEN_SEMANA.filter((d) => borrador.dias[d]).map((d) => {
+              if (borrador.plan !== "manual") return h("p", { class: "fila-dia" }, h("span", { class: "fila-dia-nombre", text: mayus(DIAS_LARGO[d]) }), h("span", { class: "sobretitulo-tipo " + TIPOS[borrador.dias[d]].clase, text: nombreTipo(borrador.dias[d]) }));
+              const sel = h("select", { class: "campo selector", "aria-label": "Qué toca el " + DIAS_LARGO[d] },
+                Object.entries(TIPOS).map(([k, x]) => h("option", { value: k, selected: borrador.dias[d] === k }, x.nombre)),
+                h("option", { value: "descanso" }, "Descanso"));
+              sel.addEventListener("change", () => { if (sel.value === "descanso") delete borrador.dias[d]; else borrador.dias[d] = sel.value; repintarPantalla(); });
+              return h("label", { class: "fila-dia" }, h("span", { class: "fila-dia-nombre", text: mayus(DIAS_LARGO[d]) }), sel);
+            }))
+            : h("p", { class: "nota", text: "Elige arriba al menos un día." })),
+        h("section", { class: "tarjeta" },
+          h("h2", { text: "¿Cuánto tiempo tienes por sesión?" }),
+          h("div", { class: "segmentos", role: "group", "aria-label": "Tiempo por sesión" }, [45, 60, 90].map((m) =>
+            h("button", { class: "segmento" + (borrador.minutos === m ? " activo" : ""), type: "button", "aria-pressed": borrador.minutos === m ? "true" : "false", onclick: () => { borrador.minutos = m; repintarPantalla(); } }, m + " min")))),
+        n ? tablaSeries(borrador) : null,
+        h("section", { class: "tarjeta" },
+          h("h2", { text: "Cómo está hecho el plan" }),
+          h("ul", { class: "pasos" },
+            h("li", { text: "Primero los ejercicios grandes y lo prioritario; después los de aislamiento." }),
+            h("li", { text: "3 series por ejercicio, de 8 a 12 repeticiones. Si empiezas, usa un peso que te deje hacer de 8 a 12." }),
+            h("li", { text: "No hace falta llegar al fallo: basta con terminar cada serie con 0 a 3 repeticiones de reserva." }),
+            h("li", { text: "Sube poco a poco el peso, las repeticiones o las series." }),
+            h("li", { text: "Máquinas o pesos libres: no hay un ganador claro. Usa lo que te vaya mejor." })),
+          h("p", { class: "nota", text: "Los tiempos de descanso entre series son una pauta práctica de la app; no salen de estas fuentes." }),
+          fuente("acsm2026", "acsm2009")),
+        h("button", { class: "boton primario grande ancho", type: "button", onclick: () => {
+          if (!n) { avisar("Elige al menos un día de entreno."); return; }
+          P.ajustes = borrador;
+          guardar();
+          pilaPantallas.length = 0;
+          repintarPantalla();
+          irA("hoy");
+          if (!primeraVez) avisar("Ajustes guardados.");
+        } }, primeraVez ? "Empezar" : "Guardar"));
+    };
     if (primeraVez) { pilaPantallas.length = 0; }
     abrirPantalla(pintar);
   }
@@ -962,6 +1172,7 @@
       h("section", { class: "cifras" },
         cifra(String(P.entrenos.length), P.entrenos.length === 1 ? "entreno" : "entrenos"),
         cifra(String(racha().semanas), "semanas cumpliendo el plan")),
+      P.ajustes ? tablaSeries(P.ajustes) : null,
       h("section", { class: "tarjeta" },
         h("h2", { text: "Mis récords" }),
         principales.length
@@ -988,6 +1199,11 @@
       if (max > 0) puntos.push({ fecha: e.fecha, kg: max });
     }
     if (!puntos.length) return h("p", { class: "nota", text: "Sin pesos apuntados en este ejercicio." });
+    const mejor = Math.max(...puntos.map((p) => p.kg));
+    return graficaLinea(puntos, "Peso más alto por día",
+      puntos.length + (puntos.length === 1 ? " día" : " días") + " · último: " + kg(puntos[puntos.length - 1].kg) + " kg · mejor: " + kg(mejor) + " kg");
+  }
+  function graficaLinea(puntos, titulo, pie) {
     const W = 320, H = 170, iz = 40, de = 12, ar = 14, ab = 28;
     const min = Math.min(...puntos.map((p) => p.kg)), max = Math.max(...puntos.map((p) => p.kg));
     const lo = Math.max(0, Math.floor((min - (max - min || 5) * 0.2))), hi = Math.ceil(max + (max - min || 5) * 0.2);
@@ -995,7 +1211,7 @@
     const ys = (v) => ar + (H - ar - ab) * (1 - (v - lo) / (hi - lo || 1));
     const linea = puntos.map((p, k) => (k ? "L" : "M") + xs(k).toFixed(1) + " " + ys(p.kg).toFixed(1)).join(" ");
     const corta = (f) => { const d = aFecha(f); return d.getDate() + "/" + (d.getMonth() + 1); };
-    const svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Peso más alto por día, de ${kg(puntos[0].kg)} a ${kg(puntos[puntos.length - 1].kg)} kg">
+    const svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${titulo}, de ${kg(puntos[0].kg)} a ${kg(puntos[puntos.length - 1].kg)} kg">
       <line class="eje" x1="${iz}" y1="${ys(hi)}" x2="${W - de}" y2="${ys(hi)}"/>
       <line class="eje" x1="${iz}" y1="${ys(lo)}" x2="${W - de}" y2="${ys(lo)}"/>
       <text class="etq" x="${iz - 6}" y="${ys(hi) + 4}" text-anchor="end">${hi}</text>
@@ -1005,13 +1221,10 @@
       <text class="etq" x="${xs(0)}" y="${H - 8}" text-anchor="${puntos.length === 1 ? "middle" : "start"}">${corta(puntos[0].fecha)}</text>
       ${puntos.length > 1 ? `<text class="etq" x="${xs(puntos.length - 1)}" y="${H - 8}" text-anchor="end">${corta(puntos[puntos.length - 1].fecha)}</text>` : ""}
     </svg>`;
-    const mejor = Math.max(...puntos.map((p) => p.kg));
-    return h("div", { class: "grafica" },
-      h("div", { svg }),
-      h("p", { class: "nota", text: puntos.length + (puntos.length === 1 ? " día" : " días") + " · último: " + kg(puntos[puntos.length - 1].kg) + " kg · mejor: " + kg(mejor) + " kg" }));
+    return h("div", { class: "grafica" }, h("div", { svg }), h("p", { class: "nota", text: pie }));
   }
   function copiarProgreso() {
-    const texto = JSON.stringify({ app: "gimnasio", version: 1, ajustes: P.ajustes, entrenos: P.entrenos, actual: P.actual });
+    const texto = JSON.stringify({ app: "gimnasio", version: 1, ajustes: P.ajustes, entrenos: P.entrenos, actual: P.actual, nutricion: P.nutricion });
     const area = h("textarea", { class: "campo area", readonly: true, rows: "6", "aria-label": "Tu copia de seguridad" });
     area.value = texto;
     let copiado = false;
@@ -1025,7 +1238,7 @@
   function leerCopia(texto) {
     try {
       const d = JSON.parse(String(texto).trim());
-      return progresoValido(d) ? Object.assign(progresoNuevo(), d) : null;
+      return progresoValido(d) ? normalizar(d) : null;
     } catch (e) { return null; }
   }
   function recuperarProgreso() {
@@ -1050,6 +1263,397 @@
     area.focus();
   }
 
+  // =====================================================================
+  // ---------- NUTRICIÓN ----------
+  // Todas las cifras salen de las fuentes citadas en cada tarjeta.
+  // Dos cifras son pautas de uso común que no están en esas fuentes y se dicen en la app:
+  // los factores de actividad y las 7.700 kcal por kilo de grasa.
+  // =====================================================================
+  // Datos guardados: se limpian al cargar para que nada raro rompa la app
+  function nutricionValida(n) {
+    if (!n || typeof n !== "object") return null;
+    const num = (v, a, b) => (typeof v === "number" && Number.isFinite(v) && v >= a && v <= b ? v : null);
+    const d = n.datos && typeof n.datos === "object" ? n.datos : null;
+    let datos = null;
+    if (d) {
+      datos = {
+        edad: num(d.edad, 10, 100), sexo: d.sexo === "mujer" ? "mujer" : d.sexo === "hombre" ? "hombre" : null,
+        altura: num(d.altura, 120, 230), peso: num(d.peso, 30, 300),
+        actividad: [1, 2, 3, 4, 5].includes(d.actividad) ? d.actividad : null, grasa: num(d.grasa, 3, 60)
+      };
+      if (datos.edad === null || !datos.sexo || datos.altura === null || datos.peso === null || datos.actividad === null) datos = null;
+    }
+    return {
+      datos,
+      objetivo: ["mantenimiento", "volumen", "definicion"].includes(n.objetivo) ? n.objetivo : "mantenimiento",
+      ritmo: [0.5, 0.75, 1].includes(n.ritmo) ? n.ritmo : 0.5,
+      superavit: [10, 15, 20].includes(n.superavit) ? n.superavit : 10,
+      ajusteKcal: num(n.ajusteKcal, -1000, 1000) || 0,
+      pesos: (Array.isArray(n.pesos) ? n.pesos : []).filter((x) => x && esFecha(x.fecha) && num(x.kg, 30, 300) !== null)
+        .sort((x, y) => (x.fecha < y.fecha ? -1 : 1)),
+      revisado: esFecha(n.revisado) ? n.revisado : null
+    };
+  }
+  const nutri = () => { if (!P.nutricion) P.nutricion = nutricionValida({}); return P.nutricion; };
+
+  const ACTIVIDAD = {
+    1: [1.2, "Poca o ninguna (trabajo sentado, sin deporte)"],
+    2: [1.375, "Ligera (ejercicio 1 a 3 días por semana)"],
+    3: [1.55, "Moderada (ejercicio 3 a 5 días por semana)"],
+    4: [1.725, "Alta (ejercicio 6 o 7 días por semana)"],
+    5: [1.9, "Muy alta (trabajo físico duro y entreno diario)"]
+  };
+  const OBJETIVOS = {
+    mantenimiento: ["Mantenimiento", "Mantener el peso mientras entrenas."],
+    volumen: ["Volumen", "Ganar músculo comiendo algo por encima de tu gasto."],
+    definicion: ["Definición", "Perder grasa sin perder músculo, poco a poco."]
+  };
+  const KCAL_KG = 7700; // kcal aproximadas por kilo de grasa (pauta común, no está en las fuentes)
+  const redondea = (n, a = 10) => Math.round(n / a) * a;
+  const num1 = (n) => String(Math.round(n * 10) / 10).replace(".", ",");
+  const pct = (n) => String(n).replace(".", ",");
+  const miles = (n) => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+
+  // El cálculo, paso a paso
+  function calcularNutricion(n, nivel) {
+    const d = n.datos;
+    if (!d) return null;
+    if (d.edad < 18) return { menor: true };
+    const avanzado = (NIVEL_ANTIGUO[nivel] || nivel) === "avanzado";
+    const constante = d.sexo === "hombre" ? 5 : -161;
+    const tmb = 10 * d.peso + 6.25 * d.altura - 5 * d.edad + constante; // Mifflin-St Jeor
+    const factor = ACTIVIDAD[d.actividad][0];
+    const gasto = tmb * factor;
+    const r = { menor: false, tmb, factor, gasto, objetivo: n.objetivo, pasos: [] };
+    r.pasos.push("Gasto en reposo (fórmula de Mifflin-St Jeor): 10 × " + num1(d.peso) + " kg + 6,25 × " + num1(d.altura) + " cm − 5 × " + d.edad + " años " + (constante > 0 ? "+ 5" : "− 161") + " = " + miles(tmb) + " kcal.");
+    r.pasos.push("Con tu actividad: " + miles(tmb) + " × " + String(factor).replace(".", ",") + " = " + miles(gasto) + " kcal al día para mantener el peso.");
+    let kcal = gasto;
+    if (n.objetivo === "volumen") {
+      kcal = gasto * (1 + n.superavit / 100);
+      r.ritmo = avanzado ? [0, 0.25] : [0.25, 0.5];
+      r.pasos.push("Volumen: + " + n.superavit + " % = " + miles(kcal) + " kcal.");
+    } else if (n.objetivo === "definicion") {
+      const deficit = (d.peso * n.ritmo / 100) * KCAL_KG / 7;
+      kcal = gasto - deficit;
+      r.ritmo = [n.ritmo, n.ritmo];
+      r.deficit = deficit;
+      r.pasos.push("Definición al " + pct(n.ritmo) + " % por semana: " + kg(d.peso * n.ritmo / 100) + " kg × 7.700 kcal ÷ 7 días = " + miles(deficit) + " kcal menos al día → " + miles(kcal) + " kcal.");
+    }
+    if (n.ajusteKcal) {
+      kcal += n.ajusteKcal;
+      r.pasos.push("Ajuste por tu seguimiento: " + (n.ajusteKcal > 0 ? "+ " : "− ") + Math.abs(n.ajusteKcal) + " kcal → " + miles(kcal) + " kcal.");
+    }
+    r.limitado = false;
+    if (kcal < tmb) {
+      kcal = tmb;
+      r.limitado = true;
+      r.pasos.push("Nunca por debajo de tu gasto en reposo: se queda en " + miles(tmb) + " kcal.");
+    }
+    r.kcal = Math.max(redondea(kcal), Math.ceil(tmb / 10) * 10);
+    // Proteína: 1,6–2,2 g/kg; en definición, si sabes tu % de grasa, 2,3–3,1 g/kg de masa magra
+    if (n.objetivo === "definicion" && d.grasa) {
+      const magra = d.peso * (1 - d.grasa / 100);
+      r.prot = [2.3 * magra, 3.1 * magra];
+      r.protTexto = "2,3 a 3,1 g por kilo de masa magra (" + num1(magra) + " kg)";
+    } else {
+      r.prot = [1.6 * d.peso, 2.2 * d.peso];
+      r.protTexto = "1,6 a 2,2 g por kilo de peso";
+    }
+    r.grasa = [0.15 * r.kcal / 9, 0.30 * r.kcal / 9];
+    r.carbos = [Math.max(0, (r.kcal - r.prot[1] * 4 - r.grasa[1] * 9) / 4), Math.max(0, (r.kcal - r.prot[0] * 4 - r.grasa[0] * 9) / 4)];
+    r.porComida = Math.min(40, Math.max(20, Math.round(0.25 * d.peso)));
+    r.kgSemana = r.ritmo ? [d.peso * r.ritmo[0] / 100, d.peso * r.ritmo[1] / 100] : null;
+    return r;
+  }
+
+  // Medias semanales (de lunes a domingo)
+  function mediasSemanales(pesos) {
+    const g = new Map();
+    for (const x of pesos) {
+      const l = lunesDe(x.fecha);
+      if (!g.has(l)) g.set(l, []);
+      g.get(l).push(x.kg);
+    }
+    return [...g.entries()].sort((a, b) => (a[0] < b[0] ? -1 : 1)).map(([fecha, v]) => ({ fecha, kg: v.reduce((s, k) => s + k, 0) / v.length, n: v.length }));
+  }
+  // Cada 2 semanas: compara la media de la última semana con la de 2 semanas antes
+  function revision(n, nivel) {
+    const medias = mediasSemanales(n.pesos);
+    if (!medias.length) return null;
+    const ult = medias[medias.length - 1];
+    const antes = medias.find((m) => m.fecha === sumarDias(ult.fecha, -14));
+    if (!antes) return { falta: true, ult };
+    if (n.revisado && ult.fecha < sumarDias(n.revisado, 14)) return { esperar: sumarDias(n.revisado, 14), ult };
+    const cambio = ((ult.kg - antes.kg) / antes.kg) * 100 / 2; // % por semana
+    const r = { ult, antes, cambio, propuesta: 0, texto: "" };
+    const c = calcularNutricion(n, nivel);
+    if (n.objetivo === "volumen") {
+      const [lo, hi] = c.ritmo;
+      if (cambio < lo) { r.propuesta = 1; r.texto = "Subes más despacio de lo previsto (" + num1(lo) + " a " + num1(hi) + " % por semana). Puedes subir un poco las calorías."; }
+      else if (cambio > hi) { r.propuesta = -1; r.texto = "Subes más rápido de lo previsto. Subir más deprisa suele añadir sobre todo grasa, así que conviene bajar un poco las calorías."; }
+      else r.texto = "Vas al ritmo previsto. No hace falta cambiar nada.";
+    } else if (n.objetivo === "definicion") {
+      const baja = -cambio;
+      if (baja < 0.5) {
+        if (c.limitado || c.kcal - 100 < c.tmb) r.texto = "Bajas más despacio de lo previsto, pero ya estás en tu gasto en reposo y la app no baja de ahí. Ten paciencia o consulta con un dietista-nutricionista.";
+        else { r.propuesta = -1; r.texto = "Bajas más despacio de lo previsto (0,5 a 1 % por semana). Puedes bajar un poco las calorías."; }
+      } else if (baja > 1) { r.propuesta = 1; r.texto = "Bajas más rápido de lo recomendado (más del 1 % por semana). Sube un poco las calorías para proteger tu músculo."; }
+      else r.texto = "Vas al ritmo previsto. No hace falta cambiar nada.";
+    } else {
+      r.texto = "Tu peso ha cambiado un " + num1(cambio) + " % por semana.";
+    }
+    return r;
+  }
+
+  let pestanaNutri = "objetivo";
+  let editandoDatos = false;
+  function pintarNutricion() {
+    const v = $("#vista-nutricion");
+    const n = nutri();
+    const nivel = P.ajustes ? P.ajustes.nivel : "principiante";
+    const c = calcularNutricion(n, nivel);
+    const pest = h("div", { class: "segmentos pestanas", role: "group", "aria-label": "Apartados de nutrición" },
+      [["objetivo", "Objetivo"], ["seguimiento", "Seguimiento"], ["guia", "Guía"]].map(([k, t]) =>
+        h("button", { class: "segmento" + (pestanaNutri === k ? " activo" : ""), type: "button", "aria-pressed": pestanaNutri === k ? "true" : "false", onclick: () => { pestanaNutri = k; pintarNutricion(); } }, t)));
+    let cuerpo;
+    if (pestanaNutri === "guia") cuerpo = guiaNutricion();
+    else if (!n.datos || editandoDatos) cuerpo = formularioDatos(n);
+    else if (c.menor) cuerpo = tarjetaMenor();
+    else if (pestanaNutri === "objetivo") cuerpo = vistaObjetivo(n, c, nivel);
+    else cuerpo = vistaSeguimiento(n, nivel);
+    poner(v,
+      h("header", { class: "cabecera" }, h("h1", { text: "Nutrición" })),
+      avisoSalud(),
+      pest,
+      cuerpo,
+      pestanaNutri !== "guia" ? tarjetaApoyo() : null);
+  }
+
+  function formularioDatos(n) {
+    const d = n.datos || {};
+    const campo = (etq, valor, modo, ayuda) => {
+      const i = h("input", { class: "campo campo-dato", type: "text", inputmode: modo, autocomplete: "off", value: valor === null || valor === undefined ? "" : String(valor).replace(".", ","), "aria-label": etq });
+      return [i, h("label", { class: "dato" }, h("span", { class: "dato-nombre", text: etq }), ayuda ? h("span", { class: "fila-detalle", text: ayuda }) : null, i)];
+    };
+    let sexo = d.sexo || null;
+    const [iEdad, lEdad] = campo("Edad (años)", d.edad, "numeric");
+    const [iAlt, lAlt] = campo("Altura (cm)", d.altura, "decimal");
+    const [iPeso, lPeso] = campo("Peso (kg)", d.peso, "decimal");
+    const [iGrasa, lGrasa] = campo("Grasa corporal (%) · opcional", d.grasa, "decimal", "Solo si la conoces. Afina la proteína en definición.");
+    const selAct = h("select", { class: "campo selector", "aria-label": "Actividad" },
+      h("option", { value: "" }, "Elige tu actividad"),
+      Object.entries(ACTIVIDAD).map(([k, x]) => h("option", { value: k, selected: d.actividad === Number(k) }, x[1])));
+    const botonesSexo = h("div", { class: "segmentos", role: "group", "aria-label": "Sexo" });
+    const pintarSexo = () => poner(botonesSexo, [["hombre", "Hombre"], ["mujer", "Mujer"]].map(([k, t]) =>
+      h("button", { class: "segmento" + (sexo === k ? " activo" : ""), type: "button", "aria-pressed": sexo === k ? "true" : "false", onclick: () => { sexo = k; pintarSexo(); } }, t)));
+    pintarSexo();
+    const guardarDatos = () => {
+      const edad = leerNumero(iEdad.value), altura = leerNumero(iAlt.value), peso = leerNumero(iPeso.value);
+      const grasa = iGrasa.value.trim() ? leerNumero(iGrasa.value) : null;
+      if (!edad || edad < 10 || edad > 100) { avisar("Escribe tu edad en años."); return; }
+      if (!sexo) { avisar("Elige el sexo: la fórmula cambia un poco."); return; }
+      if (!altura || altura < 120 || altura > 230) { avisar("Escribe tu altura en centímetros (por ejemplo, 165)."); return; }
+      if (!peso || peso < 30 || peso > 300) { avisar("Escribe tu peso en kilos (por ejemplo, 62,5)."); return; }
+      if (!selAct.value) { avisar("Elige tu actividad."); return; }
+      if (iGrasa.value.trim() && (grasa === null || grasa < 3 || grasa > 60)) { avisar("El % de grasa debe estar entre 3 y 60, o déjalo vacío."); return; }
+      const nu = nutri();
+      nu.datos = { edad: Math.round(edad), sexo, altura, peso, actividad: Number(selAct.value), grasa };
+      nu.ajusteKcal = 0;
+      editandoDatos = false;
+      guardar();
+      pintarNutricion();
+      avisar("Datos guardados en este móvil.");
+    };
+    return h("section", { class: "tarjeta" },
+      h("h2", { text: "Tus datos" }),
+      h("p", { class: "nota", text: "Se guardan solo en este móvil. Sirven para estimar tus calorías." }),
+      h("div", { class: "formulario" },
+        lEdad,
+        h("div", { class: "dato" }, h("span", { class: "dato-nombre", text: "Sexo" }), botonesSexo),
+        lAlt, lPeso,
+        h("label", { class: "dato" }, h("span", { class: "dato-nombre", text: "Actividad" }), selAct),
+        lGrasa),
+      h("button", { class: "boton primario ancho", type: "button", onclick: guardarDatos }, "Guardar mis datos"),
+      n.datos ? h("button", { class: "boton texto ancho", type: "button", onclick: () => { editandoDatos = false; pintarNutricion(); } }, "Cancelar") : null);
+  }
+
+  function tarjetaMenor() {
+    return h("section", { class: "tarjeta menor" },
+      h("h2", { text: "Para menores de 18 años" }),
+      h("p", { text: "Como tienes menos de 18 años, la app no calcula calorías ni propone dietas: tu cuerpo aún está creciendo y necesita otra valoración." }),
+      h("ul", { class: "pasos" },
+        h("li", { text: "Come variado y suficiente, con alimentos con proteína repartidos en tus comidas." }),
+        h("li", { text: "Aprende bien la técnica de los ejercicios antes de subir peso." }),
+        h("li", { text: "Si quieres cambiar tu alimentación o tu peso, habla antes con tu médico o un dietista-nutricionista." })),
+      h("button", { class: "boton secundario ancho", type: "button", onclick: () => { editandoDatos = true; pintarNutricion(); } }, "Cambiar mis datos"));
+  }
+
+  function vistaObjetivo(n, c, nivel) {
+    const d = n.datos;
+    const elegir = (campo, valor) => { n[campo] = valor; n.ajusteKcal = 0; n.revisado = null; guardar(); pintarNutricion(); };
+    const avanzado = (NIVEL_ANTIGUO[nivel] || nivel) === "avanzado";
+    let ritmo = null;
+    if (n.objetivo === "definicion") {
+      ritmo = h("section", { class: "tarjeta" },
+        h("h2", { text: "¿A qué ritmo?" }),
+        h("div", { class: "segmentos", role: "group", "aria-label": "Ritmo de pérdida" }, [0.5, 0.75, 1].map((x) =>
+          h("button", { class: "segmento" + (n.ritmo === x ? " activo" : ""), type: "button", "aria-pressed": n.ritmo === x ? "true" : "false", onclick: () => elegir("ritmo", x) }, pct(x) + " %"))),
+        h("p", { class: "nota", text: "Del peso por semana: " + kg(d.peso * n.ritmo / 100) + " kg. Más despacio protege mejor el músculo; el máximo en esta app es el 1 %." }),
+        h("button", { class: "boton texto", type: "button", onclick: () => modal("¿Y más rápido?",
+          h("p", { text: "La app no propone perder más del 1 % de tu peso por semana. Perder más deprisa hace más fácil perder músculo, y lo que buscamos es perder grasa y conservarlo." }),
+          h("p", { text: "Tampoco baja nunca de lo que tu cuerpo gasta en reposo. Ir despacio también funciona, y es más fácil de mantener." }),
+          fuente("helms2014")) }, "¿Y si quiero ir más rápido?"),
+        fuente("helms2014"));
+    } else if (n.objetivo === "volumen") {
+      ritmo = h("section", { class: "tarjeta" },
+        h("h2", { text: "¿Cuánto por encima de tu gasto?" }),
+        h("div", { class: "segmentos", role: "group", "aria-label": "Superávit" }, [10, 15, 20].map((x) =>
+          h("button", { class: "segmento" + (n.superavit === x ? " activo" : ""), type: "button", "aria-pressed": n.superavit === x ? "true" : "false", onclick: () => elegir("superavit", x) }, "+" + x + " %"))),
+        h("p", { class: "nota", text: avanzado
+          ? "Con nivel avanzado, mejor quedarse abajo (+10 %) y subir como mucho un 0,25 % de tu peso por semana."
+          : "Empieza por +10 %. Lo esperado es subir entre un 0,25 y un 0,5 % de tu peso por semana." }),
+        h("button", { class: "boton texto", type: "button", onclick: () => modal("¿Y más rápido?",
+          h("p", { text: "Subir de peso más deprisa no da más músculo: lo que se gana de más suele ser sobre todo grasa. Por eso la app no pasa de +20 %." }),
+          fuente("helms2023", "iraki2019")) }, "¿Y si quiero subir más rápido?"),
+        fuente("iraki2019", "helms2023"));
+    }
+    const macro = (nombre, rango, extra) => h("li", {},
+      h("span", { class: "fila-nombre", text: nombre }),
+      h("span", { class: "macro-cifra", text: Math.round(rango[0]) + "–" + Math.round(rango[1]) + " g" }),
+      extra ? h("span", { class: "fila-detalle", text: extra }) : null);
+    return [
+      h("section", { class: "tarjeta" },
+        h("div", { class: "fila-datos" },
+          h("p", { class: "nota", text: d.edad + " años · " + (d.sexo === "hombre" ? "hombre" : "mujer") + " · " + num1(d.altura) + " cm · " + num1(d.peso) + " kg" }),
+          h("button", { class: "boton texto", type: "button", onclick: () => { editandoDatos = true; pintarNutricion(); } }, "Cambiar"))),
+      h("section", { class: "tarjeta" },
+        h("h2", { text: "Tu objetivo" }),
+        h("div", { class: "opciones", role: "group", "aria-label": "Objetivo" }, Object.entries(OBJETIVOS).map(([k, x]) =>
+          h("button", { class: "opcion" + (n.objetivo === k ? " activo" : ""), type: "button", "aria-pressed": n.objetivo === k ? "true" : "false", onclick: () => elegir("objetivo", k) },
+            h("span", { class: "opcion-titulo", text: x[0] }), h("span", { class: "opcion-frase", text: x[1] }))))),
+      ritmo,
+      h("section", { class: "tarjeta resultado" },
+        h("p", { class: "sobretitulo", text: "Estimación diaria" }),
+        h("p", { class: "kcal" }, h("strong", { text: miles(c.kcal) }), " kcal"),
+        c.limitado ? h("p", { class: "aviso-suave", text: "Para no bajar de lo que gasta tu cuerpo en reposo (" + miles(c.tmb) + " kcal), la app no baja de ahí. Irás algo más despacio, y está bien." }) : null,
+        c.kgSemana && n.objetivo === "volumen" ? h("p", { class: "nota", text: "Ritmo esperado: " + (c.ritmo[0] ? "de " + num1(c.kgSemana[0]) + " a " : "hasta ") + num1(c.kgSemana[1]) + " kg más por semana." }) : null,
+        c.kgSemana && n.objetivo === "definicion" ? h("p", { class: "nota", text: "Ritmo esperado: unos " + kg(c.kgSemana[0]) + " kg menos por semana." }) : null,
+        h("ul", { class: "lista-macros" },
+          macro("Proteína", c.prot, c.protTexto),
+          macro("Grasa", c.grasa, "15 a 30 % de las calorías"),
+          macro("Carbohidratos", c.carbos, "el resto de las calorías")),
+        h("p", { class: "nota", text: "Reparte la proteína en 3 a 6 comidas: unos " + c.porComida + " g en cada una (0,25 g por kilo, entre 20 y 40 g), cada 3 o 4 horas. Lo que más importa es el total del día." }),
+        h("details", { class: "como" },
+          h("summary", { text: "Cómo se calcula" }),
+          h("ol", { class: "pasos" }, c.pasos.map((p) => h("li", { text: p }))),
+          h("p", { class: "nota", text: "Es una estimación: cada cuerpo es distinto. Por eso conviene apuntar tu peso y revisar cada 2 semanas." }),
+          h("p", { class: "nota", text: "Los factores de actividad (de 1,2 a 1,9) y las 7.700 kcal por kilo son pautas de uso común; no salen de las fuentes citadas. La grasa del 15 al 30 % viene de un estudio sobre definición; en volumen y mantenimiento es una referencia." })),
+        fuente("frankenfield2005", "issn2017", "morton2018", "helms2014"))
+    ];
+  }
+
+  function vistaSeguimiento(n, nivel) {
+    const iPeso = h("input", { class: "campo", type: "text", inputmode: "decimal", autocomplete: "off", placeholder: "kg", "aria-label": "Peso de hoy en kilos" });
+    const iFecha = h("input", { class: "campo campo-fecha", type: "date", value: hoy(), max: hoy(), "aria-label": "Fecha" });
+    const apuntar = () => {
+      const k = leerNumero(iPeso.value);
+      const f = esFecha(iFecha.value) && iFecha.value <= hoy() ? iFecha.value : hoy();
+      if (!k || k < 30 || k > 300) { avisar("Escribe tu peso en kilos (por ejemplo, 62,5)."); return; }
+      n.pesos = n.pesos.filter((x) => x.fecha !== f).concat({ fecha: f, kg: k }).sort((a, b) => (a.fecha < b.fecha ? -1 : 1));
+      guardar();
+      pintarNutricion();
+      avisar("Peso apuntado.");
+    };
+    const medias = mediasSemanales(n.pesos);
+    const rev = revision(n, nivel);
+    let tarjetaRev = null;
+    if (rev && rev.falta) tarjetaRev = h("p", { class: "nota", text: "Cuando tengas pesos de 3 semanas distintas, la app comparará tu media con la de 2 semanas antes." });
+    else if (rev && rev.esperar) tarjetaRev = h("p", { class: "nota", text: "Próxima revisión: a partir de la semana del " + fechaBonita(rev.esperar) + "." });
+    else if (rev) {
+      const signo = rev.propuesta;
+      const aplicar = (x) => { n.ajusteKcal = Math.max(-1000, Math.min(1000, n.ajusteKcal + x)); n.revisado = rev.ult.fecha; guardar(); pintarNutricion(); avisar("Calorías ajustadas."); };
+      tarjetaRev = h("div", { class: "revision" },
+        h("p", { class: "fila-nombre", text: "Revisión de 2 semanas" }),
+        h("p", { text: "Media de la última semana: " + num1(rev.ult.kg) + " kg · hace 2 semanas: " + num1(rev.antes.kg) + " kg (" + (rev.cambio >= 0 ? "+" : "") + num1(rev.cambio) + " % por semana)." }),
+        h("p", { text: rev.texto }),
+        signo ? h("div", { class: "fila-botones" },
+          [100, 200].map((x) => h("button", { class: "boton secundario", type: "button", onclick: () => aplicar(signo * x) }, (signo > 0 ? "+" : "−") + x + " kcal"))) : null,
+        h("button", { class: "boton texto", type: "button", onclick: () => { n.revisado = rev.ult.fecha; guardar(); pintarNutricion(); } }, signo ? "Ahora no" : "Vale"),
+        fuente(n.objetivo === "definicion" ? "helms2014" : "iraki2019", "helms2023"));
+    }
+    return [
+      h("section", { class: "tarjeta" },
+        h("h2", { text: "Apunta tu peso" }),
+        h("p", { class: "nota", text: "Cuando quieras. Mejor siempre en las mismas condiciones, por ejemplo al levantarte. Lo que cuenta es la media de la semana, no el peso de un día." }),
+        h("div", { class: "fila-peso" }, iFecha, iPeso),
+        h("button", { class: "boton primario ancho", type: "button", onclick: apuntar }, "Apuntar")),
+      medias.length ? h("section", { class: "tarjeta" },
+        h("h2", { text: "Media de cada semana" }),
+        graficaLinea(medias, "Media de peso por semana", medias.length + (medias.length === 1 ? " semana" : " semanas") + " · última media: " + num1(medias[medias.length - 1].kg) + " kg"),
+        tarjetaRev) : null,
+      n.pesos.length ? h("section", { class: "tarjeta" },
+        h("h2", { text: "Últimos pesos" }),
+        h("ul", { class: "lista-records" }, n.pesos.slice(-8).reverse().map((x) => h("li", {},
+          h("span", { text: mayus(fechaBonita(x.fecha)) }),
+          h("span", { class: "fila-borrar" }, h("strong", { text: num1(x.kg) + " kg" }),
+            h("button", { class: "boton texto", type: "button", "aria-label": "Borrar el peso del " + fechaBonita(x.fecha), onclick: () => { n.pesos = n.pesos.filter((y) => y !== x); guardar(); pintarNutricion(); } }, "Borrar")))))) : null
+    ];
+  }
+
+  function tarjetaApoyo() {
+    return h("section", { class: "tarjeta apoyo" },
+      h("h2", { text: "Si la comida o tu cuerpo te preocupan" }),
+      h("p", { text: "Si comer te genera angustia, sientes culpa después de comer o no dejas de pensar en tu cuerpo, no estás solo ni sola, y no tienes que resolverlo por tu cuenta." }),
+      h("p", { text: "Habla con tu médico, un psicólogo o un dietista-nutricionista. Pedir ayuda es un paso valiente. En los deportes que cuidan el aspecto físico estas preocupaciones son más frecuentes, y un profesional puede ayudarte." }),
+      fuente("helms2014"));
+  }
+
+  function guiaNutricion() {
+    const tarjeta = (titulo, contenido, ...fuentes) => h("section", { class: "tarjeta guia" }, h("h2", { text: titulo }), contenido, fuente(...fuentes));
+    const lista = (...items) => h("ul", { class: "pasos" }, items.map((t) => h("li", { text: t })));
+    return [
+      tarjeta("Proteína: cuánta y cómo repartirla", lista(
+        "Entre 1,4 y 2,0 g por kilo de peso al día. La app recomienda de 1,6 a 2,2 g.",
+        "Por encima de unos 1,6 g por kilo, de media, ya no se gana más músculo.",
+        "En cada comida, de 20 a 40 g (unos 0,25 g por kilo), cada 3 o 4 horas."), "issn2017", "morton2018"),
+      tarjeta("Alimentos con proteína", lista(
+        "Huevos, leche, yogur y queso fresco.",
+        "Pollo, pavo, carne magra y pescado.",
+        "Legumbres (lentejas, garbanzos, alubias), tofu y soja."), "issn2017"),
+      tarjeta("Volumen limpio", lista(
+        "Come de un 10 a un 20 % por encima de tu gasto.",
+        "Lo esperado es subir de un 0,25 a un 0,5 % de tu peso por semana. Si llevas años entrenando, quédate en la parte baja o menos.",
+        "Subir más deprisa añade sobre todo grasa.",
+        "¿Cuánto dura? Las fuentes no fijan una duración: revisa tu peso cada 2 semanas y decide con calma."), "iraki2019", "helms2023"),
+      tarjeta("Definición", lista(
+        "Pierde de un 0,5 a un 1 % de tu peso por semana. Más despacio protege mejor el músculo. La app no pasa del 1 %.",
+        "Proteína más alta: de 2,3 a 3,1 g por kilo de masa magra.",
+        "Grasa: del 15 al 30 % de las calorías; el resto, carbohidratos.",
+        "¿Cuánto dura? Las fuentes no fijan una duración: depende de dónde empiezas y de tu ritmo."), "helms2014"),
+      tarjeta("Comidas y horarios", lista(
+        "De 3 a 6 comidas al día.",
+        "La hora exacta importa poco: lo que más cuenta es el total del día."), "helms2014"),
+      tarjeta("Suplementos", lista(
+        "Creatina: el suplemento con más pruebas. Segura en personas sanas. De 3 a 5 g al día.",
+        "La cafeína y la beta-alanina también tienen pruebas a su favor.",
+        "La proteína en polvo es práctica, pero no obligatoria: puedes llegar con comida.",
+        "La mayoría de los demás suplementos no tienen pruebas sólidas."), "creatina2017", "issn2017", "helms2014"),
+      tarjeta("Mitos", h("dl", { class: "mitos" },
+        mito("«Hay que llegar al fallo en cada serie.»", "No hace falta: basta con quedarte a 0–3 repeticiones del fallo. (ACSM, 2026)"),
+        mito("«Solo los pesos pesados hacen crecer.»", "Pesos ligeros y pesados funcionan si llegas cerca del fallo. (ACSM, 2026)"),
+        mito("«Las máquinas no sirven, solo los pesos libres.»", "No hay un ganador claro. (ACSM, 2026)"),
+        mito("«Hay que entrenar cada músculo muchos días.»", "Con las mismas series a la semana, más o menos días dan un crecimiento parecido. (ACSM, 2026)"),
+        mito("«Cuanta más proteína, mejor.»", "Por encima de unos 1,6 g por kilo, de media, no se gana más. (Morton, 2018)"),
+        mito("«Hay que comer cada 3 horas en punto.»", "Lo que más importa es el total del día. (Helms, 2014)"),
+        mito("«Cuanto más rápido subo de peso, más músculo gano.»", "Subir más rápido añade sobre todo grasa. (Helms, 2023)"),
+        mito("«Sin suplementos no hay resultados.»", "La proteína en polvo es práctica, no obligatoria. (Helms, 2014)"),
+        mito("«Quitarse agua ayuda a verse más definido.»", "Deshidratarse es peligroso y la app no lo recomienda. (Helms, 2014)")),
+      "acsm2026", "morton2018", "helms2014", "helms2023"),
+      tarjetaApoyo()
+    ];
+  }
+  const mito = (m, r) => [h("dt", { text: m }), h("dd", { text: r })];
+
   // ---------- Arranque ----------
   for (const b of document.querySelectorAll("#barra button")) b.addEventListener("click", () => { pilaPantallas.length = 0; repintarPantalla(); irA(b.dataset.vista); });
   // Al volver a la app (tras bloquear la pantalla), recalcula el descanso y la fecha
@@ -1066,5 +1670,5 @@
   }
 
   // Para las pruebas
-  window.GymApp = { EJERCICIOS, EJ, TIPOS, planDelDia, hoy, sumarDias, ultimaVez, textoUltimaVez, sugerencia, racha, leerCopia, progreso: () => P };
+  window.GymApp = { EJERCICIOS, EJ, TIPOS, GRUPOS, PLANES, planDelDia, diasDelPlan, planRecomendado, seriesSemana, migrarAjustes, calcularNutricion, mediasSemanales, revision, hoy, sumarDias, ultimaVez, textoUltimaVez, sugerencia, racha, leerCopia, progreso: () => P };
 })();
