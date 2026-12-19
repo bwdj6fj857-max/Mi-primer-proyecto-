@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <!-- viewport-fit=cover: la app ocupa toda la pantalla del iPhone, también bajo la "isla" -->
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Inglés B1</title>
+  <meta name="description" content="Curso personal y gratuito de inglés de A2 a B1, en sesiones de 10-15 minutos.">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#f4f5fa" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0c0e19" media="(prefers-color-scheme: dark)">
+
+  <!-- Para usarla como app desde la pantalla de inicio -->
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Inglés B1">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="apple-touch-icon" href="./icono-180.png">
+  <link rel="icon" type="image/png" href="./icono-192.png">
+
+  <link rel="stylesheet" href="./estilos.css">
+</head>
+<body>
+  <noscript>
+    <p class="sin-js">Esta app necesita JavaScript activado para funcionar.</p>
+  </noscript>
+
+  <!-- Las 4 secciones (se rellenan desde app.js) -->
+  <main id="principal">
+    <section id="vista-hoy" class="vista" aria-label="Hoy"></section>
+    <section id="vista-curso" class="vista" aria-label="Curso" hidden></section>
+    <section id="vista-buscar" class="vista" aria-label="Buscar" hidden></section>
+    <section id="vista-progreso" class="vista" aria-label="Progreso" hidden></section>
+  </main>
+
+  <!-- Barra de abajo -->
+  <nav id="barra" aria-label="Secciones">
+    <button type="button" data-vista="hoy">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <span>Hoy</span>
+    </button>
+    <button type="button" data-vista="curso">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5C4 4.7 4.7 4 5.5 4H11v16H5.5c-.8 0-1.5-.7-1.5-1.5zM13 4h5.5c.8 0 1.5.7 1.5 1.5v13c0 .8-.7 1.5-1.5 1.5H13z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
+      <span>Curso</span>
+    </button>
+    <button type="button" data-vista="buscar">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6" fill="none" stroke="currentColor" stroke-width="2"/><path d="M15 15l5 5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+      <span>Buscar</span>
+    </button>
+    <button type="button" data-vista="progreso">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V13M12 20V5M19 20v-9" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>
+      <span>Progreso</span>
+    </button>
+  </nav>
+
+  <!-- Capa a pantalla completa: un día, una sesión o un diálogo -->
+  <div id="pantalla" hidden></div>
+
+  <!-- Avisos cortos -->
+  <div id="aviso" role="status" aria-live="polite"></div>
+
+  <script src="./contenido.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
