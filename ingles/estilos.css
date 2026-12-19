@@ -1014,6 +1014,20 @@ button { cursor: pointer; touch-action: manipulation; }
 .escena-ilu { display: block; width: 100%; aspect-ratio: 2 / 1; margin-top: 4px; }
 .que-es-ilu { display: block; width: 160px; height: 160px; margin: 4px auto 0; }
 
+
+/* ---------- Estado de cada día y examen semanal ---------- */
+.leyenda { display: flex; flex-wrap: wrap; gap: 6px; }
+.etiqueta-estado { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 13px; font-weight: 700; line-height: 1.5; }
+.etiqueta-estado.sin-empezar { background-color: var(--superficie-2); color: var(--texto-2); }
+.etiqueta-estado.en-curso { background-color: var(--acento-suave); color: var(--acento); }
+.etiqueta-estado.hecho { background-color: var(--primario-suave); color: var(--primario); }
+.etiqueta-estado.dominado { background-color: var(--bien-suave); color: var(--bien); }
+#vista-curso .fila-dia.hecho:not(.fila-examen) .dia-num { background-color: var(--primario-suave); color: var(--primario); }
+.dominado .dia-num { background-color: var(--bien); color: var(--primario-texto); font-size: 20px; }
+.fila-examen .dia-num { background-color: var(--acento-suave); }
+.fila-examen.hecho .dia-num { background-color: var(--bien-suave); color: var(--bien); }
+.repasar-dias { display: grid; gap: 10px; margin-top: 16px; text-align: left; }
+
 /* ---------- Animaciones cortas ---------- */
 .entrar { animation: entrar 0.22s ease-out; }
 

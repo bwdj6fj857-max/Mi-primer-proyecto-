@@ -43,6 +43,15 @@
     return e;
   }
 
+  // Añade hijos saltándose los vacíos (append escribiría "null" en pantalla)
+  function anadir(el, ...hijos) {
+    for (const x of hijos.flat()) if (x !== null && x !== undefined && x !== false) el.append(x);
+  }
+  function poner(el, ...hijos) {
+    el.replaceChildren();
+    anadir(el, ...hijos);
+  }
+
   // Fechas en formato "2026-12-19" usando la hora LOCAL del móvil (no UTC)
   function textoFecha(d) {
     return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
@@ -334,6 +343,11 @@
   const CLAVE_AVISO_ICONO = "ingles_aviso_icono";
   const INTERVALOS = [0, 1, 3, 7, 14, 30]; // días hasta el próximo repaso según la caja
   const MAX_REPASOS = 30;
+  // Con más de 40 repasos pendientes, la sesión de hoy solo trae repasos
+  const LIMITE_NUEVO = 40;
+  const sobrecarga = () => pendientes().length > LIMITE_NUEVO;
+  // Examen semanal
+  const PREGUNTAS_EXAMEN = 20, APROBADO_EXAMEN = 16;
   const RESPUESTAS_PARA_RACHA = 10;
 
   function progresoNuevo() {
@@ -345,6 +359,7 @@
       actividad: {},  // fecha → respuestas ese día
       situaciones: {}, // id de la escena → { hecha, aciertos, total, mejor }
       repasoSituaciones: {}, // "escena:pregunta" fallada → fecha en que vuelve a salir
+      examenes: {},   // número de semana → { fecha, aciertos, total, aprobado, mejor }
       diaActual: null
     };
   }
@@ -372,6 +387,7 @@
     p.actividad = d.actividad || {};
     p.situaciones = d.situaciones && typeof d.situaciones === "object" ? d.situaciones : {};
     p.repasoSituaciones = d.repasoSituaciones && typeof d.repasoSituaciones === "object" ? d.repasoSituaciones : {};
+    p.examenes = d.examenes && typeof d.examenes === "object" ? d.examenes : {};
     const limpias = {};
     for (const [id, t] of Object.entries(d.tarjetas || {})) {
       if (TARJETAS.has(id)) limpias[id] = Object.assign({ subida: null, aciertos: 0, fallos: 0, desde: t.proximo }, t);
@@ -782,9 +798,9 @@
   let temporizadorAviso = null;
   function mostrarAviso(texto, accion) {
     const aviso = $("#aviso");
-    aviso.replaceChildren(h("span", { text: texto }));
+    poner(aviso, h("span", { text: texto }));
     if (accion) {
-      aviso.append(h("button", {
+      anadir(aviso, h("button", {
         class: "aviso-accion", type: "button",
         onclick: () => { aviso.classList.remove("visible"); accion.hacer(); }
       }, accion.texto));
@@ -799,7 +815,7 @@
   function abrirModal(titulo, contenido) {
     const fondo = h("div", { class: "modal-fondo", onclick: (ev) => { if (ev.target === fondo) cerrar(); } });
     const cerrar = () => fondo.remove();
-    fondo.append(h("div", { class: "modal", role: "dialog", "aria-modal": "true", "aria-label": titulo },
+    anadir(fondo, h("div", { class: "modal", role: "dialog", "aria-modal": "true", "aria-label": titulo },
       h("h2", { text: titulo }),
       contenido,
       h("button", { class: "boton primario ancho", type: "button", onclick: cerrar }, "Entendido")
@@ -838,7 +854,7 @@
     let ocultoIcono = false;
     try { ocultoIcono = localStorage.getItem(CLAVE_AVISO_ICONO) === "1"; } catch (e) { /* nada */ }
     if (!enPantallaDeInicio() && !ocultoIcono) {
-      caja.append(h("div", { class: "banda" },
+      anadir(caja, h("div", { class: "banda" },
         h("p", {}, h("strong", { text: "Consejo: " }), "úsala desde un icono en tu pantalla de inicio. Safari y el icono guardan el progreso por separado."),
         h("div", { class: "banda-botones" },
           h("button", { class: "boton pequeno", type: "button", onclick: abrirAyudaIcono }, "Cómo se hace"),
@@ -850,12 +866,12 @@
       ));
     }
     if (!audioUsable()) {
-      caja.append(h("div", { class: "banda" },
+      anadir(caja, h("div", { class: "banda" },
         h("p", { text: "Este navegador no tiene voz en inglés, así que no habrá audio. Todo lo demás funciona igual." })
       ));
     }
     if (!sePuedeGuardar) {
-      caja.append(h("div", { class: "banda aviso-mal" },
+      anadir(caja, h("div", { class: "banda aviso-mal" },
         h("p", { text: "Este navegador no deja guardar datos (¿modo privado?). Tu progreso se perderá al cerrar." })
       ));
     }
@@ -900,7 +916,7 @@
     }
     document.body.classList.add("con-pantalla");
     capa.hidden = false;
-    capa.replaceChildren(pintar());
+    poner(capa, pintar());
     capa.scrollTop = 0;
     window.scrollTo(0, 0);
   }
@@ -910,7 +926,7 @@
   }
   function repintarPantalla(contenido) {
     const capa = $("#pantalla");
-    capa.replaceChildren(contenido);
+    poner(capa, contenido);
     capa.scrollTop = 0;
   }
 
@@ -942,8 +958,12 @@
       plan = "Has terminado el curso. ¡Enhorabuena!";
     }
     const cuantosRepasos = Math.min(repasos.length, MAX_REPASOS);
+    const plan2 = planDeHoy();
+    if (plan2.soloRepasos) plan = "Hoy solo repasos";
+    else if (plan2.nuevo && plan2.nuevo.tipo === "dialogo" && cuantosRepasos) plan = nombreDia(plan2.nuevo.dia) + ": " + plan2.nuevo.dia.dialogo.titulo + " · diálogo al final";
+    const examen = examenPendiente();
 
-    v.replaceChildren(
+    poner(v, 
       h("header", { class: "cabecera" },
         h("p", { class: "fecha", text: fecha }),
         h("h1", { text: "Hoy" })
@@ -957,9 +977,11 @@
             : h("li", { class: "plan-suave", text: "Sin repasos pendientes" }),
           h("li", { text: plan })
         ),
-        repasos.length > MAX_REPASOS
-          ? h("p", { class: "nota", text: "Hoy repasas " + MAX_REPASOS + ". Los demás se quedan para la próxima sesión." })
-          : null,
+        plan2.soloRepasos
+          ? h("p", { class: "nota destacada", text: "Tienes " + repasos.length + " repasos pendientes. Hoy solo repasas (hasta " + MAX_REPASOS + ") para que no se te acumulen. Cuando tengas " + LIMITE_NUEVO + " o menos, vuelve el contenido nuevo." })
+          : repasos.length > MAX_REPASOS
+            ? h("p", { class: "nota", text: "Hoy repasas " + MAX_REPASOS + ". Los demás se quedan para la próxima sesión." })
+            : null,
         h("button", { class: "boton primario grande ancho", type: "button", onclick: empezarSesionDeHoy }, "Empezar sesión de hoy"),
         h("p", { class: "nota", text: "Unos 10-15 minutos. Puedes parar cuando quieras." })
       ),
@@ -970,6 +992,12 @@
       ),
       h("div", { class: "barra-avance", role: "progressbar", "aria-label": "Avance del curso", "aria-valuemin": "0", "aria-valuemax": "28", "aria-valuenow": String(diasCompletados()) },
         h("span", { style: "width:" + (diasCompletados() / 28 * 100) + "%" })),
+      examen !== null ? h("button", { class: "tarjeta atajo examen-hoy", type: "button", onclick: () => empezarExamen(examen) },
+        h("span", { class: "atajo-etiqueta", text: "Examen" }),
+        h("span", { class: "atajo-titulo", text: "📝 Examen de la semana " + examen }),
+        h("span", { class: "atajo-texto", text: "20 preguntas de toda la semana, sin pistas. Se aprueba con 16." }),
+        h("span", { class: "atajo-flecha", "aria-hidden": "true", text: "›" })
+      ) : null,
       situacionesParaRepasar().length ? h("button", { class: "tarjeta atajo", type: "button", onclick: abrirRepasoSituaciones },
         h("span", { class: "atajo-etiqueta", text: "Repaso" }),
         h("span", { class: "atajo-titulo", text: "💬 " + situacionesParaRepasar().length + (situacionesParaRepasar().length === 1 ? " pregunta" : " preguntas") + " de situaciones" }),
@@ -1015,7 +1043,7 @@
   // ---------- CURSO ----------
   function pintarCurso() {
     const v = $("#vista-curso");
-    v.replaceChildren(
+    poner(v, 
       h("header", { class: "cabecera" },
         h("h1", { text: "Curso" }),
         h("p", { class: "subtitulo", text: "28 días de A2 a B1. Todos abiertos: empieza por donde quieras." })
@@ -1026,12 +1054,18 @@
         h("span", { class: "atajo-texto", text: "th, h, v y b, i larga, -s, -ed y la s del principio" }),
         h("span", { class: "atajo-flecha", "aria-hidden": "true", text: "›" })
       ),
+      h("p", { class: "leyenda" },
+        h("span", { class: "etiqueta-estado sin-empezar", text: "Sin empezar" }),
+        h("span", { class: "etiqueta-estado en-curso", text: "En marcha" }),
+        h("span", { class: "etiqueta-estado hecho", text: "Visto" }),
+        h("span", { class: "etiqueta-estado dominado", text: "Dominado" })),
+      h("p", { class: "nota", text: "Dominado: todas las tarjetas del día están en la caja 3 o más." }),
       ...CURSO.semanas.map((s) => h("section", { class: "semana", id: "semana-" + s.numero },
         h("h2", { class: "semana-titulo" },
           h("span", { class: "semana-num", text: "Semana " + s.numero }),
           h("span", { text: s.titulo })
         ),
-        h("ul", { class: "lista-dias" }, s.dias.map(filaDia))
+        h("ul", { class: "lista-dias" }, s.dias.map(filaDia), filaExamen(s.numero))
       ))
     );
   }
@@ -1041,11 +1075,18 @@
     if (s) s.scrollIntoView({ behavior: "auto", block: "start" });
   }
 
+  // Sin empezar · En marcha · Visto · Dominado (todas sus tarjetas en la caja 3 o más)
+  function diaDominado(dia) {
+    if (!diaHecho(dia)) return false;
+    // Un día solo de diálogo no tiene tarjetas: cuenta como dominado al aprobar el examen de su semana
+    if (!dia.elementos.length) return Boolean(P.examenes[dia.semana] && P.examenes[dia.semana].aprobado);
+    return dia.elementos.every((id) => P.tarjetas[id] && P.tarjetas[id].caja >= 3);
+  }
   function textoEstadoDia(dia) {
     const e = estadoDia(dia);
-    if (e.completado) return { texto: "Hecho", clase: "hecho" };
-    if (e.hechos > 0) return { texto: "Parte " + e.hechos + " de " + e.total, clase: "en-curso" };
-    return { texto: "", clase: "" };
+    if (e.completado) return diaDominado(dia) ? { texto: "Dominado", clase: "dominado" } : { texto: "Visto", clase: "hecho" };
+    if (e.hechos > 0 || e.dialogo) return { texto: "En marcha" + (e.total > 1 ? " · parte " + e.hechos + " de " + e.total : ""), clase: "en-curso" };
+    return { texto: "Sin empezar", clase: "sin-empezar" };
   }
 
   function filaDia(dia) {
@@ -1056,14 +1097,30 @@
     return h("li", {},
       h("button", { class: "fila-dia " + estadoTexto.clase, type: "button", onclick: () => abrirDia(dia) },
         h("span", { class: "dia-num", "aria-hidden": "true" },
-          estadoTexto.clase === "hecho" ? h("span", { class: "icono", svg: ICONOS.bien }) : (dia.numero || "+")),
+          estadoTexto.clase === "dominado" ? h("span", { text: "★" })
+            : estadoTexto.clase === "hecho" ? h("span", { class: "icono", svg: ICONOS.bien }) : (dia.numero || "+")),
         h("span", { class: "dia-textos" },
           h("span", { class: "dia-nombre", text: nombreDia(dia) + " · " + dia.titulo }),
-          h("span", { class: "dia-detalle", text: cuantos + (estadoTexto.texto ? " · " + estadoTexto.texto : "") })
+          h("span", { class: "dia-detalle" }, cuantos + " · ", h("span", { class: "etiqueta-estado " + estadoTexto.clase, text: estadoTexto.texto }))
         ),
         h("span", { class: "flecha", "aria-hidden": "true", text: "›" })
       )
     );
+  }
+
+  function filaExamen(n) {
+    const r = P.examenes[n];
+    const terminada = semanaTerminada(n);
+    const detalle = r
+      ? (r.aprobado ? "Aprobado · mejor nota " + r.mejor + " de " + r.total : "Último intento: " + r.aciertos + " de " + r.total + " · repítelo cuando quieras")
+      : terminada ? "Pendiente · 20 preguntas de toda la semana" : "Mejor al terminar la semana · 20 preguntas";
+    return h("li", {},
+      h("button", { class: "fila-dia fila-examen" + (r && r.aprobado ? " hecho" : ""), type: "button", onclick: () => empezarExamen(n) },
+        h("span", { class: "dia-num emoji", "aria-hidden": "true" }, r && r.aprobado ? h("span", { class: "icono", svg: ICONOS.bien }) : "📝"),
+        h("span", { class: "dia-textos" },
+          h("span", { class: "dia-nombre", text: "Examen de la semana " + n }),
+          h("span", { class: "dia-detalle", text: detalle })),
+        h("span", { class: "flecha", "aria-hidden": "true", text: "›" })));
   }
 
   // ---------- UN DÍA ----------
@@ -1093,7 +1150,8 @@
     return h("div", { class: "pagina" },
       cabecera(nombreDia(dia), cerrarPantalla, "Volver al curso"),
       h("h2", { class: "titulo-dia", text: dia.titulo }),
-      e.completado ? h("p", { class: "estado-dia hecho" }, h("span", { class: "icono", svg: ICONOS.bien }), "Día hecho") : null,
+      e.completado ? h("p", { class: "estado-dia hecho" }, h("span", { class: "icono", svg: ICONOS.bien }),
+        diaDominado(dia) ? "Dominado: todo en la caja 3 o más" : "Visto") : null,
       h("section", { class: "regla" },
         h("p", { class: "sobretitulo", text: "La regla del día" }),
         h("p", { text: dia.regla })
@@ -1157,7 +1215,7 @@
         "aria-label": "Buscar en todo el curso"
       });
       campo.addEventListener("input", () => { textoBusqueda = campo.value; pintarResultados(); });
-      v.append(
+      anadir(v, 
         h("header", { class: "cabecera" }, h("h1", { text: "Buscar" })),
         h("div", { class: "buscador" }, campo),
         h("p", { id: "cuenta-resultados", class: "nota", "aria-live": "polite" }),
@@ -1179,7 +1237,7 @@
     cuenta.textContent = encontrados.length
       ? encontrados.length + (encontrados.length === 1 ? " resultado" : " resultados") + (encontrados.length > 60 ? " (se ven los 60 primeros)" : "")
       : "No hay nada con «" + textoBusqueda.trim() + "». Prueba con otra palabra.";
-    lista.replaceChildren(...encontrados.slice(0, 60).map((r) =>
+    poner(lista, ...encontrados.slice(0, 60).map((r) =>
       h("li", {}, fichaElemento(r.t, { extra: h("p", { class: "donde", text: r.donde }) }))));
   }
 
@@ -1199,7 +1257,7 @@
       .slice(0, 10);
     const faltan = Math.max(0, RESPUESTAS_PARA_RACHA - respuestasHoy());
 
-    v.replaceChildren(
+    poner(v, 
       h("header", { class: "cabecera" }, h("h1", { text: "Progreso" })),
       h("section", { class: "tarjeta racha" },
         h("span", { class: "icono racha-icono", svg: ICONOS.racha }),
@@ -1289,7 +1347,7 @@
     const grupos = [["Británicas", (v) => /GB/i.test(v.lang)], ["Americanas", (v) => /US/i.test(v.lang)], ["Otros acentos", (v) => !/GB|US/i.test(v.lang)]]
       .map(([nombre, filtro]) => [nombre, Voz.inglesas.filter(filtro)]).filter(([, lista]) => lista.length);
 
-    zona.replaceChildren(
+    poner(zona, 
       h("h2", { class: "seccion-titulo", text: "Voz en inglés" }),
       h("div", { class: "frase-prueba" },
         h("p", { class: "en", lang: "en", text: FRASE_PRUEBA.en }),
@@ -1326,7 +1384,7 @@
     const zona = $("#zona-copia");
     const area = h("textarea", { class: "campo area", rows: "3", readonly: true, "aria-label": "Texto de tu copia de seguridad" });
     area.value = texto;
-    zona.replaceChildren(area);
+    poner(zona, area);
     const seleccionar = () => { area.focus(); area.select(); area.setSelectionRange(0, texto.length); };
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(texto)
@@ -1393,29 +1451,66 @@
     return pasos;
   }
 
-  function empezarSesionDeHoy() {
-    const repasos = pendientes().slice(0, MAX_REPASOS);
-    const pasos = repasos.map((id) => ({ t: "ejercicio", id, modo: modoRepaso(id), repaso: true }));
-    const dia = siguienteDia();
+  // Qué trae la sesión de hoy: repasos y, si no hay demasiados, lo nuevo del día que toca
+  function planDeHoy() {
+    const todos = pendientes();
+    const soloRepasos = todos.length > LIMITE_NUEVO;
+    const dia = soloRepasos ? null : siguienteDia();
+    let nuevo = null;
     if (dia) {
       const b = siguienteBloque(dia);
-      if (b !== null) {
-        P.diaActual = dia.id;
-        guardar();
-        pasos.push(...pasosDeBloque(dia, b));
-      }
+      if (b !== null) nuevo = { tipo: "bloque", dia, b };
+      // Día solo de diálogo (7, 14, 21 y 28), o día con las partes hechas y el diálogo sin hacer
+      else if (dia.dialogo && !estadoDia(dia).dialogo) nuevo = { tipo: "dialogo", dia };
+    }
+    return { repasos: todos.slice(0, MAX_REPASOS), pendientes: todos.length, soloRepasos, nuevo };
+  }
+
+  function empezarSesionDeHoy() {
+    const plan = planDeHoy();
+    const pasos = plan.repasos.map((id) => ({ t: "ejercicio", id, modo: modoRepaso(id), repaso: true }));
+    if (plan.nuevo) {
+      P.diaActual = plan.nuevo.dia.id;
+      guardar();
+      if (plan.nuevo.tipo === "bloque") pasos.push(...pasosDeBloque(plan.nuevo.dia, plan.nuevo.b));
+      else pasos.push({ t: "dialogo", dia: plan.nuevo.dia }); // el diálogo, siempre como último paso
     }
     if (!pasos.length) {
-      if (dia && dia.dialogo) {
-        P.diaActual = dia.id;
-        guardar();
-        abrirDialogo(dia);
-        return;
-      }
       mostrarAviso("Hoy no tienes nada pendiente. Puedes repasar cualquier día desde Curso.");
       return;
     }
+    if (pasos.length === 1 && pasos[0].t === "dialogo") {
+      abrirDialogo(pasos[0].dia);
+      return;
+    }
     empezarSesion(pasos, "Sesión de hoy");
+    S.soloRepasos = plan.soloRepasos;
+    S.pendientesAlEmpezar = plan.pendientes;
+  }
+
+  // ---------- Examen de la semana ----------
+  const diasDeSemana = (n) => diasDeContenido.filter((d) => d.semana === n);
+  const semanaTerminada = (n) => diasDeSemana(n).length > 0 && diasDeSemana(n).every(diaHecho);
+  // La primera semana terminada que aún no tiene examen
+  function examenPendiente() {
+    const n = CURSO.semanas.map((s) => s.numero).find((x) => semanaTerminada(x) && !P.examenes[x]);
+    return n === undefined ? null : n;
+  }
+  function modoExamen(id) {
+    const t = tarjeta(id);
+    const modos = ["significado", "escribir"];
+    if (audioUsable()) modos.push("escuchar");
+    if (tieneIlustracion(id)) modos.push("dibujo");
+    if (palabras(t.en).length >= 3) modos.push("ordenar");
+    return alAzar(modos);
+  }
+  function empezarExamen(n) {
+    const ids = mezclar([...new Set(diasDeSemana(n).flatMap((d) => d.elementos))]).slice(0, PREGUNTAS_EXAMEN);
+    if (!ids.length) return;
+    const pasos = ids.map((id) => { introducir(id); return { t: "ejercicio", id, modo: modoExamen(id), examen: true }; });
+    empezarSesion(pasos, "Examen · semana " + n);
+    S.examen = n;
+    S.fallos = [];
   }
 
   function empezarLeccion(dia, b) {
@@ -1479,8 +1574,23 @@
     let cuerpo;
     if (paso.t === "regla") cuerpo = pintarRegla(paso);
     else if (paso.t === "presentar") cuerpo = pintarPresentar(paso);
+    else if (paso.t === "dialogo") cuerpo = pintarPasoDialogo(paso);
     else cuerpo = pintarEjercicio(paso);
     return h("div", { class: "pagina sesion" }, arriba, cuerpo);
+  }
+
+  function pintarPasoDialogo(paso) {
+    const dia = paso.dia;
+    return h("div", { class: "contenido-sesion entrar", "data-paso": "dialogo" },
+      h("p", { class: "sobretitulo", text: "Último paso · " + nombreDia(dia) }),
+      h("h2", { class: "titulo-grande", text: dia.dialogo.titulo }),
+      h("p", { class: "nota", text: dia.elementos.length
+        ? "Para terminar el día, practica el diálogo por papeles."
+        : "Hoy toca el diálogo de repaso de la semana. Lo practicas por papeles: la app dice un papel y tú, el otro." }),
+      h("div", { class: "pie-sesion" },
+        h("button", { class: "boton primario grande ancho", type: "button", onclick: () => abrirDialogo(dia, true) }, "Empezar el diálogo"),
+        h("button", { class: "boton texto ancho", type: "button", onclick: siguientePaso }, "Dejarlo para mañana"))
+    );
   }
 
   function pintarRegla(paso) {
@@ -1554,10 +1664,10 @@
       escribir: "Escríbelo en inglés",
       dibujo: "¿Qué es?"
     }[ex.modo];
-    caja.append(h("p", { class: "sobretitulo", text: (paso.repaso ? "Repaso · " : paso.otraVez ? "Otra vez · " : "") + titulo }));
+    anadir(caja, h("p", { class: "sobretitulo", text: (paso.repaso ? "Repaso · " : paso.otraVez ? "Otra vez · " : "") + titulo }));
 
     if (ex.modo === "significado") {
-      caja.append(
+      anadir(caja, 
         h("div", { class: "pregunta" },
           h("p", { class: "en grande", lang: "en", text: t.en }),
           h("p", { class: "pron" }, h("span", { class: "etiqueta-pron", text: "Se dice " }), t.pron),
@@ -1570,7 +1680,7 @@
         respuesta
       );
     } else if (ex.modo === "dibujo") {
-      caja.append(
+      anadir(caja, 
         h("div", { class: "pregunta" }, ilustracion(t.id, "que-es-ilu")),
         filaPista(paso, () => "Empieza por «" + palabras(t.en)[0] + "…»"),
         h("div", { class: "opciones" }, ex.opciones.map((o) =>
@@ -1581,7 +1691,7 @@
       );
     } else if (ex.modo === "escuchar") {
       hablar(t.en, false);
-      caja.append(
+      anadir(caja, 
         h("div", { class: "pregunta" },
           h("button", { class: "boton-escuchar-grande", type: "button", "aria-label": "Escuchar otra vez", onclick: () => hablar(t.en, false) },
             h("span", { class: "icono", svg: ICONOS.altavoz })),
@@ -1599,12 +1709,12 @@
       const banco = h("div", { class: "banco" });
       const comprobar = h("button", { class: "boton primario grande ancho", type: "button", disabled: true }, "Comprobar");
       const pintarFichas = () => {
-        frase.replaceChildren(...(ex.elegidas.length ? ex.elegidas.map((f) =>
+        poner(frase, ...(ex.elegidas.length ? ex.elegidas.map((f) =>
           h("button", { class: "ficha-palabra elegida", type: "button", lang: "en", onclick: () => {
             ex.elegidas = ex.elegidas.filter((x) => x !== f);
             pintarFichas();
           } }, f.p)) : [h("span", { class: "frase-vacia", text: "Toca las palabras en orden" })]));
-        banco.replaceChildren(...ex.banco.map((f) => {
+        poner(banco, ...ex.banco.map((f) => {
           const usada = ex.elegidas.includes(f);
           return h("button", {
             class: "ficha-palabra" + (usada ? " usada" : ""), type: "button", lang: "en", disabled: usada,
@@ -1623,7 +1733,7 @@
       });
       pintarFichas();
       const primera = ex.banco.find((f) => f.i === 0);
-      caja.append(
+      anadir(caja, 
         h("div", { class: "pregunta" }, h("p", { class: "es grande", text: t.es })),
         filaPista(paso, () => "La primera palabra es «" + primera.p + "»", () => {
           ex.elegidas = [primera].concat(ex.elegidas.filter((f) => f !== primera));
@@ -1649,11 +1759,11 @@
         corregir(paso, !rendirse && esCorrecta(t.id, escrito), null, respuesta, escrito);
       };
       campo.addEventListener("keydown", (ev) => { if (ev.key === "Enter") { ev.preventDefault(); enviar(false); } });
-      botones.append(
+      anadir(botones, 
         h("button", { class: "boton primario grande ancho", type: "button", onclick: () => enviar(false) }, "Comprobar"),
         h("button", { class: "boton texto ancho", type: "button", onclick: () => enviar(true) }, "No lo sé")
       );
-      caja.append(
+      anadir(caja, 
         h("div", { class: "pregunta" }, h("p", { class: "es grande", text: t.es })),
         filaPista(paso, () => "Pista: " + patronPista(t.en)),
         campo, botones, respuesta
@@ -1664,6 +1774,7 @@
 
   // ----- Pistas -----
   function filaPista(paso, textoPista, accion) {
+    if (paso.examen) return null;
     const salida = h("p", { class: "pista-texto", "aria-live": "polite" });
     const boton = h("button", {
       class: "boton pequeno pista", type: "button",
@@ -1788,8 +1899,9 @@
     contenedor.classList.add("respondido");
     contenedor.querySelectorAll(".fila-pista button").forEach((b) => { b.disabled = true; });
 
-    // Si fallas, se vuelve a preguntar más adelante en esta sesión
-    if (!acierto) {
+    if (paso.examen && !acierto) S.fallos.push(t.id);
+    // Si fallas, se vuelve a preguntar más adelante en esta sesión (en el examen, no)
+    if (!acierto && !paso.examen) {
       let donde = Math.min(S.i + 4, S.pasos.length);
       const finBloque = S.pasos.findIndex((x, i) => i > S.i && x.t === "fin-bloque");
       if (finBloque !== -1) donde = Math.min(donde, finBloque);
@@ -1810,7 +1922,7 @@
     if (acierto && paso.pista) notaCaja = "Con pista: hoy no sube de caja. Mañana la repasas otra vez.";
     else if (acierto && info.subio) notaCaja = "Sube a la caja " + info.caja + " · próximo repaso " + cuandoTexto(info.proximo) + ".";
 
-    zona.replaceChildren(
+    poner(zona, 
       h("div", { class: "correccion " + (acierto ? "bien celebra" : "mal"), role: "status" },
         h("p", { class: "correccion-titulo" },
           h("span", { class: "marca", svg: acierto ? ICONOS.bien : ICONOS.mal }),
@@ -1819,7 +1931,7 @@
         fichaElemento(t, ex.modo === "dibujo" ? { sinDibujo: true } : null),
         regla ? h("p", { class: "explicacion" }, h("strong", { text: "Por qué: " }), regla) : null,
         notaCaja ? h("p", { class: "nota", text: notaCaja }) : null,
-        !acierto ? h("p", { class: "nota", text: "Te la volveré a preguntar en un momento." }) : null,
+        !acierto ? h("p", { class: "nota", text: paso.examen ? "Vuelve a la caja 1: la repasarás mañana." : "Te la volveré a preguntar en un momento." }) : null,
         h("button", { class: "boton primario grande ancho", type: "button", onclick: siguientePaso }, "Continuar")
       )
     );
@@ -1830,17 +1942,25 @@
   }
 
   function pintarResumen() {
+    if (S.examen) return pintarResultadoExamen();
     const hoyCuenta = respuestasHoy() >= RESPUESTAS_PARA_RACHA;
     const racha = rachaVisible();
     const siguiente = siguienteDia();
     const diasNuevos = [...S.diasHechos].map((id) => DIA[id]);
     const acciones = [];
-    if (siguiente && siguiente.dialogo && !siguiente.bloques.length) {
+    if (S.soloRepasos) {
+      // Con demasiados repasos no se ofrece contenido nuevo
+    } else if (siguiente && siguiente.dialogo && !siguiente.bloques.length && !estadoDia(siguiente).dialogo) {
       acciones.push(h("button", { class: "boton primario grande ancho", type: "button", onclick: () => { pila.pop(); abrirDialogo(siguiente); } },
         "Practicar el diálogo del " + nombreDia(siguiente).toLowerCase()));
     } else if (siguiente && siguienteBloque(siguiente) !== null) {
       acciones.push(h("button", { class: "boton primario grande ancho", type: "button", onclick: () => { pila.pop(); empezarLeccion(siguiente, siguienteBloque(siguiente)); } },
         "Seguir aprendiendo"));
+    }
+    const examen = examenPendiente();
+    if (examen !== null) {
+      acciones.unshift(h("button", { class: "boton primario grande ancho", type: "button", onclick: () => { salirDeSesion(); empezarExamen(examen); } },
+        "📝 Hacer el examen de la semana " + examen));
     }
     acciones.push(h("button", { class: "boton secundario grande ancho", type: "button", onclick: salirDeSesion }, "Terminar"));
 
@@ -1860,8 +1980,49 @@
         h("p", { class: "nota", text: hoyCuenta
           ? "Hoy ya cuenta para tu racha: " + racha.dias + (racha.dias === 1 ? " día seguido." : " días seguidos.")
           : "Con " + (RESPUESTAS_PARA_RACHA - respuestasHoy()) + " respuestas más, hoy contará para tu racha." }),
+        S.soloRepasos ? h("p", { class: "nota destacada", text: textoSoloRepasos(pendientes().length) }) : null,
         h("div", { class: "acciones" }, acciones),
         propuestaSituacion()
+      )
+    );
+  }
+
+  function textoSoloRepasos(n) {
+    return n > LIMITE_NUEVO
+      ? "Hoy solo repasos: tienes " + n + " pendientes. Así no se te acumulan. Cuando tengas " + LIMITE_NUEVO + " o menos, vuelve el contenido nuevo."
+      : "Ya tienes " + n + " repasos pendientes: en la próxima sesión vuelve el contenido nuevo.";
+  }
+
+  function pintarResultadoExamen() {
+    const n = S.examen, total = S.pasos.length, aciertos = S.aciertos;
+    const aprobado = aciertos >= APROBADO_EXAMEN;
+    const antes = P.examenes[n];
+    if (!S.guardado) {
+      S.guardado = true;
+      P.examenes[n] = { fecha: hoy(), aciertos, total, aprobado: aprobado || Boolean(antes && antes.aprobado), mejor: Math.max(aciertos, antes ? antes.mejor : 0) };
+      guardar();
+      if (aprobado) setTimeout(lanzarConfeti, 60);
+    }
+    // Qué días repasar: los de las preguntas falladas
+    const cuenta = {};
+    for (const id of S.fallos) for (const d of tarjeta(id).dias) if (DIA[d].semana === n && DIA[d].numero) cuenta[d] = (cuenta[d] || 0) + 1;
+    const dias = Object.keys(cuenta).sort((a, b) => cuenta[b] - cuenta[a] || DIAS.indexOf(DIA[a]) - DIAS.indexOf(DIA[b])).map((d) => DIA[d]);
+    return h("div", { class: "pagina sesion" },
+      h("div", { class: "contenido-sesion entrar resumen resultado-examen", "data-resultado": aprobado ? "aprobado" : "suspenso" },
+        aprobado ? h("span", { class: "resumen-fiesta", "aria-hidden": "true", text: "🎉" }) : h("span", { class: "resumen-fiesta", "aria-hidden": "true", text: "📝" }),
+        h("h2", { class: "titulo-grande", text: aprobado ? "¡Semana " + n + " aprobada!" : "Semana " + n + ": casi" }),
+        h("p", { class: "racha-num" }, h("strong", { text: aciertos + " de " + total }), " bien · se aprueba con " + APROBADO_EXAMEN),
+        S.fallos.length ? h("p", { class: "nota", text: "Lo que has fallado vuelve a la caja 1: lo repasarás mañana." }) : null,
+        !aprobado && dias.length ? h("section", { class: "repasar-dias" },
+          h("p", { class: "sobretitulo", text: "Te conviene repasar" }),
+          ...dias.map((d) => h("button", { class: "tarjeta atajo", type: "button", onclick: () => { salirDeSesion(); empezarRepasoDia(d); } },
+            h("span", { class: "atajo-titulo", text: nombreDia(d) + " · " + d.titulo }),
+            h("span", { class: "atajo-texto", text: cuenta[d.id] + (cuenta[d.id] === 1 ? " fallo" : " fallos") }),
+            h("span", { class: "atajo-flecha", "aria-hidden": "true", text: "›" })))) : null,
+        !aprobado ? h("p", { class: "nota", text: "No pasa nada: puedes seguir con el curso y repetir el examen cuando quieras desde Curso." }) : null,
+        h("div", { class: "acciones" },
+          !aprobado ? h("button", { class: "boton secundario grande ancho", type: "button", onclick: () => { salirDeSesion(); empezarExamen(n); } }, "Repetir el examen") : null,
+          h("button", { class: "boton primario grande ancho", type: "button", onclick: salirDeSesion }, "Terminar"))
       )
     );
   }
@@ -1890,12 +2051,19 @@
   /* ================== 8. DIÁLOGOS ================== */
 
   let D = null;
-  function abrirDialogo(dia) {
+  function abrirDialogo(dia, enSesion) {
     pedirGuardadoPersistente();
-    D = { dia, rol: null, i: 0, ocultar: false, terminado: false, turno: 0 };
+    D = { dia, rol: null, i: 0, ocultar: false, terminado: false, turno: 0, enSesion: Boolean(enSesion && S) };
     abrirPantalla(pintarDialogo);
   }
   function repintarDialogo() { repintarPantalla(pintarDialogo()); }
+  function volverASesion() {
+    if (D && D.diaNuevo && S) S.diasHechos.add(D.dia.id);
+    D = null;
+    if (Voz.hay) speechSynthesis.cancel();
+    if (S) S.i++;
+    cerrarPantalla();
+  }
 
   function pintarDialogo() {
     const dlg = D.dia.dialogo;
@@ -1910,7 +2078,7 @@
     );
 
     if (!D.rol) {
-      pagina.append(
+      anadir(pagina, 
         h("p", { class: "nota", text: "Elige tu papel. La app dirá el otro y te dejará tiempo para decir el tuyo en voz alta." }),
         h("div", { class: "elegir-papel" }, ["A", "B"].map((rol) => {
           const primera = dlg.lineas.find((l) => l.quien === rol);
@@ -1925,20 +2093,22 @@
     }
 
     const visibles = dlg.lineas.slice(0, D.i + 1);
-    pagina.append(h("ul", { class: "conversacion" }, visibles.map((l, n) => burbuja(l, l.quien === D.rol, n === D.i && !D.terminado))));
+    anadir(pagina, h("ul", { class: "conversacion" }, visibles.map((l, n) => burbuja(l, l.quien === D.rol, n === D.i && !D.terminado))));
 
     if (D.terminado) {
-      pagina.append(h("div", { class: "tarjeta fin-dialogo" },
+      anadir(pagina, h("div", { class: "tarjeta fin-dialogo" },
         h("p", { class: "correccion-titulo" }, h("span", { class: "marca", svg: ICONOS.bien }), D.diaNuevo ? "¡Día terminado! 🎉" : "¡Diálogo terminado!"),
         h("p", { class: "nota", text: "Prueba ahora con el otro papel o con el texto oculto." }),
         h("div", { class: "acciones" },
-          h("button", { class: "boton primario grande ancho", type: "button", onclick: () => empezarDialogo(D.rol === "A" ? "B" : "A") }, "Cambiar de papel"),
+          // Dentro de la sesión de hoy: se vuelve a la sesión para ver el resumen
+          D.enSesion ? h("button", { class: "boton primario grande ancho", type: "button", onclick: volverASesion }, "Continuar") : null,
+          h("button", { class: "boton " + (D.enSesion ? "secundario" : "primario grande") + " ancho", type: "button", onclick: () => empezarDialogo(D.rol === "A" ? "B" : "A") }, "Cambiar de papel"),
           h("button", { class: "boton secundario ancho", type: "button", onclick: () => empezarDialogo(D.rol) }, "Repetir"),
-          h("button", { class: "boton texto ancho", type: "button", onclick: salir }, "Volver"))
+          D.enSesion ? null : h("button", { class: "boton texto ancho", type: "button", onclick: salir }, "Volver"))
       ));
     } else {
       const ultima = D.i >= dlg.lineas.length - 1;
-      pagina.append(h("div", { class: "pie-sesion fijo" },
+      anadir(pagina, h("div", { class: "pie-sesion fijo" },
         h("button", { class: "boton primario grande ancho", type: "button", onclick: avanzarDialogo }, ultima ? "Terminar" : "Siguiente")));
     }
     return pagina;
@@ -1962,9 +2132,9 @@
       const mostrar = () => { if (D && D.turno === turno) { escuchar.hidden = false; barra.remove(); listo.remove(); } };
       listo.addEventListener("click", mostrar);
       setTimeout(mostrar, tiempo);
-      li.append(h("p", { class: "tu-turno", text: "Tu turno: dilo en voz alta" }), barra, listo, escuchar);
+      anadir(li, h("p", { class: "tu-turno", text: "Tu turno: dilo en voz alta" }), barra, listo, escuchar);
     } else {
-      li.append(botonesAudio(l.en));
+      anadir(li, botonesAudio(l.en));
     }
     return li;
   }
@@ -2037,7 +2207,7 @@
     const v = $("#vista-situaciones");
     const grupos = Object.keys(LUGARES).map((clave) => ({ clave, escenas: SITUACIONES.filter((s) => s.lugar === clave) }))
       .filter((g) => g.escenas.length);
-    v.replaceChildren(
+    poner(v, 
       h("header", { class: "cabecera" },
         h("h1", { text: "Situaciones" }),
         h("p", { class: "subtitulo", text: "Escenas cortas del trabajo y de la calle. Te dicen algo en inglés y eliges qué responderías." })
@@ -2117,7 +2287,7 @@
       const total = SIT.items.length;
       const quedan = situacionesParaRepasar().length;
       if (SIT.aciertos === total) setTimeout(lanzarConfeti, 60);
-      pagina.append(h("div", { class: "tarjeta fin-dialogo resumen-escena" },
+      anadir(pagina, h("div", { class: "tarjeta fin-dialogo resumen-escena" },
         h("p", { class: "correccion-titulo" }, h("span", { class: "marca", svg: ICONOS.bien }), "Repaso terminado"),
         h("p", { class: "racha-num" }, h("strong", { text: SIT.aciertos + " de " + total }), " respuestas buenas"),
         h("p", { class: "nota", text: SIT.aciertos === total
@@ -2138,7 +2308,7 @@
       const perfecta = SIT.aciertos === total;
       if (perfecta) setTimeout(lanzarConfeti, 60);
       const siguiente = SITUACIONES[(SITUACIONES.indexOf(s) + 1) % SITUACIONES.length];
-      pagina.append(h("div", { class: "tarjeta fin-dialogo resumen-escena" },
+      anadir(pagina, h("div", { class: "tarjeta fin-dialogo resumen-escena" },
         h("p", { class: "correccion-titulo" }, h("span", { class: "marca", svg: ICONOS.bien }),
           perfecta ? "¡Escena perfecta!" : "Escena terminada"),
         h("p", { class: "racha-num" }, h("strong", { text: SIT.aciertos + " de " + total }), " respuestas buenas"),
@@ -2154,7 +2324,7 @@
     const paso = s.pasos[actual.k];
     const respondido = SIT.elegida !== null;
     const verTexto = !soloEscuchar || respondido;
-    pagina.append(
+    anadir(pagina, 
       h("p", { class: "sobretitulo", text: (SIT.escena ? "Pregunta " : "Repaso de lo que fallaste · ") + (SIT.i + 1) + " de " + SIT.items.length }),
       h("div", { class: "burbuja otra dicen" + (verTexto ? "" : " escondida") },
         h("p", { class: "quien", text: "Te dicen:" }),
@@ -2178,14 +2348,14 @@
         h("span", { class: "opcion-pron", text: o.pron }),
         h("span", { class: "opcion-detalle", text: o.es })
       );
-      opciones.append(b);
+      anadir(opciones, b);
     }
-    pagina.append(opciones);
+    anadir(pagina, opciones);
 
     if (respondido) {
       const buena = paso.opciones.find((o) => o.buena);
       const acierto = SIT.elegida.buena;
-      pagina.append(h("div", { class: "correccion " + (acierto ? "bien celebra" : "mal"), role: "status" },
+      anadir(pagina, h("div", { class: "correccion " + (acierto ? "bien celebra" : "mal"), role: "status" },
         h("p", { class: "correccion-titulo" },
           h("span", { class: "marca", svg: acierto ? ICONOS.bien : ICONOS.mal }),
           acierto ? "¡Bien dicho!" : "Mejor así:"),
@@ -2513,13 +2683,13 @@
     const titulo = C.sonido ? SONIDOS.find((s) => s.id === C.sonido).titulo : "Todos los sonidos";
     const pagina = h("div", { class: "pagina cual" }, cabecera("¿Cuál has oído?", salir, "Salir del ejercicio"));
     if (!audioUsable()) {
-      pagina.append(h("p", { class: "nota tarjeta", text: "Este ejercicio necesita una voz en inglés y este móvil no la tiene. En el iPhone: Ajustes > Accesibilidad > Contenido leído > Voces > Inglés." }));
+      anadir(pagina, h("p", { class: "nota tarjeta", text: "Este ejercicio necesita una voz en inglés y este móvil no la tiene. En el iPhone: Ajustes > Accesibilidad > Contenido leído > Voces > Inglés." }));
       return pagina;
     }
     if (C.i >= C.rondas.length) {
       const perfecto = C.aciertos === C.rondas.length;
       if (C.aciertos >= C.rondas.length - 1) setTimeout(lanzarConfeti, 60);
-      pagina.append(h("div", { class: "tarjeta fin-dialogo" },
+      anadir(pagina, h("div", { class: "tarjeta fin-dialogo" },
         perfecto ? h("span", { class: "resumen-fiesta", "aria-hidden": "true", text: "🎉" }) : null,
         h("p", { class: "correccion-titulo" }, h("span", { class: "marca", svg: ICONOS.bien }), perfecto ? "¡Oído perfecto!" : "Ronda terminada"),
         h("p", { class: "racha-num" }, h("strong", { text: C.aciertos + " de " + C.rondas.length }), " acertadas"),
@@ -2532,7 +2702,7 @@
     }
     const r = C.rondas[C.i];
     const respondido = C.elegida !== null;
-    pagina.append(
+    anadir(pagina, 
       h("p", { class: "sobretitulo", text: titulo + " · " + (C.i + 1) + " de " + C.rondas.length }),
       h("div", { class: "barra-avance", role: "progressbar", "aria-label": "Avance", "aria-valuemin": "0", "aria-valuemax": String(C.rondas.length), "aria-valuenow": String(C.i) },
         h("span", { style: "width:" + (C.i / C.rondas.length * 100) + "%" })),
@@ -2549,7 +2719,7 @@
     for (const o of r.opciones) {
       const buena = o === r.oida;
       const elegida = C.elegida === o;
-      opciones.append(h("button", {
+      anadir(opciones, h("button", {
         class: "opcion opcion-cual" + (respondido && buena ? " correcta" : "") + (respondido && elegida && !buena ? " incorrecta" : ""),
         type: "button", disabled: respondido, lang: "en",
         onclick: () => elegirCual(o)
@@ -2560,11 +2730,11 @@
         h("span", { class: "opcion-significado", text: o.es })
       ));
     }
-    pagina.append(opciones);
+    anadir(pagina, opciones);
     if (respondido) {
       const acierto = C.elegida === r.oida;
       const [a, b] = r.opciones;
-      pagina.append(h("div", { class: "correccion " + (acierto ? "bien celebra" : "mal"), role: "status" },
+      anadir(pagina, h("div", { class: "correccion " + (acierto ? "bien celebra" : "mal"), role: "status" },
         h("p", { class: "correccion-titulo" }, h("span", { class: "marca", svg: acierto ? ICONOS.bien : ICONOS.mal }),
           acierto ? "¡Bien oído!" : "Sonaba otra"),
         h("p", {}, "Sonaba ", h("strong", { lang: "en", text: r.oida.en }), " (se dice " + r.oida.pron + "): " + r.oida.es + "."),
@@ -2628,7 +2798,7 @@
     responder, pendientes, rachaVisible, exportar, leerCopia, hoy, sumarDias, partirEnBloques,
     explicarError, patronPista, SITUACIONES, DIBUJOS, espanolParaVoz,
     SONIDOS, PAREJAS, calidadVoz, puntosVoz, esBroma, Voz, VELOCIDADES,
-    ILU, opcionesDibujo, modoRepaso, pasosDeBloque,
+    ILU, opcionesDibujo, modoRepaso, pasosDeBloque, planDeHoy, examenPendiente, textoEstadoDia, siguienteDia,
     progreso: () => P
   };
 
