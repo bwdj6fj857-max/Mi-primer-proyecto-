@@ -968,6 +968,18 @@ button { cursor: pointer; touch-action: manipulation; }
 .comparar { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 12px; }
 .comparar .boton.pequeno { gap: 6px; }
 
+
+/* ---------- Modo escuchar: significado tapado ---------- */
+.tapa-es {
+  display: inline-flex; align-items: center; gap: 10px; min-height: 44px; margin-top: 6px; padding: 8px 14px;
+  border: 1px dashed var(--borde); border-radius: 12px; background-color: var(--superficie-2);
+  color: var(--primario); font: inherit; font-size: 16px; font-weight: 700;
+}
+.tapa-relleno { color: var(--texto-2); letter-spacing: 2px; filter: blur(1.5px); }
+
+/* ---------- Propuesta al terminar la sesión ---------- */
+.propuesta { display: grid; gap: 10px; margin-top: 20px; text-align: left; }
+
 /* ---------- Animaciones cortas ---------- */
 .entrar { animation: entrar 0.22s ease-out; }
 

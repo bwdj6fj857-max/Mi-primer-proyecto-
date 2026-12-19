@@ -4,7 +4,7 @@
    - Con internet, siempre pide lo más nuevo; sin internet, usa la copia.
    - Si cambias archivos, sube la versión para renovar la copia.
    ===================================================================== */
-const VERSION = "ingles-v3";
+const VERSION = "ingles-v4";
 
 const ARCHIVOS = [
   "./",
