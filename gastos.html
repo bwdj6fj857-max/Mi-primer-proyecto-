@@ -2335,6 +2335,20 @@
       </button>
     </div>
 
+    <span class="etiqueta-campo">Banco</span>
+    <div class="tarjeta" style="padding: 0 14px; background-color: var(--tarjeta-2)">
+      <button class="opcion" id="boton-banco">
+        <span class="icono-categoria">🏦</span>
+        <span class="info">
+          <span class="titulo" style="display: block">Traer gastos de N26</span>
+          <span class="subtitulo" style="display: block">Archivo de N26 o de tu atajo del iPhone</span>
+        </span>
+        <span class="flecha-derecha">›</span>
+      </button>
+    </div>
+    <input type="file" id="archivo-banco" accept=".csv,.txt,text/csv,text/plain" hidden>
+    <p class="nota-pequena" style="margin-bottom: 18px">Solo añade lo que no tengas ya apuntado, así que puedes usarlo tantas veces como quieras.</p>
+
     <span class="etiqueta-campo">Copia de seguridad</span>
     <div class="tarjeta" style="padding: 0 14px; background-color: var(--tarjeta-2)">
       <button class="opcion" id="boton-exportar">
@@ -4661,6 +4675,218 @@
     }
 
     // ============================================================
+    // 8b. IMPORTAR DEL BANCO (archivo CSV de N26 o archivo del atajo del iPhone)
+    // ============================================================
+
+    // Palabras que ayudan a adivinar la categoría según el nombre del comercio
+    const PISTAS_CATEGORIA = {
+      comida: ["mercadona", "lidl", "carrefour", "aldi", "alcampo", "eroski", "consum", "ahorramas", "hipercor",
+        "supermercado", "supermarket", "super ", "dia ", "bonpreu", "condis", "caprabo", "spar", "froiz", "gadis",
+        "mcdonald", "burger", "kfc", "telepizza", "domino", "glovo", "just eat", "uber eats", "deliveroo",
+        "restaurante", "restaurant", "bar ", "cafe", "cafeteria", "starbucks", "panaderia", "fruteria", "kebab", "pizza"],
+      transporte: ["renfe", "metro", "emt", "tmb", "cabify", "bolt", "uber", "taxi", "repsol", "cepsa", "galp",
+        "shell", "bp ", "gasolinera", "parking", "aparcamiento", "alsa", "avanza", "ryanair", "vueling", "iberia", "blablacar"],
+      gimnasio: ["gym", "gimnasio", "basic-fit", "basic fit", "mcfit", "altafit", "anytime", "fitness", "boxeo", "crossfit", "proteina", "myprotein"],
+      ocio: ["netflix", "spotify", "hbo", "max ", "disney", "prime video", "cine", "yelmo", "cinesa", "playstation",
+        "steam", "xbox", "nintendo", "ticketmaster", "entradas", "twitch"],
+      compras: ["amazon", "zara", "primark", "corte ingles", "decathlon", "aliexpress", "shein", "mediamarkt",
+        "pull&bear", "bershka", "h&m", "nike", "adidas", "fnac", "temu"],
+      salud: ["farmacia", "clinica", "dentista", "hospital", "optica", "fisio"],
+      casa: ["ikea", "leroy", "bricomart", "endesa", "iberdrola", "naturgy", "vodafone", "movistar", "orange",
+        "digi", "jazztel", "masmovil", "alquiler", "agua"]
+    };
+
+    function adivinarCategoria(comercio, tipo) {
+      const texto = " " + simplificar(comercio || "") + " ";
+      const existe = function (id) {
+        return datos.categorias.some(function (c) { return c.id === id && c.tipo === tipo; });
+      };
+      if (tipo === "ingreso") {
+        if (/nomina|salario|salary|payroll/.test(texto) && existe("nomina")) return "nomina";
+        if (existe("otros-ingresos")) return "otros-ingresos";
+      } else {
+        for (const id in PISTAS_CATEGORIA) {
+          if (existe(id) && PISTAS_CATEGORIA[id].some(function (p) { return texto.indexOf(p) !== -1; })) return id;
+        }
+        if (existe("otros")) return "otros";
+      }
+      const primera = datos.categorias.find(function (c) { return c.tipo === tipo; });
+      return primera ? primera.id : "";
+    }
+
+    // Lee una cantidad escrita de cualquier forma: "12,50 €", "-12.50", "€1.234,56", "1,234.56"
+    // Devuelve un número con signo (negativo = dinero que sale) o NaN
+    function leerImporteBanco(texto) {
+      let t = String(texto || "").replace(/[\s\u00a0]/g, "");
+      const negativo = /^-|^\(|-$|−/.test(t) || /^€?-/.test(t);
+      t = t.replace(/[^\d.,]/g, "");
+      if (!t) return NaN;
+      const ultimaComa = t.lastIndexOf(",");
+      const ultimoPunto = t.lastIndexOf(".");
+      if (ultimaComa !== -1 && ultimoPunto !== -1) {
+        // el que va el último es el de los decimales
+        const decimal = ultimaComa > ultimoPunto ? "," : ".";
+        const miles = decimal === "," ? "." : ",";
+        t = t.split(miles).join("").replace(decimal, ".");
+      } else if (ultimaComa !== -1 || ultimoPunto !== -1) {
+        const signo = ultimaComa !== -1 ? "," : ".";
+        const partes = t.split(signo);
+        // "12,5" o "12,50" son decimales; "1.234" son miles
+        if (partes.length === 2 && partes[1].length <= 2) t = partes[0] + "." + partes[1];
+        else t = partes.join("");
+      }
+      const numero = Number(t);
+      if (!isFinite(numero) || numero === 0) return NaN;
+      return Math.round((negativo ? -numero : numero) * 100) / 100;
+    }
+
+    // Lee una fecha: "2026-12-20", "2026-12-20T21:45:00+01:00", "20/12/2026", "20.12.2026", "20-12-26"
+    function leerFechaBanco(texto) {
+      const t = String(texto || "").trim();
+      let m = t.match(/(\d{4})[-\/.](\d{1,2})[-\/.](\d{1,2})/);
+      if (m) return m[1] + "-" + dosCifras(Number(m[2])) + "-" + dosCifras(Number(m[3]));
+      m = t.match(/(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{2,4})/);
+      if (m) {
+        const anio = m[3].length === 2 ? "20" + m[3] : m[3];
+        return anio + "-" + dosCifras(Number(m[2])) + "-" + dosCifras(Number(m[1]));
+      }
+      return "";
+    }
+
+    // Parte una línea de CSV respetando las comillas ("Bar, S.L.")
+    function partirLinea(linea, separador) {
+      const campos = [];
+      let actual = "";
+      let entreComillas = false;
+      for (let i = 0; i < linea.length; i++) {
+        const letra = linea[i];
+        if (letra === '"') {
+          if (entreComillas && linea[i + 1] === '"') { actual += '"'; i++; }
+          else entreComillas = !entreComillas;
+        } else if (letra === separador && !entreComillas) {
+          campos.push(actual.trim());
+          actual = "";
+        } else {
+          actual += letra;
+        }
+      }
+      campos.push(actual.trim());
+      return campos;
+    }
+
+    function adivinarSeparador(linea) {
+      const cuenta = function (s) { return partirLinea(linea, s).length; };
+      return [";", ",", "\t", "|"].reduce(function (mejor, s) { return cuenta(s) > cuenta(mejor) ? s : mejor; }, ";");
+    }
+
+    // Busca en la cabecera la columna que tenga alguno de estos nombres
+    function buscarColumna(cabecera, nombres) {
+      const limpia = cabecera.map(function (c) { return simplificar(c).replace(/^\ufeff/, ""); });
+      for (const nombre of nombres) {
+        const i = limpia.findIndex(function (c) { return c === nombre || c.indexOf(nombre) === 0; });
+        if (i !== -1) return i;
+      }
+      return -1;
+    }
+
+    // Convierte el texto del archivo en una lista de movimientos (sin guardarlos todavía)
+    function leerArchivoBanco(texto) {
+      const lineas = texto.replace(/^\ufeff/, "").split(/\r?\n/).filter(function (l) { return l.trim(); });
+      if (lineas.length === 0) return [];
+      const separador = adivinarSeparador(lineas[0]);
+      const cabecera = partirLinea(lineas[0], separador);
+      const columnas = {
+        fecha: buscarColumna(cabecera, ["booking date", "fecha de reserva", "fecha de la operacion", "fecha", "date", "datum", "buchungsdatum"]),
+        comercio: buscarColumna(cabecera, ["partner name", "payee", "nombre del socio", "beneficiario", "empfanger", "comercio", "concepto"]),
+        importe: buscarColumna(cabecera, ["amount (eur)", "amount", "importe", "cantidad", "betrag"]),
+        referencia: buscarColumna(cabecera, ["payment reference", "referencia", "verwendungszweck"])
+      };
+      const tieneCabecera = columnas.fecha !== -1 && columnas.importe !== -1;
+      const lista = [];
+
+      lineas.slice(tieneCabecera ? 1 : 0).forEach(function (linea) {
+        const campos = partirLinea(linea, separador);
+        let fecha, importe, comercio, referencia = "";
+        if (tieneCabecera) {
+          // Archivo de N26: negativo = gasto, positivo = ingreso
+          fecha = leerFechaBanco(campos[columnas.fecha]);
+          importe = leerImporteBanco(campos[columnas.importe]);
+          comercio = columnas.comercio !== -1 ? campos[columnas.comercio] : "";
+          referencia = columnas.referencia !== -1 ? campos[columnas.referencia] || "" : "";
+        } else {
+          // Archivo del atajo del iPhone: "fecha;importe;comercio". Siempre es un gasto.
+          fecha = leerFechaBanco(campos[0]);
+          importe = -Math.abs(leerImporteBanco(campos[1]));
+          comercio = campos.slice(2).join(" ").trim();
+        }
+        if (!fecha || isNaN(importe)) return;
+        const tipo = importe < 0 ? "gasto" : "ingreso";
+        lista.push({
+          id: nuevoId(),
+          tipo: tipo,
+          cantidad: Math.abs(importe),
+          categoria: adivinarCategoria(comercio + " " + referencia, tipo),
+          fecha: fecha,
+          nota: (comercio || "").replace(/\s+/g, " ").slice(0, 80)
+        });
+      });
+      return lista.filter(movimientoValido);
+    }
+
+    // Quita los que ya están apuntados (misma fecha, mismo tipo y misma cantidad).
+    // Si un día hay dos cafés iguales y solo tienes uno apuntado, añade el otro.
+    function quitarRepetidos(nuevos) {
+      const firma = function (m) { return m.fecha + "|" + m.tipo + "|" + m.cantidad.toFixed(2); };
+      const yaHay = new Map();
+      datos.movimientos.forEach(function (m) { yaHay.set(firma(m), (yaHay.get(firma(m)) || 0) + 1); });
+      return nuevos.filter(function (m) {
+        const n = yaHay.get(firma(m)) || 0;
+        if (n > 0) { yaHay.set(firma(m), n - 1); return false; }
+        return true;
+      });
+    }
+
+    function importarBanco(archivo) {
+      const lector = new FileReader();
+      lector.onload = function () {
+        const leidos = leerArchivoBanco(String(lector.result || ""));
+        if (leidos.length === 0) {
+          alert("No he encontrado movimientos en ese archivo. Elige el archivo CSV de N26 o el archivo de tu atajo.");
+          return;
+        }
+        const nuevos = quitarRepetidos(leidos);
+        const repetidos = leidos.length - nuevos.length;
+        if (nuevos.length === 0) {
+          mostrarAviso("✓ Todo estaba ya apuntado");
+          return;
+        }
+        const gastos = nuevos.filter(function (m) { return m.tipo === "gasto"; });
+        const ingresos = nuevos.filter(function (m) { return m.tipo === "ingreso"; });
+        let mensaje = "Se van a añadir " + nuevos.length + (nuevos.length === 1 ? " movimiento" : " movimientos") + ":\n";
+        if (gastos.length) mensaje += "\n• " + gastos.length + (gastos.length === 1 ? " gasto (" : " gastos (") + dinero(sumar(gastos, "gasto")) + ")";
+        if (ingresos.length) mensaje += "\n• " + ingresos.length + (ingresos.length === 1 ? " ingreso (" : " ingresos (") + dinero(sumar(ingresos, "ingreso")) + ")";
+        if (repetidos) mensaje += "\n\n" + repetidos + (repetidos === 1 ? " ya estaba apuntado y no se repite." : " ya estaban apuntados y no se repiten.");
+        mensaje += "\n\n¿Añadirlos?";
+        if (!confirm(mensaje)) return;
+
+        nuevos.forEach(function (m) { datos.movimientos.push(m); });
+        guardarDatos(datos);
+        cerrarHoja();
+        pintarTodo();
+        const ids = new Set(nuevos.map(function (m) { return m.id; }));
+        mostrarAviso("🏦 " + nuevos.length + (nuevos.length === 1 ? " movimiento añadido" : " movimientos añadidos"), {
+          texto: "Deshacer",
+          hacer: function () {
+            datos.movimientos = datos.movimientos.filter(function (m) { return !ids.has(m.id); });
+            guardarDatos(datos);
+            pintarTodo();
+          }
+        });
+      };
+      lector.readAsText(archivo);
+    }
+
+    // ============================================================
     // 9. CONECTAR botones y arrancar
     // ============================================================
 
@@ -4843,6 +5069,12 @@
     $("campo-emoji").addEventListener("input", pintarSugerenciasEmoji);
     $("boton-guardar-categoria").addEventListener("click", guardarCategoria);
     $("boton-borrar-categoria").addEventListener("click", borrarCategoria);
+    $("boton-banco").addEventListener("click", function () { $("archivo-banco").click(); });
+    $("archivo-banco").addEventListener("change", function (evento) {
+      const archivo = evento.target.files[0];
+      if (archivo) importarBanco(archivo);
+      evento.target.value = "";
+    });
     $("boton-importar").addEventListener("click", function () { $("archivo-importar").click(); });
     $("archivo-importar").addEventListener("change", function (evento) {
       const archivo = evento.target.files[0];
