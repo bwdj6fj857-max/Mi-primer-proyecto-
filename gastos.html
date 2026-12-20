@@ -177,6 +177,51 @@
       font-weight: 600;
     }
 
+
+    /* ---------- Cómo vas (semáforo) y Dónde recortar ---------- */
+    .tarjeta-semaforo { padding: 18px; border-color: var(--color-estado, var(--borde)); }
+    .semaforo-cabeza { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
+    .semaforo-luz {
+      width: 44px; height: 44px; border-radius: 50%; flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center;
+      background: color-mix(in srgb, var(--color-estado) 16%, transparent);
+    }
+    .semaforo-luz::after {
+      content: ""; width: 18px; height: 18px; border-radius: 50%;
+      background: var(--color-estado); box-shadow: 0 0 14px var(--color-estado);
+    }
+    .semaforo-cabeza .etiqueta { font-size: 12px; color: var(--texto-suave); text-transform: uppercase; letter-spacing: 0.06em; }
+    .semaforo-titulo { margin: 2px 0 0; font-size: 26px; font-weight: 800; color: var(--color-estado); }
+    .semaforo-frase { margin: 0 0 14px; font-size: 16px; line-height: 1.4; }
+    .barra-ritmo { position: relative; height: 14px; border-radius: 7px; background: #26262e; }
+    .barra-ritmo .relleno {
+      position: absolute; left: 0; top: 0; bottom: 0; border-radius: 7px;
+      background: var(--color-estado); transition: width 0.6s ease;
+    }
+    .barra-ritmo .hoy { position: absolute; top: -5px; bottom: -5px; width: 2px; margin-left: -1px; border-radius: 1px; background: var(--texto); }
+    .leyenda-ritmo { display: flex; justify-content: space-between; gap: 6px; margin-top: 6px; font-size: 12px; color: var(--texto-suave); }
+    .semaforo-cifras { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 14px; }
+    .semaforo-cifras div { background: var(--tarjeta-2); border-radius: 14px; padding: 12px; }
+    .semaforo-cifras span { display: block; font-size: 12px; color: #a3a3ad; }
+    .semaforo-cifras strong { display: block; margin-top: 4px; font-size: 22px; overflow-wrap: anywhere; }
+
+    .tarjeta-recortar { padding: 18px; }
+    .tarjeta-recortar h2 { margin: 0; font-size: 20px; font-weight: 800; }
+    .tarjeta-recortar .explica { margin: 4px 0 4px; font-size: 13px; color: #a3a3ad; line-height: 1.4; }
+    .fila-recorte {
+      display: block; width: 100%; text-align: left; background: none; border: 0; color: inherit; font: inherit;
+      padding: 12px 0 10px; border-top: 1px solid var(--borde); cursor: pointer;
+    }
+    .fila-recorte:first-of-type { margin-top: 10px; }
+    .fila-recorte .arriba { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 6px; }
+    .fila-recorte strong { font-size: 16px; }
+    .fila-recorte .extra { font-size: 15px; font-weight: 700; color: var(--naranja); white-space: nowrap; }
+    .fila-recorte .barra { display: block; position: relative; height: 10px; border-radius: 5px; background: var(--naranja); }
+    .fila-recorte .barra .normal { display: block; position: absolute; left: 0; top: 0; bottom: 0; border-radius: 5px 0 0 5px; background: #26262e; }
+    .fila-recorte .barra .normal::after { content: ""; position: absolute; right: -1px; top: -4px; bottom: -4px; width: 2px; background: var(--texto); }
+    .fila-recorte .detalle { display: block; margin-top: 6px; font-size: 13px; color: #a3a3ad; }
+    .consejo-recorte { margin-top: 8px; background: rgba(124, 92, 255, 0.14); border-radius: 14px; padding: 14px; font-size: 15px; line-height: 1.4; }
+
     .tarjeta-ahorro {
       background: linear-gradient(140deg, #8b6bff 0%, var(--morado) 45%, var(--morado-oscuro) 100%);
       border: none;
@@ -1880,6 +1925,39 @@
 
       <!-- Todo lo que depende del mes (se puede deslizar para cambiarlo) -->
       <div id="contenido-mes">
+      <!-- Cómo vas este mes: un semáforo fácil de leer -->
+      <div class="tarjeta tarjeta-semaforo" id="tarjeta-semaforo">
+        <div class="semaforo-cabeza">
+          <span class="semaforo-luz" aria-hidden="true"></span>
+          <div>
+            <div class="etiqueta">Cómo vas este mes</div>
+            <h2 class="semaforo-titulo" id="semaforo-titulo"></h2>
+          </div>
+        </div>
+        <p class="semaforo-frase" id="semaforo-frase"></p>
+        <div class="barra-ritmo" aria-hidden="true">
+          <div class="relleno" id="semaforo-relleno"></div>
+          <div class="hoy" id="semaforo-hoy"></div>
+        </div>
+        <div class="leyenda-ritmo">
+          <span id="semaforo-gastado"></span>
+          <span id="semaforo-dia"></span>
+          <span id="semaforo-ingresos"></span>
+        </div>
+        <div class="semaforo-cifras">
+          <div><span>Te queda</span><strong id="semaforo-queda"></strong></div>
+          <div><span id="semaforo-al-dia-texto">Puedes gastar al día</span><strong id="semaforo-al-dia"></strong></div>
+        </div>
+      </div>
+
+      <!-- Dónde recortar: lo que va por encima de lo normal -->
+      <div class="tarjeta tarjeta-recortar" id="tarjeta-recortar">
+        <h2>Dónde recortar</h2>
+        <p class="explica" id="recortar-explica"></p>
+        <div id="lista-recortes"></div>
+        <div class="consejo-recorte" id="consejo-recorte"></div>
+      </div>
+
       <!-- Tu asistente: un robot cuya cara cambia según cómo vas este mes -->
       <div class="tarjeta tarjeta-mascota">
         <div class="mascota" id="mascota" data-humor="neutral" role="button" tabindex="0" aria-label="Tu asistente">
@@ -2327,7 +2405,7 @@
     // 0. ACTUALIZAR SOLA: si hay una versión nueva publicada, se recarga
     // ============================================================
     // Cambia este texto cada vez que se publique un cambio en la app
-    const VERSION_APP = "2026-12-20-robot";
+    const VERSION_APP = "2026-12-20-semaforo";
 
     function buscarActualizacion() {
       if (!navigator.onLine) return;
@@ -2899,10 +2977,168 @@
         lista.appendChild(filaMovimiento(m, true));
       }
 
+      pintarSemaforo(delMes);
+      pintarRecortes();
       pintarMascota(delMes);
       pintarDonut(delMes);
       pintarBarras();
       animarGraficos = false;
+    }
+
+
+    // ---------- Cómo vas (semáforo) y Dónde recortar ----------
+
+    // Qué parte del mes ha pasado (0 a 1) y cuántos días quedan contando hoy
+    function ritmoDelMes(clave) {
+      const hoy = new Date();
+      const [anio, mes] = clave.split("-").map(Number);
+      const diasMes = new Date(anio, mes, 0).getDate();
+      const actual = claveMes(hoy);
+      if (clave < actual) return { parte: 1, dia: diasMes, diasMes: diasMes, quedan: 0, esActual: false };
+      if (clave > actual) return { parte: 0, dia: 0, diasMes: diasMes, quedan: diasMes, esActual: false };
+      const dia = hoy.getDate();
+      return { parte: dia / diasMes, dia: dia, diasMes: diasMes, quedan: diasMes - dia + 1, esActual: true };
+    }
+
+    function pintarSemaforo(delMes) {
+      const ingresos = sumar(delMes, "ingreso");
+      const gastos = sumar(delMes, "gasto");
+      const ritmo = ritmoDelMes(mesInicio);
+      const tarjeta = $("tarjeta-semaforo");
+      const queda = Math.round((ingresos - gastos) * 100) / 100;
+      const parte = ingresos > 0 ? gastos / ingresos : 0;
+      const porciento = function (n) { return Math.round(n * 100) + " %"; };
+
+      let estado, titulo, frase;
+      if (delMes.length === 0) {
+        estado = "vacio"; titulo = "Sin datos aún";
+        frase = "Cuando apuntes o traigas tus movimientos de este mes, aquí verás de un vistazo cómo vas.";
+      } else if (ingresos === 0) {
+        estado = "cuidado"; titulo = "Faltan ingresos";
+        frase = "Llevas " + dinero(gastos) + " gastados, pero aún no hay ningún ingreso apuntado este mes. Apunta tu nómina para saber cómo vas.";
+      } else if (gastos > ingresos) {
+        estado = "mal"; titulo = "Te estás pasando";
+        frase = "Ya has gastado más de lo que has ingresado: " + dinero(gastos) + " de " + dinero(ingresos) + ". Estás tirando de ahorros.";
+      } else if (parte >= 0.9 || parte > ritmo.parte + 0.1) {
+        estado = "cuidado"; titulo = "Cuidado";
+        frase = "Has gastado el " + porciento(parte) + " de lo que has ingresado" +
+          (ritmo.esActual ? " y aún quedan " + ritmo.quedan + (ritmo.quedan === 1 ? " día" : " días") + ". Frena un poco." : ". Ha ido muy justo.");
+      } else {
+        estado = "bien"; titulo = "Vas bien";
+        frase = "Has gastado el " + porciento(parte) + " de lo que has ingresado" +
+          (ritmo.esActual ? " y ya llevamos el " + porciento(ritmo.parte) + " del mes. Sigue así." : ". ¡Buen mes!");
+      }
+
+      const colores = { bien: "var(--verde)", cuidado: "var(--naranja)", mal: "var(--rojo)", vacio: "var(--texto-suave)" };
+      tarjeta.style.setProperty("--color-estado", colores[estado]);
+      $("semaforo-titulo").textContent = titulo;
+      $("semaforo-frase").textContent = frase;
+
+      $("semaforo-relleno").style.width = (ingresos > 0 ? Math.min(parte, 1) * 100 : (gastos > 0 ? 100 : 0)) + "%";
+      const marca = $("semaforo-hoy");
+      marca.style.display = ritmo.esActual ? "" : "none";
+      marca.style.left = (ritmo.parte * 100) + "%";
+      $("semaforo-gastado").textContent = "Gastado " + dinero(gastos);
+      $("semaforo-dia").textContent = ritmo.esActual ? "▲ hoy, día " + ritmo.dia : "";
+      $("semaforo-ingresos").textContent = "Ingresos " + dinero(ingresos);
+
+      const cajaQueda = $("semaforo-queda");
+      cajaQueda.textContent = dinero(queda);
+      cajaQueda.style.color = queda < 0 ? "var(--rojo)" : (estado === "bien" ? "var(--verde)" : "");
+      if (ritmo.esActual) {
+        $("semaforo-al-dia-texto").textContent = "Puedes gastar al día";
+        $("semaforo-al-dia").textContent = dinero(Math.max(0, Math.floor(queda / ritmo.quedan)));
+      } else {
+        $("semaforo-al-dia-texto").textContent = ritmo.parte === 1 ? "Gastaste al día" : "Días del mes";
+        $("semaforo-al-dia").textContent = ritmo.parte === 1 ? dinero(Math.round(gastos / ritmo.diasMes)) : String(ritmo.diasMes);
+      }
+    }
+
+    // Gastado por categoría en un mes ("2026-12")
+    function gastadoPorCategoria(clave) {
+      const totales = {};
+      for (const m of datos.movimientos) {
+        if (m.tipo !== "gasto" || !m.fecha.startsWith(clave)) continue;
+        totales[m.categoria] = (totales[m.categoria] || 0) + m.cantidad;
+      }
+      return totales;
+    }
+
+    function pintarRecortes() {
+      const [anio, mes] = mesInicio.split("-").map(Number);
+      const esteMes = gastadoPorCategoria(mesInicio);
+
+      // "Lo normal": la media de los 3 meses anteriores que tengan algún gasto
+      const anteriores = [];
+      for (let i = 1; i <= 3; i++) {
+        const clave = claveMes(new Date(anio, mes - 1 - i, 1));
+        const totales = gastadoPorCategoria(clave);
+        if (Object.keys(totales).length > 0) anteriores.push(totales);
+      }
+
+      const lista = $("lista-recortes");
+      lista.innerHTML = "";
+      const consejo = $("consejo-recorte");
+      const filas = [];
+
+      if (anteriores.length === 0) {
+        $("recortar-explica").textContent = "Aún no tengo meses anteriores para comparar. Esto es en lo que más gastas este mes:";
+        Object.keys(esteMes).forEach(function (id) {
+          filas.push({ categoria: buscarCategoria(id, "gasto"), lleva: esteMes[id], normal: null });
+        });
+        filas.sort(function (a, b) { return b.lleva - a.lleva; });
+      } else {
+        $("recortar-explica").textContent = "Lo que este mes va por encima de lo normal (tu media de " +
+          (anteriores.length === 1 ? "el mes anterior" : "los " + anteriores.length + " meses anteriores") + ").";
+        Object.keys(esteMes).forEach(function (id) {
+          let suma = 0;
+          for (const totales of anteriores) suma += totales[id] || 0;
+          const normal = Math.round(suma / anteriores.length);
+          const extra = Math.round(esteMes[id] - normal);
+          if (extra >= 5) filas.push({ categoria: buscarCategoria(id, "gasto"), lleva: esteMes[id], normal: normal, extra: extra });
+        });
+        filas.sort(function (a, b) { return b.extra - a.extra; });
+      }
+
+      const mostradas = filas.slice(0, 3);
+      for (const f of mostradas) {
+        const fila = el("button", "fila-recorte");
+        fila.type = "button";
+        fila.setAttribute("aria-label", "Ver los gastos de " + f.categoria.nombre);
+        const arriba = el("span", "arriba");
+        arriba.appendChild(el("strong", "", f.categoria.emoji + " " + f.categoria.nombre));
+        arriba.appendChild(el("span", "extra", f.normal === null ? dinero(f.lleva) : "+" + dinero(f.extra)));
+        fila.appendChild(arriba);
+        if (f.normal !== null) {
+          const barra = el("span", "barra");
+          const normal = el("span", "normal");
+          normal.style.width = Math.max(2, Math.min(100, f.normal / f.lleva * 100)) + "%";
+          barra.appendChild(normal);
+          fila.appendChild(barra);
+          fila.appendChild(el("span", "detalle", f.normal === 0
+            ? "Llevas " + dinero(f.lleva) + ", y antes no gastabas en esto"
+            : "Llevas " + dinero(f.lleva) + ", lo normal es " + dinero(f.normal)));
+        }
+        fila.addEventListener("click", function () {
+          Object.assign(filtros, { texto: "", tipo: "gasto", mes: mesInicio, categoria: f.categoria.id });
+          $("buscar").value = "";
+          irA("movimientos");
+        });
+        lista.appendChild(fila);
+      }
+
+      if (Object.keys(esteMes).length === 0) {
+        consejo.textContent = "Aún no hay gastos este mes. Cuando los haya, aquí te diré dónde puedes ahorrar.";
+      } else if (anteriores.length === 0) {
+        consejo.textContent = "El mes que viene podré compararlo con este y decirte dónde te pasas de lo normal.";
+      } else if (mostradas.length === 0) {
+        consejo.textContent = "Este mes no vas por encima de lo normal en nada. ¡Bien hecho!";
+      } else {
+        const principales = mostradas.slice(0, 2);
+        const ahorro = principales.reduce(function (suma, f) { return suma + f.extra; }, 0);
+        const nombres = principales.map(function (f) { return f.categoria.nombre; }).join(" y ");
+        consejo.textContent = "Si en " + nombres + " vuelves a lo normal, este mes ahorrarías " + dinero(ahorro) + ".";
+      }
     }
 
     // ---------- Mascota ----------
@@ -2932,6 +3168,9 @@
       if (peor && peor.proporcion > 1) return { humor: "triste", motivo: "presupuesto", peor: peor };
       if (gastos > ingresos) return { humor: "triste", motivo: "balance", diferencia: gastos - ingresos };
       if (peor && peor.proporcion >= 0.8) return { humor: "preocupada", peor: peor };
+      // Va gastando más deprisa de lo que avanza el mes (lo mismo que dice el semáforo)
+      const parte = ingresos > 0 ? gastos / ingresos : 0;
+      if (ingresos === 0 || parte >= 0.9 || parte > ritmoDelMes(mesInicio).parte + 0.1) return { humor: "preocupada", motivo: "ritmo", parte: parte };
       if (ingresos - gastos > 0) return { humor: "feliz", ahorro: ingresos - gastos };
       return { humor: "neutral" };
     }
@@ -2954,6 +3193,14 @@
             "Si sigues así, cerrarás el mes en positivo."
           ];
         case "preocupada":
+          if (estado.motivo === "ritmo") {
+            if (estado.parte === 0) return ["Aún no veo ingresos este mes. Apunta tu nómina y te digo cómo vas."];
+            return [
+              "Ojo: ya llevas gastado el " + formatoPorcentaje.format(estado.parte) + " de lo que has ingresado.",
+              "Vas gastando más deprisa de lo que avanza el mes. Frena un poco.",
+              "Mira «Dónde recortar»: ahí te digo en qué te estás pasando."
+            ];
+          }
           return [
             "Ojo: " + c + " ya va al " + formatoPorcentaje.format(estado.peor.proporcion) + " de su límite.",
             "Te aviso: vigila lo que gastas en " + c + ".",
