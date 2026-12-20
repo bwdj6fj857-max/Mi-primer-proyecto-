@@ -2324,6 +2324,36 @@
   <!-- ===== COMPORTAMIENTO (JavaScript): qué HACE la app ===== -->
   <script>
     // ============================================================
+    // 0. ACTUALIZAR SOLA: si hay una versión nueva publicada, se recarga
+    // ============================================================
+    // Cambia este texto cada vez que se publique un cambio en la app
+    const VERSION_APP = "2026-12-20-robot";
+
+    function buscarActualizacion() {
+      if (!navigator.onLine) return;
+      // "no-store" pide la página al servidor, sin usar la copia guardada en el iPhone
+      fetch(location.pathname + "?comprobar=" + Date.now(), { cache: "no-store" })
+        .then(function (respuesta) { return respuesta.ok ? respuesta.text() : ""; })
+        .then(function (texto) {
+          const encontrada = texto.match(/const VERSION_APP = "([^"]+)"/);
+          if (!encontrada || encontrada[1] === VERSION_APP) return;
+          // Evita recargar en bucle si algo sale mal
+          const clave = "recargado-" + encontrada[1];
+          try {
+            if (sessionStorage.getItem(clave)) return;
+            sessionStorage.setItem(clave, "1");
+          } catch (error) { return; }
+          // Una dirección nueva obliga al iPhone a descargar la página otra vez
+          location.replace(location.pathname + "?v=" + encodeURIComponent(encontrada[1]));
+        })
+        .catch(function () { /* sin conexión: seguimos con la versión que hay */ });
+    }
+    buscarActualizacion();
+    document.addEventListener("visibilitychange", function () {
+      if (!document.hidden) buscarActualizacion();
+    });
+
+    // ============================================================
     // 1. DATOS: cómo se guardan y se cargan
     // ============================================================
 
