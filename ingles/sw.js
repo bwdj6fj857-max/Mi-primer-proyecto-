@@ -4,7 +4,7 @@
    - Con internet, siempre pide lo más nuevo; sin internet, usa la copia.
    - Si cambias archivos, sube la versión para renovar la copia.
    ===================================================================== */
-const VERSION = "ingles-v6";
+const VERSION = "ingles-v7";
 
 const ARCHIVOS = [
   "./",
@@ -12,6 +12,7 @@ const ARCHIVOS = [
   "./estilos.css",
   "./app.js",
   "./contenido.js",
+  "./frases.js",
   "./ilustraciones.js",
   "./manifest.webmanifest",
   "./icono-180.png",
