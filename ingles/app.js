@@ -87,6 +87,32 @@
 
   /* ================== 2. EL CURSO ================== */
 
+  // Separa "inglés | pronunciación | significado"
+  function trozos(linea) {
+    const p = linea.split("|").map((s) => s.trim());
+    if (p.length !== 3 || p.some((s) => !s)) throw new Error("Línea incompleta: " + linea);
+    return p;
+  }
+
+  // Añade una tarjeta a un día o a un tema (si ya existe, se comparte)
+  function anadirTarjeta(tarjetas, dia, [en, pron, es]) {
+    // El identificador es el inglés exacto en minúsculas ("its" e "it's" son distintos)
+    const id = en.toLowerCase();
+    let t = tarjetas.get(id);
+    if (!t) {
+      t = { id, en, pron, es, significados: [es], dias: [], semana: dia.semana };
+      tarjetas.set(id, t);
+    } else if (!t.significados.includes(es)) {
+      // Si se repite con otro significado, se juntan los dos
+      const nuevo = t.significados.find((s) => es.includes(s));
+      if (nuevo) t.significados[t.significados.indexOf(nuevo)] = es;
+      else if (!t.significados.some((s) => s.includes(es))) t.significados.push(es);
+      t.es = t.significados.join(" · ");
+    }
+    if (!t.dias.includes(dia.id)) t.dias.push(dia.id);
+    if (!dia.elementos.includes(id)) dia.elementos.push(id);
+  }
+
   // Lee el texto de contenido.js y lo convierte en semanas, días, tarjetas y diálogos
   function leerCurso(texto) {
     const semanas = [];
@@ -97,12 +123,6 @@
     let lineas = 0;
     let intervenciones = 0;
     let dialogos = 0;
-
-    const trozos = (t) => {
-      const p = t.split("|").map((s) => s.trim());
-      if (p.length !== 3 || p.some((s) => !s)) throw new Error("Línea incompleta: " + t);
-      return p;
-    };
 
     for (const bruta of texto.split("\n")) {
       const linea = bruta.trim();
@@ -133,29 +153,38 @@
         dia.dialogo.lineas.push({ quien: m[1], en, pron, es });
         intervenciones++;
       } else if (linea.includes("|")) {
-        const [en, pron, es] = trozos(linea);
         lineas++;
-        // El identificador es el inglés exacto en minúsculas ("its" e "it's" son distintos)
-        const id = en.toLowerCase();
-        let t = tarjetas.get(id);
-        if (!t) {
-          t = { id, en, pron, es, significados: [es], dias: [], semana: semana.numero };
-          tarjetas.set(id, t);
-        } else if (!t.significados.includes(es)) {
-          // Si se repite con otro significado, se juntan los dos
-          const nuevo = t.significados.find((s) => es.includes(s));
-          if (nuevo) t.significados[t.significados.indexOf(nuevo)] = es;
-          else if (!t.significados.some((s) => s.includes(es))) t.significados.push(es);
-          t.es = t.significados.join(" · ");
-        }
-        if (!t.dias.includes(dia.id)) t.dias.push(dia.id);
-        if (!dia.elementos.includes(id)) dia.elementos.push(id);
+        anadirTarjeta(tarjetas, dia, trozos(linea));
       } else {
         throw new Error("Línea no reconocida: " + linea);
       }
     }
     for (const d of dias) d.bloques = partirEnBloques(d.elementos);
     return { semanas, dias, tarjetas, cuentas: { dias: dias.length, lineas, tarjetas: tarjetas.size, dialogos, intervenciones } };
+  }
+
+  // Lee frases.js: cada tema funciona como un día suelto, fuera de las semanas.
+  // Sus tarjetas se suman a las del curso, así que también se repasan y se buscan.
+  function leerTemas(texto, tarjetas) {
+    const temas = [];
+    let tema = null;
+    let lineas = 0;
+    for (const bruta of texto.split("\n")) {
+      const linea = bruta.trim();
+      if (!linea) continue;
+      let m;
+      if ((m = linea.match(/^## (\S+) · (\S+) · (.+)$/))) {
+        tema = { id: "tema-" + m[1], tema: true, emoji: m[2], titulo: m[3], numero: null, semana: "frases", regla: "", elementos: [], dialogo: null };
+        temas.push(tema);
+      } else if ((m = linea.match(/^Regla: (.+)$/))) {
+        tema.regla = m[1];
+      } else {
+        lineas++;
+        anadirTarjeta(tarjetas, tema, trozos(linea));
+      }
+    }
+    for (const t of temas) t.bloques = partirEnBloques(t.elementos);
+    return { temas, cuentas: { temas: temas.length, lineas } };
   }
 
   // Reparte los elementos de un día en bloques de 6 a 8 (los días cortos, en uno)
@@ -177,10 +206,13 @@
   const CURSO = leerCurso(window.CURSO_TEXTO);
   const TARJETAS = CURSO.tarjetas;
   const DIAS = CURSO.dias;
-  const DIA = Object.fromEntries(DIAS.map((d) => [d.id, d]));
+  const FRASES = leerTemas(window.CURSO_FRASES || "", TARJETAS);
+  const TEMAS = FRASES.temas;
+  const DIA = Object.fromEntries(DIAS.concat(TEMAS).map((d) => [d.id, d]));
   const tarjeta = (id) => TARJETAS.get(id);
-  const nombreDia = (d) => (d.numero ? "Día " + d.numero : "Extra");
+  const nombreDia = (d) => (d.tema ? "Frases" : d.numero ? "Día " + d.numero : "Extra");
   const diasDeContenido = DIAS.filter((d) => d.numero);
+  const TOTAL_DIAS = diasDeContenido.length;
 
   // Dibujos (emoji) solo para las palabras que se pueden dibujar con claridad
   const DIBUJOS = window.CURSO_DIBUJOS || {};
@@ -218,7 +250,15 @@
     "we're": "we are", "they're": "they are", "isn't": "is not", "aren't": "are not",
     "don't": "do not", "doesn't": "does not", "can't": "cannot", "what's": "what is",
     "that's": "that is", "there's": "there is", "i'll": "i will", "where's": "where is",
-    "who's": "who is", "let's": "let us"
+    "who's": "who is", "let's": "let us", "how's": "how is", "here's": "here is",
+    "wasn't": "was not", "weren't": "were not", "didn't": "did not", "won't": "will not",
+    "haven't": "have not", "hasn't": "has not", "shouldn't": "should not", "mustn't": "must not",
+    "couldn't": "could not", "wouldn't": "would not",
+    "you'll": "you will", "he'll": "he will", "she'll": "she will", "it'll": "it will",
+    "we'll": "we will", "they'll": "they will",
+    "i've": "i have", "you've": "you have", "we've": "we have", "they've": "they have",
+    "i'd": "i would", "you'd": "you would", "he'd": "he would", "she'd": "she would",
+    "we'd": "we would", "they'd": "they would"
   };
 
   // Deja el inglés "limpio" para comparar: sin mayúsculas, puntuación ni espacios de más,
@@ -231,7 +271,8 @@
       .replace(/\s+/g, " ")
       .trim();
     t = t.split(" ").map((p) => CONTRACCIONES[p] || p).join(" ");
-    return t.replace(/\bcan not\b/g, "cannot");
+    // «She's been» es «she has been», no «she is been»
+    return t.replace(/\bcan not\b/g, "cannot").replace(/\b(he|she|it) is (never )?been\b/g, "$1 has $2been");
   }
 
   // Palabras que suenan igual (para no ponerlas juntas en "Escuchar y elegir")
@@ -988,10 +1029,10 @@
       h("section", { class: "cifras" },
         cifra(String(racha.dias), racha.dias === 1 ? "día seguido" : "días seguidos", racha.protegida ? "Protegida" : null),
         cifra(String(repasos.length), "repasos pendientes"),
-        cifra(diasCompletados() + "/28", "días hechos")
+        cifra(diasCompletados() + "/" + TOTAL_DIAS, "días hechos")
       ),
-      h("div", { class: "barra-avance", role: "progressbar", "aria-label": "Avance del curso", "aria-valuemin": "0", "aria-valuemax": "28", "aria-valuenow": String(diasCompletados()) },
-        h("span", { style: "width:" + (diasCompletados() / 28 * 100) + "%" })),
+      h("div", { class: "barra-avance", role: "progressbar", "aria-label": "Avance del curso", "aria-valuemin": "0", "aria-valuemax": String(TOTAL_DIAS), "aria-valuenow": String(diasCompletados()) },
+        h("span", { style: "width:" + (diasCompletados() / TOTAL_DIAS * 100) + "%" })),
       examen !== null ? h("button", { class: "tarjeta atajo examen-hoy", type: "button", onclick: () => empezarExamen(examen) },
         h("span", { class: "atajo-etiqueta", text: "Examen" }),
         h("span", { class: "atajo-titulo", text: "📝 Examen de la semana " + examen }),
@@ -1005,6 +1046,14 @@
         h("span", { class: "atajo-flecha", "aria-hidden": "true", text: "›" })
       ) : null,
       h("div", { class: "accesos" },
+        h("button", { class: "tarjeta acceso", type: "button", onclick: abrirFrases },
+          h("span", { class: "acceso-emoji", "aria-hidden": "true", text: "🗂️" }),
+          h("span", { class: "acceso-titulo", text: "Frases" }),
+          h("span", { class: "acceso-texto", text: TEMAS.length + " temas: bar, médico, viajes…" })),
+        h("button", { class: "tarjeta acceso", type: "button", onclick: abrirGramatica },
+          h("span", { class: "acceso-emoji", "aria-hidden": "true", text: "📐" }),
+          h("span", { class: "acceso-titulo", text: "Gramática" }),
+          h("span", { class: "acceso-texto", text: "Todas las reglas juntas" })),
         h("button", { class: "tarjeta acceso", type: "button", onclick: () => irA("situaciones") },
           h("span", { class: "acceso-emoji", "aria-hidden": "true", text: "💬" }),
           h("span", { class: "acceso-titulo", text: "Situaciones" }),
@@ -1046,12 +1095,18 @@
     poner(v, 
       h("header", { class: "cabecera" },
         h("h1", { text: "Curso" }),
-        h("p", { class: "subtitulo", text: "28 días de A2 a B1. Todos abiertos: empieza por donde quieras." })
+        h("p", { class: "subtitulo", text: TOTAL_DIAS + " días de A2 a B1. Todos abiertos: empieza por donde quieras." })
       ),
       h("button", { class: "tarjeta atajo", type: "button", onclick: () => abrirSonidos() },
         h("span", { class: "atajo-etiqueta", text: "Pronunciación" }),
         h("span", { class: "atajo-titulo", text: "👄 Sonidos difíciles" }),
         h("span", { class: "atajo-texto", text: "th, h, v y b, i larga, -s, -ed y la s del principio" }),
+        h("span", { class: "atajo-flecha", "aria-hidden": "true", text: "›" })
+      ),
+      h("button", { class: "tarjeta atajo", type: "button", onclick: abrirFrases },
+        h("span", { class: "atajo-etiqueta", text: "Por temas" }),
+        h("span", { class: "atajo-titulo", text: "🗂️ Frases para cada momento" }),
+        h("span", { class: "atajo-texto", text: TEMAS.length + " temas, con los verbos irregulares y las palabras que engañan" }),
         h("span", { class: "atajo-flecha", "aria-hidden": "true", text: "›" })
       ),
       h("p", { class: "leyenda" },
@@ -1096,11 +1151,11 @@
       : dia.dialogo ? "Diálogo · " + dia.dialogo.lineas.length + " frases" : "";
     return h("li", {},
       h("button", { class: "fila-dia " + estadoTexto.clase, type: "button", onclick: () => abrirDia(dia) },
-        h("span", { class: "dia-num", "aria-hidden": "true" },
+        h("span", { class: "dia-num" + (dia.tema && !["hecho", "dominado"].includes(estadoTexto.clase) ? " emoji" : ""), "aria-hidden": "true" },
           estadoTexto.clase === "dominado" ? h("span", { text: "★" })
-            : estadoTexto.clase === "hecho" ? h("span", { class: "icono", svg: ICONOS.bien }) : (dia.numero || "+")),
+            : estadoTexto.clase === "hecho" ? h("span", { class: "icono", svg: ICONOS.bien }) : (dia.emoji || dia.numero || "+")),
         h("span", { class: "dia-textos" },
-          h("span", { class: "dia-nombre", text: nombreDia(dia) + " · " + dia.titulo }),
+          h("span", { class: "dia-nombre", text: dia.tema ? dia.titulo : nombreDia(dia) + " · " + dia.titulo }),
           h("span", { class: "dia-detalle" }, cuantos + " · ", h("span", { class: "etiqueta-estado " + estadoTexto.clase, text: estadoTexto.texto }))
         ),
         h("span", { class: "flecha", "aria-hidden": "true", text: "›" })
@@ -1123,6 +1178,37 @@
         h("span", { class: "flecha", "aria-hidden": "true", text: "›" })));
   }
 
+  // ---------- FRASES POR TEMAS ----------
+  function abrirFrases() { abrirPantalla(pintarFrases); }
+  function pintarFrases() {
+    return h("div", { class: "pagina" },
+      cabecera("Frases", cerrarPantalla, "Volver"),
+      h("h2", { class: "titulo-dia", text: "Frases para cada momento" }),
+      h("p", { class: "nota", text: "Entra en un tema para verlo entero, escucharlo o practicarlo. Lo que practiques también entra en tus repasos." }),
+      h("ul", { class: "lista-dias" }, TEMAS.map(filaDia))
+    );
+  }
+
+  // ---------- GRAMÁTICA: las reglas de todos los días, juntas ----------
+  function abrirGramatica() { abrirPantalla(pintarGramatica); }
+  function pintarGramatica() {
+    return h("div", { class: "pagina" },
+      cabecera("Gramática", cerrarPantalla, "Volver"),
+      h("h2", { class: "titulo-dia", text: "Todas las reglas del curso" }),
+      h("p", { class: "nota", text: "Para consultar una duda rápida. Toca una regla para ver sus ejemplos." }),
+      ...CURSO.semanas.map((s) => h("section", { class: "semana" },
+        h("h3", { class: "semana-titulo" }, h("span", { class: "semana-num", text: "Semana " + s.numero }), h("span", { text: s.titulo })),
+        h("ul", { class: "lista-dias" }, s.dias.filter((d) => d.elementos.length).map((d) => h("li", {},
+          h("button", { class: "fila-dia", type: "button", onclick: () => abrirDia(d) },
+            h("span", { class: "dia-num", "aria-hidden": "true", text: d.numero || "+" }),
+            h("span", { class: "dia-textos" },
+              h("span", { class: "dia-nombre", text: d.titulo }),
+              h("span", { class: "dia-detalle", text: d.regla })),
+            h("span", { class: "flecha", "aria-hidden": "true", text: "›" })))))
+      ))
+    );
+  }
+
   // ---------- UN DÍA ----------
   function abrirDia(dia) {
     abrirPantalla(() => pintarDia(dia));
@@ -1137,23 +1223,23 @@
         acciones.push(h("button", { class: "boton primario grande ancho", type: "button", onclick: () => empezarLeccion(dia, b) },
           e.hechos ? "Seguir: parte " + (b + 1) + " de " + e.total : "Empezar la lección"));
       } else {
-        acciones.push(h("button", { class: "boton primario grande ancho", type: "button", onclick: () => empezarRepasoDia(dia) }, "Practicar este día otra vez"));
+        acciones.push(h("button", { class: "boton primario grande ancho", type: "button", onclick: () => empezarRepasoDia(dia) }, dia.tema ? "Practicar este tema otra vez" : "Practicar este día otra vez"));
       }
     }
     acciones.push(h("button", { class: "boton secundario ancho", type: "button", onclick: () => abrirModoEscuchar({ tipo: "dia", dia }) },
-      h("span", { "aria-hidden": "true", text: "🎧" }), "Escuchar este día"));
+      h("span", { "aria-hidden": "true", text: "🎧" }), dia.tema ? "Escuchar este tema" : "Escuchar este día"));
     if (dia.dialogo) {
       acciones.unshift(h("button", { class: "boton primario grande ancho", type: "button", onclick: () => abrirDialogo(dia) }, "Practicar el diálogo"));
       acciones.push(h("button", { class: "boton secundario ancho", type: "button", onclick: () => empezarRepasoSemana(dia.semana) }, "Repasar las frases de la semana " + dia.semana));
     }
 
     return h("div", { class: "pagina" },
-      cabecera(nombreDia(dia), cerrarPantalla, "Volver al curso"),
+      cabecera(nombreDia(dia), cerrarPantalla, "Volver"),
       h("h2", { class: "titulo-dia", text: dia.titulo }),
       e.completado ? h("p", { class: "estado-dia hecho" }, h("span", { class: "icono", svg: ICONOS.bien }),
         diaDominado(dia) ? "Dominado: todo en la caja 3 o más" : "Visto") : null,
       h("section", { class: "regla" },
-        h("p", { class: "sobretitulo", text: "La regla del día" }),
+        h("p", { class: "sobretitulo", text: dia.tema ? "Consejo" : "La regla del día" }),
         h("p", { text: dia.regla })
       ),
       h("div", { class: "acciones" }, acciones),
@@ -1170,7 +1256,7 @@
         }))
       ) : null,
       dia.elementos.length ? h("section", {},
-        h("h3", { class: "seccion-titulo", text: "Todo lo de este día" }),
+        h("h3", { class: "seccion-titulo", text: dia.tema ? "Todo lo de este tema" : "Todo lo de este día" }),
         h("ul", { class: "lista-fichas" }, dia.elementos.map((id) => h("li", {}, fichaElemento(tarjeta(id)))))
       ) : null,
       dia.dialogo ? h("section", {},
@@ -1185,7 +1271,7 @@
   let textoBusqueda = "";
   const limpiarBusqueda = (t) => sinTildes(t.toLowerCase()).replace(/[’‘]/g, "'").replace(/[¿?¡!.,;:"]/g, " ").replace(/\s+/g, " ").trim();
   const INDICE = [
-    ...[...TARJETAS.values()].map((t) => ({ t, donde: t.dias.map((d) => nombreDia(DIA[d])).join(", ") })),
+    ...[...TARJETAS.values()].map((t) => ({ t, donde: t.dias.map((d) => nombreDia(DIA[d]) + (DIA[d].tema ? " · " + DIA[d].titulo : "")).join(", ") })),
     ...DIAS.filter((d) => d.dialogo).flatMap((d) => d.dialogo.lineas.map((l) => ({ t: l, donde: nombreDia(d) + " · diálogo" })))
   ].map((r) => Object.assign(r, { en: limpiarBusqueda(r.t.en), es: limpiarBusqueda(r.t.es), pron: limpiarBusqueda(r.t.pron) }));
 
@@ -1230,7 +1316,7 @@
     const cuenta = $("#cuenta-resultados");
     const encontrados = buscar(textoBusqueda);
     if (!textoBusqueda.trim()) {
-      cuenta.textContent = "Busca cualquier palabra o frase del curso, por ejemplo «frío», «hotel» o «how much».";
+      cuenta.textContent = "Busca entre " + TARJETAS.size + " palabras y frases, por ejemplo «frío», «hotel» o «how much».";
       lista.replaceChildren();
       return;
     }
@@ -1270,7 +1356,7 @@
         )
       ),
       h("section", { class: "cifras" },
-        cifra(diasCompletados() + "/28", "días hechos", diaHecho(DIA.extra) ? "+ Extra" : null),
+        cifra(diasCompletados() + "/" + TOTAL_DIAS, "días hechos", diaHecho(DIA.extra) ? "+ Extra" : null),
         cifra(String(vistas.length), "elementos vistos"),
         cifra(String(TARJETAS.size), "en el curso")
       ),
@@ -1460,7 +1546,7 @@
     if (dia) {
       const b = siguienteBloque(dia);
       if (b !== null) nuevo = { tipo: "bloque", dia, b };
-      // Día solo de diálogo (7, 14, 21 y 28), o día con las partes hechas y el diálogo sin hacer
+      // Día solo de diálogo (7, 14, 21, 28…), o día con las partes hechas y el diálogo sin hacer
       else if (dia.dialogo && !estadoDia(dia).dialogo) nuevo = { tipo: "dialogo", dia };
     }
     return { repasos: todos.slice(0, MAX_REPASOS), pendientes: todos.length, soloRepasos, nuevo };
@@ -1514,9 +1600,13 @@
   }
 
   function empezarLeccion(dia, b) {
-    P.diaActual = dia.id;
-    guardar();
+    // Un tema de frases no cambia el día del curso por el que vas
+    if (!dia.tema) {
+      P.diaActual = dia.id;
+      guardar();
+    }
     empezarSesion(pasosDeBloque(dia, b), nombreDia(dia));
+    if (dia.tema) S.tema = dia;
   }
 
   function pasosDeRepaso(ids) {
@@ -1599,7 +1689,7 @@
       h("p", { class: "sobretitulo", text: nombreDia(paso.dia) + (total > 1 ? " · parte " + (paso.b + 1) + " de " + total : "") }),
       h("h2", { class: "titulo-grande", text: paso.dia.titulo }),
       h("section", { class: "regla" },
-        h("p", { class: "sobretitulo", text: "La regla" }),
+        h("p", { class: "sobretitulo", text: paso.dia.tema ? "Consejo" : "La regla" }),
         h("p", { text: paso.dia.regla })
       ),
       h("p", { class: "nota", text: "Vas a ver " + paso.dia.bloques[paso.b].length + " elementos nuevos y después practicarás con ellos." }),
@@ -1807,6 +1897,13 @@
   const tokens = (t) => t.toLowerCase().replace(/[’‘`´]/g, "'").replace(/[.,!?¿¡;"]/g, " ").split(/\s+/).filter(Boolean);
   const mismoGrupo = (a, b) => a.length === b.length && a.slice().sort().join(" ") === b.slice().sort().join(" ");
 
+  // Pasado de los verbos irregulares → su forma normal (sale del tema «verbos»)
+  const BASE_IRREGULAR = Object.fromEntries((DIA["tema-verbos"] ? DIA["tema-verbos"].elementos : [])
+    .map((id) => id.split(", "))
+    .filter(([base, pasado]) => base !== "be" && base !== pasado)
+    .map(([base, pasado]) => [pasado, base]));
+  const SUJETO_A_OBJETO = { i: "me", he: "him", she: "her", we: "us", they: "them" };
+
   function explicarError(objetivo, escrito) {
     if (!escrito || !escrito.trim()) return null;
     const T = tokens(objetivo), W = tokens(escrito);
@@ -1819,6 +1916,30 @@
       return "En inglés no se quita el sujeto: se dice «It's…», nunca «Is…» solo.";
     if ((T.includes("it's") && W.includes("its") && !T.includes("its")) || (T.includes("its") && W.includes("it's") && !T.includes("it's")))
       return "«its» (sin apóstrofo) es «su», de una cosa; «it's» es «it is».";
+    // Semana 5: falta am / is / are delante de -ing
+    const conIng = tn.match(/ (?:am|is|are) (?:not )?(?:\w+ )?(\w+ing) /);
+    if (conIng && wn.includes(" " + conIng[1] + " ") && !/ (am|is|are|was|were|be) /.test(wn))
+      return "Antes de un verbo en -ing hace falta am, is o are: I'm working, nunca «I working».";
+    // Semana 5: I / he / she donde va me / him / her
+    if (TN.length === WN.length && TN.some((x, i) => i > 0 && SUJETO_A_OBJETO[WN[i]] === x))
+      return "Detrás del verbo o de una preposición se usa me, him, her, us o them: She helps me.";
+    // Semana 6: much y many, more con adjetivo corto, «to» de más
+    if (/ many /.test(tn) && / much /.test(wn) && !/ much /.test(tn)) return "Con lo que se puede contar se usa «many»: many people.";
+    if (/ much /.test(tn) && / many /.test(wn) && !/ many /.test(tn)) return "Con lo que no se cuenta se usa «much»: much time.";
+    if (/ more (big|small|cheap|old|young|fast|easy|good|bad)(er)? /.test(wn) && !/ more /.test(tn))
+      return "Los adjetivos cortos no llevan «more»: cambian ellos. Bigger, cheaper, easier. Y good → better, bad → worse.";
+    const conTo = wn.match(/ (should|must|could|will|would|might|may) (?:not )?to /);
+    if (conTo && !tn.includes(conTo[0])) return "Después de «" + conTo[1] + "», el verbo va sin «to».";
+    // Semana 7: el pasado
+    for (const [i, a] of TN.entries()) {
+      const b = WN[i];
+      if (!b || a === b) continue;
+      if (TN.slice(0, i).includes("did") && (BASE_IRREGULAR[b] === a || b === a + "ed" || b === a + "d"))
+        return "Después de «did» o «didn't», el verbo vuelve a su forma normal: I didn't go.";
+      if (BASE_IRREGULAR[a] && (b === BASE_IRREGULAR[a] || b === BASE_IRREGULAR[a] + "ed" || b === BASE_IRREGULAR[a] + "d"))
+        return "Es un verbo irregular: el pasado de «" + BASE_IRREGULAR[a] + "» es «" + a + "».";
+      break;
+    }
     if (/ can to | cannot to /.test(wn)) return "Después de can, el verbo va sin «to»: I can swim.";
     if (tn.includes(" there is ") && wn.includes(" there are ") && !tn.includes(" there are "))
       return "«There is» es para una cosa; «there are», para varias.";
@@ -1950,6 +2071,11 @@
     const acciones = [];
     if (S.soloRepasos) {
       // Con demasiados repasos no se ofrece contenido nuevo
+    } else if (S.tema) {
+      const tema = S.tema;
+      const b = siguienteBloque(tema);
+      if (b !== null) acciones.push(h("button", { class: "boton primario grande ancho", type: "button", onclick: () => { pila.pop(); empezarLeccion(tema, b); } },
+        "Seguir con este tema"));
     } else if (siguiente && siguiente.dialogo && !siguiente.bloques.length && !estadoDia(siguiente).dialogo) {
       acciones.push(h("button", { class: "boton primario grande ancho", type: "button", onclick: () => { pila.pop(); abrirDialogo(siguiente); } },
         "Practicar el diálogo del " + nombreDia(siguiente).toLowerCase()));
@@ -1970,7 +2096,7 @@
         diasNuevos.length
           ? h("span", { class: "resumen-fiesta", "aria-hidden": "true", text: "🎉" })
           : h("span", { class: "icono resumen-icono", svg: ICONOS.bien }),
-        h("h2", { class: "titulo-grande", text: diasNuevos.length ? "¡Día terminado!" : "Sesión terminada" }),
+        h("h2", { class: "titulo-grande", text: diasNuevos.length ? S.tema ? "¡Tema terminado!" : "¡Día terminado!" : "Sesión terminada" }),
         h("section", { class: "cifras" },
           cifra(String(S.respuestas), "respuestas"),
           cifra(String(S.aciertos), "aciertos"),
@@ -2189,7 +2315,8 @@
     tienda: { nombre: "En la tienda", emoji: "🛍️" },
     hotel: { nombre: "En el hotel", emoji: "🏨" },
     calle: { nombre: "En la calle", emoji: "🗺️" },
-    entrevista: { nombre: "En una entrevista", emoji: "💼" }
+    entrevista: { nombre: "En una entrevista", emoji: "💼" },
+    amigos: { nombre: "Con amigos", emoji: "🎉" }
   };
 
   const SITUACIONES = (window.CURSO_SITUACIONES || []).map((s) => ({
@@ -2210,7 +2337,7 @@
     poner(v, 
       h("header", { class: "cabecera" },
         h("h1", { text: "Situaciones" }),
-        h("p", { class: "subtitulo", text: "Escenas cortas del trabajo y de la calle. Te dicen algo en inglés y eliges qué responderías." })
+        h("p", { class: "subtitulo", text: "Escenas cortas del trabajo, de la calle y con amigos. Te dicen algo en inglés y eliges qué responderías." })
       ),
       h("p", { class: "nota", text: situacionesHechas() + " de " + SITUACIONES.length + " escenas hechas" }),
       ...grupos.map((g) => h("section", { class: "semana" },
@@ -2451,7 +2578,16 @@
               h("span", { class: "dia-nombre", text: nombreDia(d) + " · " + d.titulo }),
               h("span", { class: "dia-detalle", text: (d.elementos.length ? d.elementos.length + " elementos" : "") + (d.dialogo ? (d.elementos.length ? " + " : "") + "diálogo" : "") })),
             h("span", { class: "flecha", "aria-hidden": "true", text: "›" })))))
-      ))
+      )),
+      h("section", { class: "semana" },
+        h("h3", { class: "semana-titulo" }, h("span", { class: "semana-num", text: "Frases por temas" })),
+        h("ul", { class: "lista-dias" }, TEMAS.map((d) => h("li", {},
+          h("button", { class: "fila-dia", type: "button", onclick: () => abrirModoEscuchar({ tipo: "dia", dia: d }) },
+            h("span", { class: "dia-num emoji", "aria-hidden": "true", text: d.emoji }),
+            h("span", { class: "dia-textos" },
+              h("span", { class: "dia-nombre", text: d.titulo }),
+              h("span", { class: "dia-detalle", text: d.elementos.length + " elementos" })),
+            h("span", { class: "flecha", "aria-hidden": "true", text: "›" }))))))
     );
   }
 
@@ -2768,9 +2904,10 @@
 
   function arrancar() {
     // Comprobación del contenido: debe coincidir con los totales del encargo
-    const esperado = window.CURSO_TOTALES || {};
-    for (const [clave, valor] of Object.entries(esperado)) {
-      if (CURSO.cuentas[clave] !== valor) console.warn("Contenido: " + clave + " = " + CURSO.cuentas[clave] + " (se esperaban " + valor + ")");
+    for (const [nombre, esperado, cuentas] of [["Contenido", window.CURSO_TOTALES, CURSO.cuentas], ["Frases", window.FRASES_TOTALES, FRASES.cuentas]]) {
+      for (const [clave, valor] of Object.entries(esperado || {})) {
+        if (cuentas[clave] !== valor) console.warn(nombre + ": " + clave + " = " + cuentas[clave] + " (se esperaban " + valor + ")");
+      }
     }
 
     document.querySelectorAll("#barra [data-vista]").forEach((b) => {
@@ -2794,7 +2931,7 @@
 
   // Para comprobar la app desde la consola o las pruebas
   window.InglesApp = {
-    CURSO, TARJETAS, DIAS, normalizarIngles, esCorrecta, respuestasValidas, opcionesFalsas, seConfunden,
+    CURSO, TARJETAS, DIAS, TEMAS, FRASES, normalizarIngles, esCorrecta, respuestasValidas, opcionesFalsas, seConfunden,
     responder, pendientes, rachaVisible, exportar, leerCopia, hoy, sumarDias, partirEnBloques,
     explicarError, patronPista, SITUACIONES, DIBUJOS, espanolParaVoz,
     SONIDOS, PAREJAS, calidadVoz, puntosVoz, esBroma, Voz, VELOCIDADES,
